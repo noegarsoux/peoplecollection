@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { levelFromXp, rarityIndex, rarityOf } from "@/lib/game";
 import { api, Sheet, type ClientCard } from "@/components/ui";
 import { ECONOMY } from "../config";
-import { higherRarity, personKeyOf } from "../engine";
+import { fusionKey } from "../cards";
+import { higherRarity } from "../engine";
 import type { Notification, Reward } from "../types";
 import type { EconomyView } from "../view";
 
@@ -47,6 +48,8 @@ export function notificationText(n: Notification): string | null {
     case "soiree": return null;
   }
 }
+
+const label = (c: ClientCard) => ((c as { subjectKind?: string }).subjectKind === "inconnu" ? `inconnus ${c.type}` : c.nickname);
 
 const fmtLeft = (ms: number) => {
   const d = Math.floor(ms / 86_400_000);
@@ -93,7 +96,7 @@ export default function ProgressionSheet({ gid, meId, cards, names, onClose, ref
     const groups = new Map<string, ClientCard[]>();
     for (const c of mine) {
       if (rarityIndex(c.rarity) >= rarityIndex(ECONOMY.cards.fusion.maxResult)) continue;
-      const k = `${personKeyOf(c)}|${c.rarity}`;
+      const k = `${fusionKey(c)}|${c.rarity}`;
       groups.set(k, [...(groups.get(k) ?? []), c]);
     }
     return [...groups.values()].filter((g) => g.length >= 3).map((g) => g.sort((a, b) => b.xp - a.xp).slice(0, 3));
@@ -243,7 +246,7 @@ export default function ProgressionSheet({ gid, meId, cards, names, onClose, ref
           <h2 style={{ margin: "8px 0 0" }}>Atelier</h2>
           {!trios.length && !evolvable.length && (
             <p className="muted small" style={{ margin: 0 }}>
-              Fusion : 3 cartes de la même personne et de même rareté donnent 1 carte de la rareté au-dessus. Évolution : une carte niveau {ECONOMY.cards.evolution[0].minLevel} devient Éveillée, niveau {ECONOMY.cards.evolution[1].minLevel} Ultime.
+              Fusion : 3 cartes de même rareté (même pote, ou inconnus du même type) donnent 1 carte de la rareté au-dessus. Évolution : une carte niveau {ECONOMY.cards.evolution[0].minLevel} devient Éveillée, niveau {ECONOMY.cards.evolution[1].minLevel} Ultime.
             </p>
           )}
           {trios.map((g) => {
@@ -252,8 +255,8 @@ export default function ProgressionSheet({ gid, meId, cards, names, onClose, ref
             return (
               <div key={g.map((c) => c.id).join()} className="panel eco-quest">
                 <div className="stack" style={{ gap: 4, flex: 1 }}>
-                  <strong>Fusionner 3 × {g[0].nickname} ({rarityOf(r).label})</strong>
-                  <span className="muted small">→ 1 {g[0].nickname} {next.label} · {ECONOMY.cards.fusion.coins[r]} jetons{ECONOMY.cards.fusion.eclats[r] ? ` + ${ECONOMY.cards.fusion.eclats[r]} éclats` : ""}</span>
+                  <strong>Fusionner 3 × {label(g[0])} ({rarityOf(r).label})</strong>
+                  <span className="muted small">→ 1 {label(g[0])} {next.label} · {ECONOMY.cards.fusion.coins[r]} jetons{ECONOMY.cards.fusion.eclats[r] ? ` + ${ECONOMY.cards.fusion.eclats[r]} éclats` : ""}</span>
                 </div>
                 <button className="btn small" disabled={!!busy} onClick={() => act("fuse", "cards/fuse", { cardIds: g.map((c) => c.id) })}>Fusionner</button>
               </div>

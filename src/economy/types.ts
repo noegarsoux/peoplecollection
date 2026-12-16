@@ -16,6 +16,7 @@ export type CounterKey =
   | 'capturesSoiree'
   | 'capturesAfterHours'
   | 'uniquePeople'
+  | 'strangersCaptured'
   | 'selfCaptures'
   | 'timesCaptured'
   | 'battlesPlayed'
@@ -147,7 +148,8 @@ export type GameEvent =
       id: string;
       at: number;
       cardId: string;
-      personKey: string;
+      /** null pour un·e inconnu·e. */
+      personKey: string | null;
       rarity: Rarity;
       holo?: boolean;
       /** Le joueur s'est pris lui-même en photo. */

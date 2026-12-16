@@ -19,7 +19,8 @@ export const TIER_NAMES = ['', 'Bronze', 'Argent', 'Or', 'Platine'] as const;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'collector', name: 'Collectionneur', description: 'Capture {n} cartes', counter: 'captures', tiers: [10, 50, 150, 500], title: 'Le Collectionneur' },
-  { id: 'social', name: 'Carnet d’adresses', description: 'Capture {n} personnes différentes', counter: 'uniquePeople', tiers: [5, 15, 40, 100], title: 'Connaît tout le monde' },
+  { id: 'street', name: 'Chasseur de rue', description: 'Capture {n} inconnus', counter: 'strangersCaptured', tiers: [5, 30, 100, 400], title: 'Photographe de rue' },
+  { id: 'social', name: 'Carnet d’adresses', description: 'Capture {n} potes différents', counter: 'uniquePeople', tiers: [3, 8, 15, 30], title: 'Connaît tout le monde' },
   { id: 'night_owl', name: 'Oiseau de nuit', description: 'Capture {n} cartes en mode soirée', counter: 'capturesSoiree', tiers: [5, 25, 100, 300], title: 'Roi·Reine de la nuit' },
   { id: 'fighter', name: 'Bagarreur', description: 'Gagne {n} combats', counter: 'battlesWon', tiers: [5, 30, 100, 300], title: 'Invaincu·e' },
   { id: 'streaker', name: 'Inarrêtable', description: 'Enchaîne {n} victoires', counter: 'bestWinStreak', tiers: [3, 5, 10, 20] },

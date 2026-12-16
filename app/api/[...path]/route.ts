@@ -348,7 +348,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
     // Limites personnelles (pellicule bonus, plafond du jour, même personne) avant de payer l'IA.
-    const { useBonusFilm } = await economy().precheckCapture(gid, user.id, { personKey: personKeyOf({ subjectUserId, nickname }), nickname, baseFilms: member.films });
+    const { useBonusFilm } = await economy().precheckCapture(gid, user.id, { personKey: personKeyOf({ subjectUserId, nickname, subjectKind: form.get("subjectKind") === "inconnu" ? "inconnu" : "pote" }), nickname, baseFilms: member.films });
     const cap = Number(process.env.MAX_CARDS_PER_GROUP_PER_DAY || 60);
     const dayKey = K.daily(gid, today());
     const used = await db().incr(dayKey);

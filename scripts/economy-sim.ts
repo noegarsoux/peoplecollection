@@ -3,6 +3,7 @@
  * Sert à régler `src/economy/config.ts`.  Lancer : npm run sim:economy
  */
 import { type Card, rng, rollRarity } from '@/lib/game';
+import { fusionKey } from '@/src/economy/cards';
 import { personKeyOf } from '@/src/economy/engine';
 import { seasonAt } from '@/src/economy/seasons';
 import { EconomyService } from '@/src/economy/service';
@@ -33,8 +34,10 @@ const aura = () => Math.max(1, Math.min(10, (rand() + rand() + rand()) / 3 * 9 +
 async function tryCapture(i: number) {
   const uid = PROFILES[i].name;
   const nickname = FRIENDS[Math.floor(rand() * FRIENDS.length)];
-  const c: Card = {
-    id: `c${++serial}`, groupId: G, ownerId: uid, creatorId: uid, subjectUserId: null, nickname, title: '', type: 'Feu' as Card['type'],
+  const inconnu = rand() < 0.7; // le cœur du jeu : la chasse aux inconnus
+  const c: Card & { subjectKind: string } = {
+    subjectKind: inconnu ? 'inconnu' : 'pote',
+    id: `c${++serial}`, groupId: G, ownerId: uid, creatorId: uid, subjectUserId: null, nickname, title: '', type: 'Ambianceur' as Card['type'],
     rarity: rollRarity(aura(), rand), holo: rand() < 0.06, stats: { pv: 100, atk: 50, def: 40, vit: 30 }, abilities: [], flavor: '', traits: [],
     serial, xp: 0, wins: 0, losses: 0, photo: null, aiSource: 'secours', createdAt: now,
   };
@@ -57,7 +60,7 @@ async function tryFusions(i: number) {
   const mine = [...store.cards.values()].filter((c) => c.ownerId === uid);
   const groups = new Map<string, typeof mine>();
   for (const c of mine) {
-    const k = personKeyOf(c) + '|' + c.rarity;
+    const k = fusionKey(c) + '|' + c.rarity;
     groups.set(k, [...(groups.get(k) ?? []), c]);
   }
   for (const g of groups.values()) {
