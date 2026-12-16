@@ -8,7 +8,8 @@
 import { ABILITY_KINDS, TYPES } from "../../lib/game.ts";
 import type { AbilityKind, Analysis, CardType } from "../../lib/game.ts";
 import { FALLBACK_TEXT, REFUSAL_MESSAGE } from "./fallback.ts";
-import { isClean, tidy } from "./safety.ts";
+import type { Tone } from "./prompt.ts";
+import { isClean as isCleanFor, tidy } from "./safety.ts";
 import { OBSERVATION_CATEGORIES, REFUSAL_CATEGORIES } from "./schema.ts";
 import type { RefusalCategory } from "./schema.ts";
 import { auraFromSignals, biasFromSignals, cleanSignals, momentTags, typeFromSignals } from "./signals.ts";
@@ -30,7 +31,8 @@ export type CardAnalysis = Analysis & {
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const BASIC_KINDS: AbilityKind[] = ["frappe", "drain"];
 
-export function finalizeAnalysis(raw: unknown): CardAnalysis {
+export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysis {
+  const isClean = (t: string) => isCleanFor(t, tone);
   const r = obj(raw);
   // Réponse inexploitable : on lève une erreur pour que l'appelant essaie le fournisseur suivant.
   if (r.signals === undefined && r.title === undefined && r.refused === undefined && r.refusalCategory === undefined) {

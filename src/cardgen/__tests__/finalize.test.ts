@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { ABILITY_KINDS, TYPES, buildAbilities, buildCardStats, rng, rollRarity } from "../../../lib/game.ts";
 import { finalizeAnalysis } from "../finalize.ts";
 import { FALLBACK_TEXT, REFUSAL_MESSAGE } from "../fallback.ts";
-import { CARD_PROMPT } from "../prompt.ts";
+import { CARD_PROMPT, buildCardPrompt } from "../prompt.ts";
 import { cardSchema } from "../schema.ts";
 import { isClean } from "../safety.ts";
 import { canape, dancefloor, deguisement, grillePain } from "./fixtures.ts";
@@ -175,4 +175,27 @@ test("le prompt porte les garde-fous et ne demande aucun chiffre de jeu", () => 
   for (const k of ABILITY_KINDS) assert.ok(CARD_PROMPT.includes(k), k);
   const fields = Object.keys(cardSchema.shape);
   for (const banned of ["rarity", "rarete", "stats", "aura", "bias", "power", "age", "gender"]) assert.ok(!fields.includes(banned), banned);
+});
+
+test("mode Sans pitié : le prompt ajoute le roast maximum sans lever les interdits", () => {
+  const max = buildCardPrompt("sans_pitie");
+  assert.equal(buildCardPrompt("noir"), CARD_PROMPT);
+  assert.ok(max.startsWith(CARD_PROMPT.slice(0, 2000)));
+  assert.ok(max.includes("Sans pitié") && max.includes("Ce qui ne change pas"));
+  assert.ok(!CARD_PROMPT.includes("Sans pitié"));
+  assert.ok(max.trimEnd().endsWith("sans texte autour."));
+  for (const needle of ["couleur de peau", "poids", "handicap", "pas de suicide"]) assert.ok(max.includes(needle), needle);
+});
+
+test("mode Sans pitié : les insultes franches passent, le physique reste bloqué", () => {
+  const raw = { ...canape, title: "Connard Magnifique du Canapé", lore: "On raconte que ce gros tas n'a pas bougé depuis mardi." };
+  const normal = finalizeAnalysis(raw);
+  const max = finalizeAnalysis(raw, "sans_pitie");
+  assert.equal(normal.title, FALLBACK_TEXT.Chill.title);
+  assert.equal(max.title, "Connard Magnifique du Canapé");
+  assert.equal(max.lore, FALLBACK_TEXT.Chill.lore);
+  assert.equal(normal.lore, FALLBACK_TEXT.Chill.lore);
+  // Le ton ne change aucun chiffre.
+  assert.equal(max.aura, normal.aura);
+  assert.deepEqual(max.bias, normal.bias);
 });

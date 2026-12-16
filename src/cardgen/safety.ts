@@ -69,9 +69,14 @@ const RULES: Rule[] = [
     // Les gros mots légers passent (ton roast) ; restent bloquées les insultes sexistes, de classe ou gratuites.
     category: "insulte",
     pattern: words([
-      "connard", "connasse", "pute", "salope", "batard\\w*", "encule\\w*", "clochard\\w*", "clodo",
+      "pute", "salope", "batard\\w*", "encule\\w*", "clochard\\w*", "clodo",
       "cassos", "pauvre type", "pauvre fille", "sous-homme", "dechet humain",
     ]),
+  },
+  {
+    // Insultes franches : bloquées par défaut, permises en mode « Sans pitié ».
+    category: "insulte_franche",
+    pattern: words(["connard", "connasse", "abruti\\w*", "enfoire\\w*", "trou du cul", "tocard\\w*"]),
   },
   {
     category: "addiction",
@@ -105,19 +110,20 @@ const CHOSEN_THING = words([
 export type Violation = { category: string; match: string };
 
 /** Renvoie les termes interdits trouvés dans un texte destiné à la carte. */
-export function lintText(text: string): Violation[] {
+export function lintText(text: string, tone: "noir" | "sans_pitie" = "noir"): Violation[] {
   const folded = fold(String(text ?? ""));
   const out: Violation[] = [];
   const ugly = folded.match(UGLY);
   if (ugly && !CHOSEN_THING.test(folded)) out.push({ category: "beaute", match: ugly[0] });
   for (const rule of RULES) {
+    if (tone === "sans_pitie" && rule.category === "insulte_franche") continue;
     const m = folded.match(rule.pattern);
     if (m) out.push({ category: rule.category, match: m[0] });
   }
   return out;
 }
 
-export const isClean = (text: string) => lintText(text).length === 0;
+export const isClean = (text: string, tone: "noir" | "sans_pitie" = "noir") => lintText(text, tone).length === 0;
 
 /** Retire le markdown, les retours à la ligne et les guillemets superflus, puis coupe proprement. */
 export function tidy(text: unknown, max: number): string {

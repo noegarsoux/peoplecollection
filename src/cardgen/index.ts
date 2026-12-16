@@ -1,7 +1,8 @@
 // Génération IA des cartes : prompt, schéma de sortie, et passage au format du jeu.
 // Voir README.md pour le fonctionnement et le banc d'équilibrage.
 
-export { CARD_PROMPT, CARD_PROMPT_WITH_SHAPE } from "./prompt.ts";
+export { CARD_PROMPT, CARD_PROMPT_WITH_SHAPE, TONES, buildCardPrompt, isTone } from "./prompt.ts";
+export type { Tone } from "./prompt.ts";
 export { cardSchema, jsonShape, SCHEMA_VERSION, REFUSAL_CATEGORIES, OBSERVATION_CATEGORIES } from "./schema.ts";
 export type { RawCard, RefusalCategory } from "./schema.ts";
 export { finalizeAnalysis } from "./finalize.ts";

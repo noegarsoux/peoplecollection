@@ -17,9 +17,10 @@ import {
   simulateBattle,
   type BattleResult,
 } from "@/lib/game";
+import { ToneOnboarding, ToneSetting, type Tone } from "./ToneChoice";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
 
-type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
+type Me = { user: { id: string; username: string; roast: Tone | null; toneAccepted: boolean }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
 type State = {
   me: { id: string; username: string; isAdmin: boolean };
@@ -110,6 +111,7 @@ export default function App() {
       </main>
     );
   if (boot === "anon" || !me) return <Landing onDone={loadMe} />;
+  if (!me.user.toneAccepted) return <ToneOnboarding onDone={loadMe} />;
   if (!me.groups.length || !gid) return <GroupGate me={me} onDone={(id) => { setGid(id); loadMe(); }} />;
 
   const card = state?.cards.find((c) => c.id === openCard);
@@ -884,6 +886,8 @@ function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: Stat
         <p>La personne photographiée (si elle est dans le groupe), le créateur, le propriétaire de la carte et l'admin peuvent supprimer une carte : la photo est effacée avec. N'importe qui peut signaler une photo pour la masquer immédiatement.</p>
         <p>Quelqu'un hors du groupe veut retirer sa carte ? Demande à l'admin, {state.members.find((m) => m.userId === state.group.ownerId)?.username ?? "le créateur du groupe"}.</p>
       </div>
+
+      <ToneSetting value={me.user.roast} onSaved={reloadMe} notify={notify} />
 
       <div className="section-head"><h2>Compte</h2></div>
       <div className="stack">

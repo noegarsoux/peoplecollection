@@ -4,6 +4,7 @@ import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
+import { isTone, type Tone } from "@/src/cardgen/index";
 import {
   type Card,
   BOT_LEVELS,
@@ -29,7 +30,16 @@ export const maxDuration = 60;
 // ---------------------------------------------------------------------------
 // Types stockés
 
-type User = { id: string; username: string; passHash: string; createdAt: number };
+type User = {
+  id: string;
+  username: string;
+  passHash: string;
+  createdAt: number;
+  // Ton choisi pour SES cartes (celles où cette personne est photographiée). Absent tant que l'accueil n'est pas validé.
+  roast?: Tone;
+  // Date où la personne a accepté l'avertissement sur le ton du jeu.
+  toneAcceptedAt?: number;
+};
 type Group = { id: string; name: string; code: string; ownerId: string; createdAt: number };
 type Member = {
   userId: string;
@@ -224,7 +234,17 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const user = await requireUser();
     const gids = (await db().smembers(K.userGroups(user.id))) as string[];
     const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
-    return { user: { id: user.id, username: user.username }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+    return { user: { id: user.id, username: user.username, roast: user.roast ?? null, toneAccepted: !!user.toneAcceptedAt }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+  },
+
+  // Ton des cartes où cette personne apparaît. Le premier appel doit aussi accepter l'avertissement.
+  "POST me/roast": async ({ body }) => {
+    const user = await requireUser();
+    if (!isTone(body.mode)) fail(400, "Ton inconnu.");
+    if (!user.toneAcceptedAt && body.accept !== true) fail(400, "Il faut accepter le ton du jeu pour continuer.");
+    const next: User = { ...user, roast: body.mode, toneAcceptedAt: user.toneAcceptedAt ?? Date.now() };
+    await db().set(K.user(user.id), next);
+    return { ok: true, roast: next.roast };
   },
 
   // Supprime le compte, toutes ses cartes et toutes les cartes où il apparaît.
@@ -350,7 +370,10 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
 
     const bytes = Buffer.from(await (file as Blob).arrayBuffer());
     const mimeType = (file as Blob).type || "image/jpeg";
-    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType);
+    // Le ton suit le choix de la personne photographiée. Sans compte identifié : ton par défaut.
+    const subject = subjectUserId ? await getJSON<User>(K.user(subjectUserId)) : null;
+    const tone: Tone = subject?.roast === "sans_pitie" ? "sans_pitie" : "noir";
+    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType, tone);
     if (analysis.refused) {
       await db().decr(dayKey);
       fail(422, `Pas de carte pour cette photo : ${analysis.refusalReason || "elle ne respecte pas les règles du jeu."}`);

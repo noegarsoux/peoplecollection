@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TYPES, type Analysis } from "./game";
-import { CARD_PROMPT, cardSchema, finalizeAnalysis, jsonShape } from "../src/cardgen/index.ts";
+import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShape, type Tone } from "../src/cardgen/index.ts";
 
 // Analyse une photo et renvoie de quoi fabriquer une carte.
 // 1. Le SDK Cursor si CURSOR_API_KEY est défini (facturé sur le forfait Cursor du propriétaire de la clé).
@@ -10,15 +10,15 @@ import { CARD_PROMPT, cardSchema, finalizeAnalysis, jsonShape } from "../src/car
 // Le prompt, le schéma de sortie et le passage au format du jeu vivent dans src/cardgen.
 // Le modèle décrit la scène et écrit les textes ; les chiffres sont calculés par finalizeAnalysis.
 const schema = cardSchema;
-const PROMPT = CARD_PROMPT;
 
 export type AnalyzeResult = { analysis: Analysis; source: "cursor" | "gateway" | "secours"; model?: string };
 
-export async function analyzePhoto(base64: string, mimeType: string): Promise<AnalyzeResult> {
+// tone : « sans_pitie » seulement si la personne photographiée l'a activé sur son compte.
+export async function analyzePhoto(base64: string, mimeType: string, tone: Tone = "noir"): Promise<AnalyzeResult> {
   const errors: string[] = [];
   if (process.env.CURSOR_API_KEY && process.env.AI_PROVIDER !== "gateway") {
     try {
-      return await viaCursor(base64, mimeType);
+      return await viaCursor(base64, mimeType, tone);
     } catch (e) {
       errors.push(`cursor: ${(e as Error).message}`);
       console.error("[ai] Cursor a échoué", e);
@@ -26,7 +26,7 @@ export async function analyzePhoto(base64: string, mimeType: string): Promise<An
   }
   if (process.env.AI_PROVIDER !== "cursor-only") {
     try {
-      return await viaGateway(base64, mimeType);
+      return await viaGateway(base64, mimeType, tone);
     } catch (e) {
       errors.push(`gateway: ${(e as Error).message}`);
       console.error("[ai] AI Gateway a échoué", e);
@@ -36,8 +36,8 @@ export async function analyzePhoto(base64: string, mimeType: string): Promise<An
   return { analysis: fallbackAnalysis(), source: "secours" };
 }
 
-function normalize(raw: unknown): Analysis {
-  const analysis = finalizeAnalysis(raw);
+function normalize(raw: unknown, tone: Tone): Analysis {
+  const analysis = finalizeAnalysis(raw, tone);
   if (analysis.replacedFields.length) console.warn("[ai] textes remplacés par le filtre", analysis.replacedFields);
   return analysis;
 }
@@ -64,7 +64,8 @@ async function pickCursorModel(Cursor: any, apiKey: string): Promise<string> {
   return cachedCursorModel;
 }
 
-async function viaCursor(base64: string, mimeType: string): Promise<AnalyzeResult> {
+async function viaCursor(base64: string, mimeType: string, tone: Tone): Promise<AnalyzeResult> {
+  const PROMPT = buildCardPrompt(tone);
   const { Agent, Cursor } = await import("@cursor/sdk");
   const apiKey = process.env.CURSOR_API_KEY!;
   const model = await pickCursorModel(Cursor, apiKey);
@@ -82,7 +83,7 @@ async function viaCursor(base64: string, mimeType: string): Promise<AnalyzeResul
       throw new Error(`run ${result.status}: ${result.error?.message ?? "sans détail"}`);
     }
     const raw = result.structuredOutput ?? extractJson(result.result ?? "");
-    return { analysis: normalize(raw), source: "cursor", model };
+    return { analysis: normalize(raw, tone), source: "cursor", model };
   } finally {
     try {
       agent.close();
@@ -92,7 +93,8 @@ async function viaCursor(base64: string, mimeType: string): Promise<AnalyzeResul
 
 // --- Vercel AI Gateway -----------------------------------------------------
 
-async function viaGateway(base64: string, mimeType: string): Promise<AnalyzeResult> {
+async function viaGateway(base64: string, mimeType: string, tone: Tone): Promise<AnalyzeResult> {
+  const PROMPT = buildCardPrompt(tone);
   const { generateText, Output } = await import("ai");
   const model = process.env.GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
   const { output } = await withTimeout(
@@ -112,7 +114,7 @@ async function viaGateway(base64: string, mimeType: string): Promise<AnalyzeResu
     45_000,
     "AI Gateway trop lent",
   );
-  return { analysis: normalize(output), source: "gateway", model };
+  return { analysis: normalize(output, tone), source: "gateway", model };
 }
 
 // --- Secours ----------------------------------------------------------------

@@ -28,6 +28,10 @@ Corps, beauté, origine, couleur de peau, religion, âge, genre, orientation, ha
 
 À la demande de Noé, le ton est celui d'un roast entre potes : noir, mordant, absurde (faits divers, constat d'assurance, nécrologie, lendemains difficiles). La cible est toujours ce que la personne fait, choisit ou affiche sur la photo (tenue, coiffure, grimace, tête de fin de soirée, selfie raté), jamais ce qu'elle est (corps, poids, taille, traits du visage, peau, calvitie, âge, origine). « Chemise hideuse » passe le filtre, « personne moche » non : les interdits ci-dessus ne bougent pas. Les blagues sur l'alcool et les gros mots légers passent. Restent bloqués : le sexuel visant la personne, le suicide, les violences sexuelles, les drames réels, la dépendance et la maladie, les insultes sexistes ou de classe, et tout ce qui vise un groupe.
 
+### Mode « Sans pitié »
+
+Chaque joueur choisit le ton de **ses propres cartes** (celles où il est photographié) : « Humour noir » par défaut, ou « Sans pitié » pour un roast maximum de son style, sa dégaine, sa tête du moment et son comportement, insultes franches comprises. Le choix se fait à la première ouverture (`components/ToneChoice.tsx`), en même temps qu'un avertissement à accepter sur le ton du jeu, et se change dans l'onglet Groupe. La route de capture lit le réglage de la personne photographiée (`subjectUserId`) et passe le ton à `analyzePhoto(base64, mime, tone)`. Sans compte identifié sur la photo, c'est le ton par défaut. Le corps, le visage, l'âge, l'origine et les lignes rouges restent bloqués dans les deux modes.
+
 Les titres sont demandés sans genre (« Scène de Crime du Canapé » plutôt que « Le Roi du Canapé »).
 
 ## Refus
@@ -41,7 +45,7 @@ Les titres sont demandés sans genre (« Scène de Crime du Canapé » plutôt q
 ## Équilibrage
 
 ```
-npm run test:cardgen    # 33 tests, dont les garde-fous d'équilibrage
+npm run test:cardgen    # 35 tests, dont les garde-fous d'équilibrage
 npm run bench:cardgen   # rapport chiffré
 ```
 
