@@ -88,10 +88,12 @@ export const tab = async (page, label) => {
  */
 export async function capture(page, opts = {}) {
   await tab(page, "Photo");
-  await page.click("text=Ouvrir l'appareil photo");
-  await page.waitForSelector('button:has-text("Prendre la photo"):not([disabled])', { timeout: 15000 });
+  await page.click("main .drop");
+  // Par rôle et nom accessible : le déclencheur peut devenir un bouton rond dont le texte est masqué.
+  const shutter = page.getByRole("button", { name: "Prendre la photo", disabled: false });
+  await shutter.waitFor({ timeout: 15000 });
   await page.waitForTimeout(1700); // le jeton de capture refuse un envoi moins de 1,5 s après l'ouverture
-  await page.click('button:has-text("Prendre la photo")');
+  await shutter.click();
   await page.waitForSelector('[aria-label="Qui est sur la photo"]');
   // Le formulaire garde le dernier choix (pote ou inconnu) : on le fixe toujours.
   if (opts.kind === "pote") {

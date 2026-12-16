@@ -489,15 +489,15 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
             </select>
             <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment. C'est aussi ce qui fait compter le Potédex et les primes.</span>
           </label>}
-          <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
+          <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", flexWrap: "nowrap", fontWeight: 400 }}>
             <input type="checkbox" name={kind === "pote" ? "consent" : "charter"} checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
-            <span>{kind === "pote"
+            <span style={{ flex: 1, minWidth: 0 }}>{kind === "pote"
               ? "Mon pote est d'accord pour devenir une carte dans ce groupe privé."
               : "Lieu public, pas d'enfant, pas de photo prise à travers une fenêtre ou dans un lieu privé, pas de personne en détresse. Si la personne me remarque et refuse, je ne génère pas la carte."}</span>
           </label>
-          {kind === "inconnu" && <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
+          {kind === "inconnu" && <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", flexWrap: "nowrap", fontWeight: 400 }}>
             <input type="checkbox" name="strangerConsent" checked={asked} onChange={(e) => setAsked(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
-            <span><b>Je lui ai demandé, et c'est oui.</b> Bonus culot de {ENGAGEMENT.street.culotCoins} jetons, et la carte compte pour la chasse : dex de la rue, série, votes de drôlerie. Sans son accord, elle reste une carte comme les autres, mais ne rapporte rien à la chasse.</span>
+            <span style={{ flex: 1, minWidth: 0 }}><b>Je lui ai demandé, et c'est oui.</b> Bonus culot de {ENGAGEMENT.street.culotCoins} jetons, et la carte compte pour la chasse : dex de la rue, série, votes de drôlerie. Sans son accord, elle reste une carte comme les autres, mais ne rapporte rien à la chasse.</span>
           </label>}
           {err && <div className="error">{err}</div>}
           <button className="btn block" disabled={(kind === "pote" && !nickname.trim()) || !consent || m.films <= 0} onClick={submit}>
