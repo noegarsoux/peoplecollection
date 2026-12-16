@@ -232,3 +232,6 @@ main { max-width: 980px; margin: 0 auto; padding: 20px 16px calc(110px + var(--s
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .step { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
 .step b { font-family: "Archivo Black", sans-serif; color: var(--red); font-size: 20px; }
+
+/* En-tête : les pastilles passent à la ligne sur petit écran plutôt que de se chevaucher. */
+.pills { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
