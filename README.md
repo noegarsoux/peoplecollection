@@ -1,6 +1,6 @@
 # People Collection
 
-Jeu de cartes à collectionner entre potes : on prend un ami en photo (avec son accord), une IA analyse la photo et génère sa carte (type, rareté, stats, capacités). Collection, combats 3 contre 3, échanges, classement, groupes privés.
+Jeu de cartes à collectionner entre potes : on prend en photo un pote (avec son accord) ou une personne croisée dans la rue (charte à cocher), une IA analyse la photo et génère sa carte (type, rareté, stats, capacités). Collection, combats 3 contre 3, échanges, quêtes, chasse, soirées, classements, groupes privés.
 
 ## Stack
 
@@ -15,19 +15,44 @@ app/
   api/[...path]/route.ts   toutes les routes de la base (auth, groupes, capture, cartes, combat, échanges)
   page.tsx, layout.tsx, globals.css, manifest.ts
 components/
-  App.tsx                  l'interface (onglets Collection, Combat, Photo, Échanges, Groupe)
+  App.tsx                  la coquille : session, groupe courant, cinq onglets, fiche d'une carte
+  nav.ts                   carte des écrans (onglets, sections du QG, anciens liens) et `appHref()`
+  Quests.tsx, HQ.tsx       onglet Quêtes (progression, chasse, soirée, objectifs) et QG (fil, classements, échanges, soirées, joueurs, réglages)
+  CaptureResult.tsx        révélation de la carte puis butin après une capture
   ui.tsx                   composant carte TCard, helpers client (api(), shrinkImage…)
 lib/
-  game.ts                  CONTRAT PARTAGÉ : types Card, raretés, types, capacités, progression, moteur de combat
+  game.ts                  CONTRAT PARTAGÉ : types Card, raretés (noms et ordre), types, capacités, progression
+  wiring.ts                branchements entre modules : `wireModules()`, appelé en haut de chaque route API
+  cards.ts                 `removeCard()` : la seule façon de supprimer une carte, prévient tous les modules
+  cleanup.ts               ménage des modules quand un joueur part, qu'un groupe ou un compte est supprimé
+  home.ts                  résumé léger pour les pastilles des onglets (`GET /api/home?g=`)
+  photos.ts                stockage des photos (Vercel Blob privé, ou disque avec PHOTOS_DIR)
   ai.ts                    analyse photo (Cursor → Gateway → secours)
   db.ts                    client Redis partagé `redis()` + clés `K.*`
   auth.ts                  sessions : `currentUserId()`
-src/                       modules des fils parallèles (src/battle, src/cardgen, src/social…)
-  economy/                 progression : niveaux, éclats, quêtes, succès, saisons, fusion/évolution (voir src/economy/README.md)
+src/                       un dossier par module, chacun avec son README
+  cardgen/  cards/         génération IA des cartes, rendu des cartes (matières, holo, révélation)
+  economy/                 progression : niveaux, éclats, quêtes, succès, saisons, fusion/évolution
+  engagement/              chasse : Potédex, dex de la rue, avis de recherche, drôlerie, séries, alertes
+  social/                  soirées, classements, marché, profils, vie privée (accord, lien pour la personne photographiée)
+  collections/             collections partagées et objectifs de groupe
+  battle/                  combat « Baston »
+scripts/e2e/               parcours complet à deux joueurs dans un téléphone émulé
 ```
 
 Alias d'import : `@/` = racine du repo (`@/lib/game`, `@/src/battle/...`).
 Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `app/api/[...path]`.
+
+## Navigation
+
+Cinq onglets, dans cet ordre : **Collection · Combat · Photo · Quêtes · QG**. L'adresse d'un écran est `/?g=<groupe>#<onglet>` ou `/?g=<groupe>#qg/<section>` (sections : `fil`, `classements`, `echanges`, `soirees`, `joueurs`, `reglages`). Tout est décrit dans `components/nav.ts`, qui sert aussi aux liens des alertes et des pages hors coquille (`/soiree/{id}`, `/social/profil/{uid}`, `/revendiquer/{token}`, `/retrait`). Les anciens liens (`/social`, `#echanges`, `#groupe`, `?hunt=1`) sont redirigés.
+
+Pour ajouter un écran sans toucher à la barre d'onglets :
+
+- une **tuile dans Quêtes** (`components/Quests.tsx`) pour tout ce qui se joue ou se réclame (progression, chasse, soirée en cours), ou une **section du QG** (`components/nav.ts` puis `components/HQ.tsx`) pour ce qui concerne le groupe ;
+- sa **pastille** : un champ de plus dans `lib/home.ts`, protégé par `part()` pour qu'un module en panne ne casse pas les autres ;
+- ses **crochets** vers les autres modules dans `lib/wiring.ts`, jamais d'import direct d'un module par un autre ;
+- une carte se supprime toujours par `removeCard()` (`lib/cards.ts`), et les noms de rareté viennent de `rarityOf(id)` (`lib/game.ts`).
 
 ## Clés Redis
 
@@ -80,6 +105,26 @@ npm run dev
 ```
 
 `scripts/dev-redis.mjs` demande seulement que `redis-server` soit installé. Le stockage des photos passe partout par `lib/photos.ts` (`savePhoto`, `readPhoto`, `deletePhoto`) : c'est le seul endroit qui connaît Vercel Blob.
+
+### Tests
+
+```
+npm run test:battle && npm run test:economy && npm run test:engagement
+npm run test:cardgen && npm run test:collections && npm run test:social
+```
+
+### Parcours de bout en bout (deux joueurs, téléphone émulé)
+
+`scripts/e2e/parcours.mjs` joue une vraie partie à deux dans deux téléphones émulés (Pixel 7, caméra factice) contre le serveur local ci-dessus : inscription, groupe, captures (inconnu, inconnue qui a dit oui, pote, carte en attente d'accord), fiche, équipe, combat contre un bot, duel en direct, échange, marché, soirée, quêtes, chasse, votes, lien pour la personne photographiée, demande de retrait, suppression, navigation. Chaque étape vérifie aussi les données côté serveur (jetons, propriétaires des cartes, clés Redis restantes après une suppression).
+
+```
+npm i --no-save playwright && npx playwright install chromium   # une fois, sans toucher au package.json
+npm run dev:redis                                               # base vide à chaque lancement
+npm run build && npx next start -p 3000                         # avec le .env.local ci-dessus
+npm run test:e2e
+```
+
+Variables : `E2E_BASE` (adresse du serveur, `http://127.0.0.1:3000` par défaut), `E2E_SUFFIX=2` pour rejouer sur une base déjà remplie (les joueurs s'appellent alors Alice2 et Bob2), `E2E_SKIP="combat|duel"` pour sauter des étapes par leur nom (un passage sans les matchs dure deux minutes), `E2E_SHOTS` pour le dossier des captures d'écran (`.data/e2e/<date-heure>/` par défaut). Le script laisse la base remplie : on peut se connecter ensuite en `Alice` ou `Bob`, mot de passe `secret123`, pour regarder le jeu avec des données.
 
 ## Vie privée
 

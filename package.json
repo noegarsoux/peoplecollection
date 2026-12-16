@@ -16,7 +16,8 @@
     "test:engagement": "tsx --test src/engagement/__tests__/*.test.ts",
     "test:social": "tsx --test src/social/tests/social.test.ts",
     "test:collections": "tsx --test src/collections/__tests__/*.test.ts",
-    "dev:redis": "node scripts/dev-redis.mjs"
+    "dev:redis": "node scripts/dev-redis.mjs",
+    "test:e2e": "node scripts/e2e/parcours.mjs"
   },
   "engines": {
     "node": ">=22.13"
