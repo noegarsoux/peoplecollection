@@ -1,0 +1,133 @@
+/*
+ * Jetable. Les couleurs sont celles du jeu ; les humeurs sont des variables.
+ *
+ *   --lid     part de l'œil couverte par la paupière du haut (0 ouvert, 1 fermé)
+ *   --lid-b   pareil pour la paupière du bas
+ *   --lid-r   inclinaison de la paupière (négatif : narquois, positif : fâché)
+ *   --px/--py déplacement de la pupille, posé par le composant
+ *   --ps      taille de la pupille
+ */
+.jt {
+  --j-body: #ff3b2f;
+  --j-deep: #c8231a;
+  --j-lid: #e9332a;
+  --j-ink: #1a0d0d;
+  --j-cream: #fff1ea;
+  --j-yellow: #ffd400;
+  --j-sw: 5.5;
+  --lid: 0.42;
+  --lid-b: 0;
+  --lid-r: 0deg;
+  --px: 0px;
+  --py: 0px;
+  --ps: 1;
+  display: block;
+  overflow: visible;
+  flex: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.jt-small { --j-sw: 8; }
+
+.jt * { vector-effect: none; }
+.jt-ink-fill { fill: var(--j-ink); }
+.jt-ink-line { fill: none; stroke: var(--j-ink); stroke-width: var(--j-sw); }
+.jt-yellow { fill: var(--j-yellow); }
+.jt-cream { fill: var(--j-cream); }
+.jt-shadow { fill: var(--j-ink); opacity: 0.16; }
+.jt-body { fill: var(--j-body); stroke: var(--j-ink); stroke-width: var(--j-sw); }
+.jt-edge { fill: var(--j-deep); stroke: var(--j-ink); stroke-width: var(--j-sw); }
+.jt-band { fill: var(--j-cream); }
+.jt-foot { fill: none; stroke: var(--j-ink); stroke-width: calc(var(--j-sw) + 2.5); stroke-linecap: round; stroke-linejoin: round; }
+.jt-strap { fill: none; stroke: var(--j-ink); stroke-width: var(--j-sw); stroke-linecap: round; }
+.jt-strap-move { transform-origin: 26px 116px; }
+/* Le liseré : invisible par défaut, clair en mode autocollant. */
+.jt-halo > * { fill: none; stroke: none; }
+.jt-sticker .jt-halo > * { fill: var(--j-cream); stroke: var(--j-cream); stroke-width: calc(var(--j-sw) + 11); stroke-linejoin: round; stroke-linecap: round; }
+.jt-sticker .jt-halo > path { fill: none; stroke-width: calc(var(--j-sw) + 13); }
+.jt-sticker .jt-shadow { opacity: 0; }
+.jt-glass { fill: #2b1614; }
+.jt-ring { fill: var(--j-cream); }
+.jt-rim { fill: none; stroke: var(--j-ink); stroke-width: var(--j-sw); }
+.jt-iris { fill: var(--j-yellow); stroke: var(--j-ink); stroke-width: 4; }
+.jt-dot { fill: var(--j-ink); }
+.jt-glint { fill: #fff; }
+.jt-glint-line { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; opacity: 0.85; }
+.jt-reflector { fill: var(--j-cream); transition: fill 0.3s; }
+.jt-ribs { fill: none; stroke: var(--j-ink); stroke-width: 2; opacity: 0.28; }
+.jt-teeth { fill: none; stroke: var(--j-cream); stroke-width: 5; stroke-dasharray: 3.2 5.6; opacity: 0.9; }
+.jt-micro { font: 700 8.2px/1 var(--feel-font-mono, ui-monospace), ui-monospace, monospace; letter-spacing: 0.09em; fill: var(--j-ink); opacity: 0.62; }
+.jt-count { font: 700 13.5px/1 var(--feel-font-mono, ui-monospace), ui-monospace, monospace; fill: var(--j-ink); }
+.jt-small .jt-counter, .jt-small .jt-strap, .jt-small .jt-glint-line, .jt-small .jt-halo > .jt-strap-move { display: none; }
+
+/* --- L'œil ----------------------------------------------------------------- */
+.jt-pupil {
+  transform-origin: 120px 116px;
+  transform: translate(var(--px), var(--py)) scale(var(--ps));
+  transition: transform 0.14s ease-out;
+}
+.jt-lid { transform-origin: 120px 116px; transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.jt-lid-skin { fill: var(--j-lid); }
+.jt-lid-edge { fill: none; stroke: var(--j-ink); stroke-width: var(--j-sw); stroke-linecap: round; }
+.jt-lid-top { transform: rotate(var(--lid-r)) translateY(calc(var(--lid) * 66px)); }
+/* Au repos, la paupière du bas reste 10 px sous l'objectif : son bord bombé ne dépasse pas. */
+.jt-lid-bot { transform: rotate(calc(var(--lid-r) * -0.5)) translateY(calc(10px - var(--lid-b) * 76px)); }
+.jt.is-blink .jt-lid-top { transform: rotate(var(--lid-r)) translateY(calc(64px - var(--lid-b) * 60px)); transition-duration: 0.07s; transition-timing-function: ease-in; }
+
+/* --- La bouche -------------------------------------------------------------- */
+.jt-mouth { fill: none; stroke: var(--j-ink); stroke-width: var(--j-sw); stroke-linecap: round; opacity: 0; }
+.jt-m-o, .jt-m-talk { fill: var(--j-ink); stroke: none; }
+.jt[data-mood="blase"] .jt-m-skew,
+.jt[data-mood="neutre"] .jt-m-flat,
+.jt[data-mood="plisse"] .jt-m-flat,
+.jt[data-mood="dort"] .jt-m-flat,
+.jt[data-mood="surpris"] .jt-m-o,
+.jt[data-mood="narquois"] .jt-m-smirk,
+.jt[data-mood="colere"] .jt-m-frown,
+.jt[data-mood="content"] .jt-m-smile { opacity: 1; }
+.jt.is-syl .jt-mouth { opacity: 0; }
+.jt.is-syl .jt-m-talk { opacity: 1; }
+
+/* --- Les humeurs ------------------------------------------------------------ */
+.jt[data-mood="blase"] { --lid: 0.42; }
+.jt[data-mood="neutre"] { --lid: 0.14; }
+.jt[data-mood="surpris"] { --lid: 0; --ps: 0.74; }
+.jt[data-mood="plisse"] { --lid: 0.4; --lid-b: 0.2; }
+.jt[data-mood="narquois"] { --lid: 0.4; --lid-r: -10deg; --lid-b: 0.16; }
+.jt[data-mood="colere"] { --lid: 0.34; --lid-r: 13deg; --lid-b: 0.1; }
+.jt[data-mood="content"] { --lid: 0.06; --lid-b: 0.4; }
+/* Éteint : les deux paupières se rejoignent, il reste un trait. */
+.jt[data-mood="dort"] { --lid: 0.6; --lid-b: 0.42; }
+.jt[data-mood="dort"] .jt-reflector { fill: #c9b7b0; }
+
+/* --- La vie ----------------------------------------------------------------- */
+@keyframes jt-bob { 50% { translate: 0 -3px; } }
+@keyframes jt-sway { 0%, 100% { rotate: 4deg; } 50% { rotate: -5deg; } }
+@keyframes jt-eclat { 0% { opacity: 0; scale: 0.2; rotate: -10deg; } 14% { opacity: 1; scale: 1.2; rotate: 0deg; } 100% { opacity: 0; scale: 1.7; rotate: 16deg; } }
+@keyframes jt-reflect { 0%, 30% { fill: #fff; } }
+@keyframes jt-press { 30%, 55% { translate: 0 7px; } }
+@keyframes jt-wind { to { rotate: 150deg; } }
+@keyframes jt-hop { 30% { translate: 0 -14px; scale: 0.97 1.04; } 62% { translate: 0 0; scale: 1.05 0.94; } }
+@keyframes jt-shadow { 50% { scale: 0.96 1; opacity: 0.13; } }
+
+.jt-bob { transform-origin: 120px 206px; transition: scale 0.07s ease-out; }
+.jt-eclat { opacity: 0; fill: var(--j-yellow); stroke: var(--j-ink); stroke-width: 4; stroke-linejoin: round; transform-origin: 179px 46px; pointer-events: none; }
+.jt-wheel { transform-origin: 218px 98px; }
+.jt-shadow { transform-origin: 120px 226px; }
+
+.jt.is-syl .jt-bob { scale: 1.014 0.972; }
+.jt.is-flash .jt-eclat { animation: jt-eclat 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.jt.is-flash .jt-reflector { animation: jt-reflect 0.6s ease-out; }
+.jt.is-shoot .jt-shutter { animation: jt-press 0.3s ease-out; }
+.jt.is-shoot .jt-wheel { animation: jt-wind 0.55s steps(7) 0.16s; }
+.jt.is-hop .jt-bob { animation: jt-hop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jt:not([data-mood="dort"]) .jt-bob { animation: jt-bob 3.8s ease-in-out infinite; }
+  .jt:not([data-mood="dort"]) .jt-shadow { animation: jt-shadow 3.8s ease-in-out infinite; }
+  .jt .jt-strap-move { animation: jt-sway 4.6s ease-in-out infinite; }
+  .jt.is-hop .jt-bob { animation: jt-hop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+html[data-feel-motion="reduced"] .jt .jt-bob,
+html[data-feel-motion="reduced"] .jt .jt-shadow,
+html[data-feel-motion="reduced"] .jt .jt-strap-move { animation: none; }
