@@ -132,7 +132,8 @@ main { max-width: 980px; margin: 0 auto; padding: 20px 16px calc(110px + var(--s
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none !important; } }
 
 /* --- Fiche ----------------------------------------------------------------- */
-.big { max-width: 360px; margin: 0 auto; }
+/* Largeur explicite : la carte (PersonCard) se dimensionne sur son conteneur et n'a pas de largeur propre. */
+.big { width: min(100%, 360px); margin: 0 auto; }
 .big .tcard { cursor: default; border-radius: 18px; }
 .stat-bars { display: grid; gap: 8px; }
 .stat-bars .bar { display: grid; grid-template-columns: 44px minmax(0,1fr) 40px; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }

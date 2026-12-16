@@ -26,6 +26,7 @@ import { Abilities, Icon, Sheet, StatBars, TCard, api, timeAgo, type ClientCard 
 import ProgressionSheet from "@/src/economy/ui/ProgressionSheet";
 import HuntSheet from "@/src/engagement/ui/HuntSheet";
 import VoteBar from "@/src/engagement/ui/VoteBar";
+import { ENGAGEMENT } from "@/src/engagement/config";
 import { SharedCollections } from "@/src/collections/ui/SharedCollections";
 
 // La carte des écrans est dans components/nav.ts : cinq onglets, et le QG a ses sections.
@@ -393,6 +394,7 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
   const [nickname, setNickname] = useState("");
   const [subject, setSubject] = useState("");
   const [consent, setConsent] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [kind, setKind] = useState<"inconnu" | "pote">("inconnu");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -421,6 +423,7 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
       form.set("subjectKind", kind);
       form.set("consent", kind === "pote" && consent ? "oui" : "non");
       form.set("charter", kind === "inconnu" && consent ? "oui" : "non");
+      form.set("strangerConsent", kind === "inconnu" && asked ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
       const outcome = await api<CaptureOutcome>("capture", { form });
       setResult(outcome);
@@ -429,6 +432,7 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
       setNickname("");
       setSubject("");
       setConsent(false);
+      setAsked(false);
       onCreated(outcome.card);
     } catch (e: any) {
       // Le jeton de capture ne sert qu'une fois : après un refus, il faut reprendre la photo.
@@ -473,8 +477,8 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
       {preview && (
         <div className="panel stack">
           <div className="chips" role="radiogroup" aria-label="Qui est sur la photo">
-            <button type="button" className="chip" aria-pressed={kind === "inconnu"} onClick={() => { setKind("inconnu"); setConsent(false); }}>Un·e inconnu·e</button>
-            <button type="button" className="chip" aria-pressed={kind === "pote"} onClick={() => { setKind("pote"); setConsent(false); }}>Un pote</button>
+            <button type="button" className="chip" aria-pressed={kind === "inconnu"} onClick={() => { setKind("inconnu"); setConsent(false); setAsked(false); }}>Un·e inconnu·e</button>
+            <button type="button" className="chip" aria-pressed={kind === "pote"} onClick={() => { setKind("pote"); setConsent(false); setAsked(false); }}>Un pote</button>
           </div>
           <label>{kind === "pote" ? "Prénom ou surnom" : "Surnom (optionnel, sinon l'IA en invente un)"}<input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder={kind === "pote" ? "Ex. Juju" : "Ex. Le Monsieur au Chapeau"} /></label>
           {kind === "pote" && <label>
@@ -486,11 +490,15 @@ function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: 
             <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment. C'est aussi ce qui fait compter le Potédex et les primes.</span>
           </label>}
           <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
+            <input type="checkbox" name={kind === "pote" ? "consent" : "charter"} checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
             <span>{kind === "pote"
               ? "Mon pote est d'accord pour devenir une carte dans ce groupe privé."
               : "Lieu public, pas d'enfant, pas de photo prise à travers une fenêtre ou dans un lieu privé, pas de personne en détresse. Si la personne me remarque et refuse, je ne génère pas la carte."}</span>
           </label>
+          {kind === "inconnu" && <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
+            <input type="checkbox" name="strangerConsent" checked={asked} onChange={(e) => setAsked(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
+            <span><b>Je lui ai demandé, et c'est oui.</b> Bonus culot de {ENGAGEMENT.street.culotCoins} jetons, et la carte compte pour la chasse : dex de la rue, série, votes de drôlerie. Sans son accord, elle reste une carte comme les autres, mais ne rapporte rien à la chasse.</span>
+          </label>}
           {err && <div className="error">{err}</div>}
           <button className="btn block" disabled={(kind === "pote" && !nickname.trim()) || !consent || m.films <= 0} onClick={submit}>
             {m.films <= 0 ? "Plus de pellicule pour l'instant" : "Générer la carte"}

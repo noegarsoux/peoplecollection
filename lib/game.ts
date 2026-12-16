@@ -75,6 +75,7 @@ export type Card = {
   creatorId: string;
   subjectUserId?: string | null; // joueur du groupe qui apparaît sur la photo (peut supprimer la carte)
   subjectKind?: "pote" | "inconnu"; // pote = quelqu'un qu'on connaît (accord demandé), inconnu = croisé dans la rue
+  strangerConsent?: boolean; // inconnu·e à qui on a demandé et qui a dit oui : bonus « culot », et la carte compte pour la chasse (src/engagement)
   nickname: string; // prénom ou surnom saisi par le joueur
   title: string; // titre inventé par l'IA
   type: CardType;

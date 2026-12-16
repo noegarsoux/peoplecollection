@@ -29,6 +29,7 @@ export function TCard({ card, onClick, selected, size }: { card: ClientCard; onC
     <button
       type="button"
       className={`tcard${selected ? " selected" : ""}`}
+      data-card={card.id}
       onClick={onClick}
       aria-label={`${card.nickname}, ${card.title}`}
       aria-pressed={selected}

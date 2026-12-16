@@ -301,7 +301,8 @@ export class EngagementService {
     }
     if (prog.missing.length === 1 && player.lastMissingNotice !== day) {
       player.lastMissingNotice = day;
-      const who = nm[prog.missing[0]] ?? "quelqu'un";
+      // Le Potédex te compte aussi : quand il ne manque que toi, on le dit tel quel.
+      const who = prog.missing[0] === uid ? "toi-même" : nm[prog.missing[0]] ?? "quelqu'un";
       toast.push(say(COPY.derniere, `${gid}:${uid}:${day}`, { b: who }));
     }
     if (!prevMine && key.startsWith("u:")) {
@@ -542,15 +543,21 @@ export class EngagementService {
 
   // --- réactions / votes de drôlerie ----------------------------------------------------
   async votes(gid: string, uid: string, cid: string) {
-    const [votes, vetoed] = await Promise.all([db().hgetall(EK.votes(gid, cid)) as Promise<Record<string, string> | null>, db().sismember(EK.veto(gid), cid)]);
-    return { cardId: cid, counts: reactionCounts(votes), score: funnyScore(votes), mine: votes?.[uid] ?? null, vetoed: !!vetoed };
+    const [votes, vetoed, card] = await Promise.all([
+      db().hgetall(EK.votes(gid, cid)) as Promise<Record<string, string> | null>,
+      db().sismember(EK.veto(gid), cid),
+      getCard(gid, cid).catch(() => null),
+    ]);
+    // Même règle que `vote` : l'écran grise les réactions au lieu de laisser taper puis refuser.
+    const locked = card && isStranger(card) && !strangerCounts(card) ? COPY.votesInconnu : null;
+    return { cardId: cid, counts: reactionCounts(votes), score: funnyScore(votes), mine: votes?.[uid] ?? null, vetoed: !!vetoed, locked };
   }
 
   async vote(gid: string, uid: string, username: string, cid: string, emoji: string | null) {
     const card = await getCard(gid, cid);
     if (card.creatorId === uid) fail(400, "Voter pour ta propre photo ? Même les dictateurs font semblant d'organiser des élections.");
     if (card.reported) fail(400, "Photo signalée : pas de votes en attendant l'admin.");
-    if (isStranger(card) && !strangerCounts(card)) fail(400, "Inconnu·e photographié·e sans son accord : pas de votes sur cette carte.");
+    if (isStranger(card) && !strangerCounts(card)) fail(400, COPY.votesInconnu);
     if (await db().sismember(EK.veto(gid), cid)) fail(400, "La personne sur la photo l'a retirée des classements.");
     if (emoji && !(emoji in C.funny.reactions)) fail(400, "Réaction inconnue.");
     if (emoji) await db().hset(EK.votes(gid, cid), { [uid]: emoji });

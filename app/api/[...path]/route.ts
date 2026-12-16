@@ -405,6 +405,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const subjectKind: SubjectKind = form.get("subjectKind") === "inconnu" ? "inconnu" : "pote";
     if (subjectKind === "pote" && form.get("consent") !== "oui") fail(400, "Il faut l'accord de ton pote.");
     if (subjectKind === "inconnu" && form.get("charter") !== "oui") fail(400, "Il faut accepter la charte de la chasse.");
+    // Inconnu·e à qui on a demandé et qui a dit oui : la chasse (src/engagement) ne compte que ces cartes-là.
+    const strangerConsent = subjectKind === "inconnu" && form.get("strangerConsent") === "oui";
     const file = form.get("photo");
     if (!(file instanceof Blob) || file.size === 0) fail(400, "Photo manquante.");
     if ((file as Blob).size > 6_000_000) fail(400, "Photo trop lourde (6 Mo max).");
@@ -467,6 +469,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       creatorId: user.id,
       subjectUserId,
       subjectKind,
+      ...(strangerConsent ? { strangerConsent: true } : {}),
       nickname,
       title: analysis.title.slice(0, 40),
       type: analysis.type,

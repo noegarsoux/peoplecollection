@@ -160,7 +160,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.bst-card-type { position: absolute; top: 5px; left: 5px; padding: 2px 7px; border-radius: 999px; background: var(--type); font-size: 10px; font-weight: 800; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); }
+.bst-card-type { position: absolute; top: 5px; left: 5px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 7px; border-radius: 999px; background: var(--type); font-size: 10px; font-weight: 800; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); }
 .bst-holo-sheen {
   position: absolute;
   inset: 0;
@@ -500,8 +500,10 @@
 .bst-hub .bst-card { --card-w: 100px; }
 .bst-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .bst-pick-slot { position: relative; display: grid; gap: 6px; justify-items: center; padding: 10px 6px; border-radius: 16px; border: 2px dashed var(--line, #ccc); background: var(--panel, #fff); min-height: 150px; align-content: center; text-align: center; font-size: 12px; color: var(--muted, #777); cursor: pointer; font-family: inherit; }
-.bst-pick-slot.bst-filled { border-style: solid; color: var(--ink, #111); }
-.bst-pick-slot .bst-card { width: 72%; color: #fff; }
+.bst-pick-slot.bst-filled { border-style: solid; color: var(--ink, #111); align-content: start; }
+.bst-pick-slot .bst-card { width: 80%; color: #fff; }
+/* « Ambianceur » doit tenir sur la petite carte d'un emplacement. */
+.bst-pick-slot .bst-card-type { top: 4px; left: 4px; max-width: calc(100% - 8px); padding: 2px 6px; font-size: 9px; }
 .bst-pick-slot b { font-size: 13px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bst-order { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; border-radius: 50%; background: var(--red, #ff3b2f); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; z-index: 2; }
 .bst-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; margin-top: 12px; }

@@ -144,7 +144,9 @@ function Potedex({ st, byId, meId, openCard }: { st: HuntState; byId: Record<str
           {d.missing.length === 0
             ? "Tu possèdes tout le groupe. Il va falloir agrandir le groupe, ou ta conscience."
             : d.missing.length === 1
-              ? `Il ne te manque plus que ${d.members.find((m) => m.uid === d.missing[0])?.name}. Une personne entre toi et la gloire.`
+              ? d.missing[0] === meId
+                ? "Il ne te manque plus que toi. Un selfie, et tu possèdes tout le groupe."
+                : `Il ne te manque plus que ${d.members.find((m) => m.uid === d.missing[0])?.name}. Une personne entre toi et la gloire.`
               : `Il te manque ${d.missing.length} personnes. Elles dorment tranquilles. Pour l'instant.`}
           {ahead ? ` ${ahead.name} te devance avec ${ahead.have}.` : ""}
         </p>

@@ -40,7 +40,8 @@ export const COPY = {
     `Tous les {b} du dex de la rue, de « ${RARITIES[0].label} » à « ${RARITIES[RARITIES.length - 1].label} ». +{c} jetons. Darwin aurait pleuré.`,
   ],
   rueRien:
-    "Carte enregistrée, mais une tête d'inconnu·e gardée sans son accord ne rapporte rien à la chasse. Demande-lui, ou garde la carte anonyme.",
+    "Carte enregistrée, mais une tête d'inconnu·e gardée sans son accord ne rapporte rien à la chasse. La prochaine fois, demande-lui : un oui, et c'est le bonus culot.",
+  votesInconnu: "Inconnu·e photographié·e sans son accord : pas de votes sur cette carte.",
 
   // --- Potédex ------------------------------------------------------------------
   potedexPalier: [
