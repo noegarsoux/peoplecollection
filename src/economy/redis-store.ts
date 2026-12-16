@@ -1,4 +1,4 @@
-import { del as blobDel } from '@vercel/blob';
+import { deletePhoto } from '@/lib/photos';
 import { K, newId, redis } from '@/lib/db';
 import type { EcoCard } from './cards';
 import type { EconomyStore } from './store';
@@ -95,7 +95,7 @@ export class RedisEconomyStore implements EconomyStore {
     const gid = card.groupId;
     if (card.photo) {
       try {
-        await blobDel(card.photo);
+        await deletePhoto(card.photo);
       } catch (e) {
         console.error('économie : suppression photo', e);
       }

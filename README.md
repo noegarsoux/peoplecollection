@@ -54,6 +54,23 @@ cp .env.example .env.local   # remplir KV_REST_API_URL / KV_REST_API_TOKEN au mi
 npm run dev
 ```
 
+### Tout faire tourner sans Vercel ni Upstash
+
+Pour tester le jeu complet sur sa machine (ou dans une CI), sans aucun compte :
+
+```
+npm run dev:redis            # redis-server local + passerelle REST compatible Upstash sur :8079
+# .env.local
+KV_REST_API_URL=http://127.0.0.1:8079
+KV_REST_API_TOKEN=local
+SESSION_SECRET=nimporte-quoi
+PHOTOS_DIR=.data/photos      # photos sur disque au lieu de Vercel Blob
+AI_PROVIDER=cursor-only      # sans CURSOR_API_KEY : carte de secours immédiate, sans appel réseau
+npm run dev
+```
+
+`scripts/dev-redis.mjs` demande seulement que `redis-server` soit installé. Le stockage des photos passe partout par `lib/photos.ts` (`savePhoto`, `readPhoto`, `deletePhoto`) : c'est le seul endroit qui connaît Vercel Blob.
+
 ## Vie privée
 
 Accord obligatoire à la capture, groupes privés, photos privées, suppression par la personne photographiée (si elle est membre), le créateur, le propriétaire ou l'admin ; signalement qui masque la photo immédiatement ; suppression de compte qui efface toutes les cartes où l'on apparaît.

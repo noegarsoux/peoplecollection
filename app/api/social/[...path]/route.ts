@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { get as blobGet } from "@vercel/blob";
 import { currentUserId } from "@/lib/auth";
+import { readPhoto } from "@/lib/photos";
 import { getViewer, requireMember } from "@/src/social/base";
 import type { SocialCtx } from "@/src/social/ctx";
 import { SocialError, fail } from "@/src/social/errors";
@@ -143,9 +143,9 @@ const routes: Record<string, (c: Ctx) => Promise<unknown>> = {
   "GET claims/:": async (c) => viewClaim(c.ctx, c.path[1]),
   "GET claims/:/photo": async (c) => {
     const path = await claimPhotoPath(c.ctx, c.path[1]);
-    const res = await blobGet(path, { access: "private" });
-    if (!res || !res.stream) fail("not_found", "Photo introuvable.");
-    return new Response(res!.stream as any, { headers: { "content-type": res!.blob?.contentType || "image/jpeg", "cache-control": "private, no-store" } });
+    const res = await readPhoto(path);
+    if (!res) fail("not_found", "Photo introuvable.");
+    return new Response(res!.body, { headers: { "content-type": res!.contentType, "cache-control": "private, no-store" } });
   },
   "POST claims/:/delete": async (c) => claimDelete(c.ctx, c.path[1]),
   "POST claims/:/hide": async (c) => claimHidePhoto(c.ctx, c.path[1]),

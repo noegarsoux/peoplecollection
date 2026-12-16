@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
+import { deletePhoto, readPhoto, savePhoto } from "@/lib/photos";
 import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type Tone } from "@/src/cardgen/index";
 import {
   type Card,
@@ -183,7 +183,7 @@ function canDelete(card: Card, user: User, group: Group) {
 async function deleteCard(gid: string, card: Card) {
   if (card.photo) {
     try {
-      await blobDel(card.photo);
+      await deletePhoto(card.photo);
     } catch (e) {
       console.error("suppression photo", e);
     }
@@ -458,8 +458,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const holo = rand() < 0.06;
     let photo: string | null = null;
     try {
-      const blob = await put(`photos/${gid}/${cid}.jpg`, bytes, { access: "private", contentType: mimeType, addRandomSuffix: true });
-      photo = blob.pathname;
+      photo = await savePhoto(`photos/${gid}/${cid}.jpg`, bytes, mimeType);
     } catch (e) {
       console.error("upload photo", e);
     }
@@ -517,10 +516,10 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const card = await getCard(gid, path[1]);
     if (!card.photo) fail(404, "Pas de photo.");
     if (card.reported && group.ownerId !== user.id) fail(403, "Photo masquée après signalement.");
-    const res = await blobGet(card.photo!, { access: "private" });
-    if (!res || !res.stream) fail(404, "Photo introuvable.");
-    return new Response(res!.stream as any, {
-      headers: { "content-type": res!.blob?.contentType || "image/jpeg", "cache-control": "private, max-age=3600" },
+    const res = await readPhoto(card.photo!);
+    if (!res) fail(404, "Photo introuvable.");
+    return new Response(res!.body, {
+      headers: { "content-type": res!.contentType, "cache-control": "private, max-age=3600" },
     });
   },
 
