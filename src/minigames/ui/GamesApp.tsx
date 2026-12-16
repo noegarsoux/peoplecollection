@@ -1,0 +1,210 @@
+"use client";
+/**
+ * L'Arrière-salle : coquille de la page /jeux. Charge l'état de la salle et les cartes du groupe,
+ * puis affiche l'écran demandé par l'adresse (#/ring, #/arene, #/tournoi/…).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HUB } from "../copy";
+import type { HubState, PublicCard } from "../types";
+import { ApiError, call } from "./api";
+import { setMuted } from "./fx";
+import { AperoGate, Loader, RoomContext } from "./room";
+import type { Room } from "./room";
+import s from "./room.module.css";
+import Arena from "./Arena";
+import Boards from "./Boards";
+import Flash from "./Flash";
+import HigherLower from "./HigherLower";
+import Hub from "./Hub";
+import Pli from "./Pli";
+import Quiz from "./Quiz";
+import Ring from "./Ring";
+import Tournament from "./Tournament";
+import Tournee from "./Tournee";
+
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* navigation privée : le réglage ne sera pas gardé */
+  }
+};
+
+export default function GamesApp() {
+  const [gid, setGid] = useState<string | null>(null);
+  const [state, setState] = useState<HubState | null>(null);
+  const [cards, setCards] = useState<PublicCard[]>([]);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [route, setRoute] = useState("/");
+  const [apero, setAperoOn] = useState(false);
+  const [sound, setSoundOn] = useState(true);
+  const [gate, setGate] = useState(false);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setGid(new URLSearchParams(location.search).get("g") || read("pc_group") || "");
+    setAperoOn(read("mg_apero") === "1");
+    const on = read("mg_son") !== "0";
+    setSoundOn(on);
+    setMuted(!on);
+    const onHash = () => setRoute(location.hash.replace(/^#/, "") || "/");
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    // Le fond de la salle couvre aussi les zones de rebond du défilement.
+    document.documentElement.dataset.salle = "1";
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      delete document.documentElement.dataset.salle;
+    };
+  }, []);
+
+  const cardCount = useRef(-1);
+  const refresh = useCallback(async () => {
+    if (!gid) return;
+    try {
+      const next = await call<HubState>(gid, "state");
+      setState(next);
+      setError(null);
+      if (next.pool.cards !== cardCount.current) {
+        const pool = await call<{ cards: PublicCard[] }>(gid, "pool");
+        cardCount.current = next.pool.cards;
+        setCards(pool.cards);
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(500, "Erreur inattendue."));
+    }
+  }, [gid]);
+
+  useEffect(() => {
+    if (gid) void refresh();
+  }, [gid, refresh]);
+
+  // Au retour sur l'onglet, la salle se remet à jour.
+  useEffect(() => {
+    const onShow = () => document.visibilityState === "visible" && void refresh();
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
+
+  const go = useCallback((to: string) => {
+    if (location.hash.replace(/^#/, "") === to) setRoute(to);
+    else location.hash = to;
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const say = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3800);
+  }, []);
+
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+
+  const room = useMemo<Room | null>(() => {
+    if (!gid || !state) return null;
+    return {
+      gid,
+      state,
+      cards,
+      byId,
+      refresh,
+      setCoins: (coins) => setState((cur) => (cur ? { ...cur, me: { ...cur.me, coins } } : cur)),
+      go,
+      apero,
+      setApero: (on) => {
+        if (on && read("mg_apero_ok") !== "1") return setGate(true);
+        setAperoOn(on);
+        write("mg_apero", on ? "1" : "0");
+      },
+      sound,
+      setSound: (on) => {
+        setSoundOn(on);
+        setMuted(!on);
+        write("mg_son", on ? "1" : "0");
+      },
+      say,
+    };
+  }, [gid, state, cards, byId, refresh, go, apero, sound, say]);
+
+  if (gid === null) return <div className={s.room} />;
+  if (gid === "" || error?.status === 401 || error?.status === 403)
+    return (
+      <div className={s.room}>
+        <div className={s.gate}>
+          <h1 className={s.neon}>{HUB.name}</h1>
+          <p>{error?.status === 403 ? "Tu ne fais pas partie de ce groupe." : "La salle est réservée aux membres d'un groupe. Connecte-toi et choisis ton groupe d'abord."}</p>
+          <a className="btn" href="/">
+            Retour au jeu
+          </a>
+        </div>
+      </div>
+    );
+  if (error && !state)
+    return (
+      <div className={s.room}>
+        <div className={s.gate}>
+          <h1 className={s.neon}>{HUB.name}</h1>
+          <p>{error.message}</p>
+          <button className="btn" onClick={() => void refresh()}>
+            Réessayer
+          </button>
+          <a className="btn ghost" href="/">
+            Retour au jeu
+          </a>
+        </div>
+      </div>
+    );
+  if (!room)
+    return (
+      <div className={s.room}>
+        <Loader label="On ouvre la salle…" />
+      </div>
+    );
+
+  const [head, arg] = route.split("/").filter(Boolean);
+  const closed = !room.state.pool.enough;
+  let screen;
+  if (closed || !head) screen = <Hub />;
+  else if (head === "hl") screen = <HigherLower key={route} daily={arg === "defi"} />;
+  else if (head === "quiz") screen = <Quiz key={route} mode={arg === "robot" ? "robot" : "potes"} />;
+  else if (head === "ring") screen = <Ring focus={arg} />;
+  else if (head === "arene") screen = <Arena />;
+  else if (head === "tournoi") screen = <Tournament id={arg} />;
+  else if (head === "pli") screen = <Pli />;
+  else if (head === "flash") screen = <Flash />;
+  else if (head === "tournee") screen = <Tournee />;
+  else if (head === "classements") screen = <Boards />;
+  else screen = <Hub />;
+
+  return (
+    <RoomContext.Provider value={room}>
+      <div className={s.room}>
+        {screen}
+        {toast && (
+          <div className={s.toast} role="status">
+            {toast}
+          </div>
+        )}
+        {gate && (
+          <AperoGate
+            onNo={() => setGate(false)}
+            onYes={() => {
+              write("mg_apero_ok", "1");
+              write("mg_apero", "1");
+              setAperoOn(true);
+              setGate(false);
+            }}
+          />
+        )}
+      </div>
+    </RoomContext.Provider>
+  );
+}

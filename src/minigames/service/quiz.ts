@@ -123,7 +123,7 @@ async function finishQuiz(ctx: Ctx, run: QuizRun): Promise<void> {
   const res = await payCapped(ctx, gid, uid, coins);
   outcome.paid = res.paid;
   outcome.capped = res.capped;
-  if (perfect) outcome.bonus.push({ label: "Sans-faute", coins: cfgOf(mode).perfectBonus });
+  if (perfect) outcome.bonus.push({ label: "Sans-faute", coins: cfgOf(mode).perfectBonus, included: true });
   outcome.line = quizVerdict(total ? run.correct / total : 0);
 
   const key = MK.board(gid, mode);

@@ -211,7 +211,7 @@ describe("serveur : quiz", () => {
     assert.equal(view.status, "done");
     assert.equal(view.score, 800);
     assert.equal(view.outcome!.earned, 25);
-    assert.deepEqual(view.outcome!.bonus, [{ label: "Sans-faute", coins: 5 }]);
+    assert.deepEqual(view.outcome!.bonus, [{ label: "Sans-faute", coins: 5, included: true }]);
     assert.equal(await t.coins("u1"), 525);
     assert.equal(view.outcome!.record, "groupe");
   });

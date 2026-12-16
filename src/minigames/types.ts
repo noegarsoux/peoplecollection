@@ -376,7 +376,8 @@ export type GameOutcome = {
   paid: number;
   /** Raison d'un versement réduit. */
   capped: boolean;
-  bonus: { label: string; coins: number }[];
+  /** Primes de la partie. `included` : déjà comptée dans `earned` (affichée pour information). */
+  bonus: { label: string; coins: number; included?: boolean }[];
   /** Record battu : personnel ou du groupe. */
   record: "perso" | "groupe" | null;
   /** Case gagnée sur la carte de fidélité. */
