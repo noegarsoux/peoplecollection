@@ -23,6 +23,9 @@ export type CardAnalysis = Analysis & {
   /** Ce qui a fait monter les chances de rareté (« moment insolite », « tenue travaillée »). */
   momentTags: string[];
   signals: Signals;
+  /** Champs du module collections, relus par le filtre : tags bruts {facet, value} et description de la tenue. */
+  tags: { facet: string; value: string }[];
+  look: string;
   refusalCategory: RefusalCategory;
   /** Champs remplacés par un texte de secours (absents ou bloqués par le filtre). */
   replacedFields: string[];
@@ -95,6 +98,8 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir", subject: Sub
       weakness: "",
       typeReason: "",
       momentTags: [],
+      tags: [],
+      look: "",
       signals,
       replacedFields,
     };
@@ -142,6 +147,15 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir", subject: Sub
       return t.length >= 2 && isClean(t) ? t : "";
     })(),
     momentTags: momentTags(signals),
+    tags: (Array.isArray(r.tags) ? r.tags : [])
+      .map(obj)
+      .map((t) => ({ facet: tidy(t.facet, 20), value: tidy(t.value, 30) }))
+      .filter((t) => t.facet.length >= 2 && t.value.length >= 2 && isClean(t.value))
+      .slice(0, 6),
+    look: (() => {
+      const t = tidy(r.look, 120);
+      return isClean(t) ? t : "";
+    })(),
     signals,
     replacedFields,
   };

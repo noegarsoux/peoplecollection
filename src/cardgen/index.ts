@@ -3,7 +3,7 @@
 
 export { CARD_PROMPT, CARD_PROMPT_WITH_SHAPE, SUBJECT_KINDS, TONES, buildCardPrompt, isTone } from "./prompt.ts";
 export type { SubjectKind, Tone } from "./prompt.ts";
-export { cardSchema, jsonShape, SCHEMA_VERSION, REFUSAL_CATEGORIES, OBSERVATION_CATEGORIES } from "./schema.ts";
+export { cardSchema, jsonShape, jsonShapeWith, SCHEMA_VERSION, REFUSAL_CATEGORIES, OBSERVATION_CATEGORIES } from "./schema.ts";
 export type { RawCard, RefusalCategory } from "./schema.ts";
 export { finalizeAnalysis } from "./finalize.ts";
 export type { CardAnalysis } from "./finalize.ts";

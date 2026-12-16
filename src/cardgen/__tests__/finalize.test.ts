@@ -230,3 +230,17 @@ test("personne inconnue : filtre strict, textes de secours neutres et messages d
     }
   }
 });
+
+test("champs du module collections : tags et look passent par le filtre", () => {
+  const a = finalizeAnalysis({
+    ...canape,
+    tags: [{ facet: "tenue", value: "plaid à carreaux" }, { facet: "action", value: "gros ventre en avant" }, { facet: "", value: "x" }],
+    look: "plaid à carreaux rouge, chaussettes dépareillées",
+  });
+  assert.deepEqual(a.tags, [{ facet: "tenue", value: "plaid à carreaux" }]);
+  assert.equal(a.look, "plaid à carreaux rouge, chaussettes dépareillées");
+  assert.equal(finalizeAnalysis({ ...canape, look: "peau très pâle, pull bleu" }).look, "");
+  assert.deepEqual(finalizeAnalysis(canape).tags, []);
+  const p = buildCardPrompt("noir", "pote", ["SECTION TAGS"]);
+  assert.ok(p.includes("SECTION TAGS") && p.trimEnd().endsWith("sans texte autour."));
+});

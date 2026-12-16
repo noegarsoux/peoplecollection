@@ -164,8 +164,13 @@ Dans le doute, refuse : aucune carte ne vaut de mettre quelqu'un mal à l'aise.
 `;
 
 /** Prompt selon le ton et la personne photographiée. Les consignes de format restent en dernier. */
-export function buildCardPrompt(tone: Tone = "noir", subject: SubjectKind = "pote"): string {
+export function buildCardPrompt(tone: Tone = "noir", subject: SubjectKind = "pote", extraSections: string[] = []): string {
   const tail = "\n\nRéponds uniquement avec l'objet JSON demandé, sans texte autour.";
+  // Sections ajoutées par d'autres modules (tags de collection, par exemple), placées avant la consigne de format.
+  if (extraSections.length) {
+    const base = buildCardPrompt(tone, subject);
+    return base.replace(tail, "") + "\n\n" + extraSections.join("\n\n") + tail;
+  }
   if (subject === "inconnu") {
     // Une personne inconnue n'a rien accepté : ni roast, ni « Sans pitié », quel que soit le ton demandé.
     const introStart = BASE_PROMPT.indexOf("Un joueur vient de photographier");
