@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo } from "react";
-import { type Card, KIND_LABEL, scaledStats } from "@/lib/game";
+import { type Card, KIND_LABEL, TYPE_INFO, scaledStats } from "@/lib/game";
 import { PersonCard } from "@/src/cards/PersonCard";
 import { toCardView } from "@/src/cards/adapter";
+import { Icone } from "@/src/design/icons";
 
 export type ClientCard = Card & { photo: string | null };
 
@@ -33,8 +34,14 @@ export function TCard({ card, onClick, selected, size }: { card: ClientCard; onC
       aria-label={`${card.nickname}, ${card.title}`}
       aria-pressed={selected}
       tabIndex={onClick ? 0 : -1}
+      data-feel-role="card"
     >
-      {selected && <span className="check">✓</span>}
+      {/* Sélectionnée : le viseur accroche la carte (voir .tcard.selected), et une coche le confirme. */}
+      {selected && (
+        <span className="check">
+          <Icone nom="coche" />
+        </span>
+      )}
       {/* En grand : la carte suit le doigt et le gyroscope. En grille : seulement la souris. */}
       <PersonCard card={view} tilt={size === "big" ? "full" : "hover"} />
     </button>
@@ -43,19 +50,21 @@ export function TCard({ card, onClick, selected, size }: { card: ClientCard; onC
 
 export function StatBars({ card }: { card: ClientCard }) {
   const s = scaledStats(card);
-  const rows: [string, number, number][] = [
-    ["PV", s.pv * 3, 600],
-    ["ATQ", s.atk, 200],
-    ["DEF", s.def, 200],
-    ["VIT", s.vit, 200],
+  const rows: [string, string, number, number][] = [
+    ["PV", "Points de vie", s.pv * 3, 600],
+    ["ATQ", "Attaque", s.atk, 200],
+    ["DEF", "Défense", s.def, 200],
+    ["VIT", "Vitesse", s.vit, 200],
   ];
+  // La couleur du type appartient à la carte : sur sa fiche, les échelles la portent.
+  const color = TYPE_INFO[card.type]?.color;
   return (
-    <div className="stat-bars">
-      {rows.map(([k, v, max]) => (
+    <div className="stat-bars" style={color ? ({ "--c": color } as React.CSSProperties) : undefined}>
+      {rows.map(([k, name, v, max]) => (
         <div className="bar" key={k}>
-          <span>{k}</span>
+          <abbr title={name} style={{ textDecoration: "none" }}>{k}</abbr>
           <span className="track">
-            <span className="fill" style={{ width: `${Math.min(100, (v / max) * 100)}%`, display: "block" }} />
+            <span className="fill" style={{ width: `${Math.min(100, (v / max) * 100)}%` }} />
           </span>
           <span>{v}</span>
         </div>
@@ -66,12 +75,12 @@ export function StatBars({ card }: { card: ClientCard }) {
 
 export function Abilities({ card }: { card: ClientCard }) {
   return (
-    <div className="stack" style={{ gap: 10 }}>
+    <div>
       {card.abilities.map((a, i) => (
         <div className="ability" key={i}>
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap", alignItems: "baseline" }}>
             <b>{a.name}</b>
-            <span className="tag">
+            <span className="pc-micro" style={{ flex: "none" }}>
               {KIND_LABEL[a.kind]}
               {a.cost ? ` · tous les ${a.cost} tours` : " · de base"}
             </span>
@@ -83,6 +92,10 @@ export function Abilities({ card }: { card: ClientCard }) {
   );
 }
 
+/**
+ * Fenêtre : elle monte du bas comme un rideau. Sa barre reste collée en haut,
+ * avec ce qu'on regarde à gauche et la sortie à droite.
+ */
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: React.ReactNode; label: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -95,76 +108,35 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
   }, [onClose]);
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <button className="btn ghost small sheet-close" onClick={onClose}>
-          Fermer
-        </button>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} data-feel-role="sheet">
+        <div className="sheet-bar">
+          <span className="pc-legende" aria-hidden="true">{label}</span>
+          <button type="button" className="sheet-close" onClick={onClose}>
+            Fermer
+            <Icone nom="fermer" />
+          </button>
+        </div>
         {children}
       </div>
     </div>
   );
 }
 
+/**
+ * Anciens noms des icônes, gardés pour le code existant. Les dessins sont ceux de
+ * src/design/icons.tsx : pour un nouveau besoin, utiliser <Icone nom="…" /> directement.
+ */
 export const Icon = {
-  camera: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </svg>
-  ),
-  cards: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
-      <rect x="3" y="6" width="11" height="15" rx="2" />
-      <path d="M8 3h11a2 2 0 0 1 2 2v13" />
-    </svg>
-  ),
-  fight: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-      <path d="M4 4l10 10M14 4L4 14M17 17l3 3M15 19l4-4M3 20l3-3" />
-    </svg>
-  ),
-  trade: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 8h14l-4-4M20 16H6l4 4" />
-    </svg>
-  ),
-  group: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 20c1-4 3.5-6 6.5-6s5.5 2 6.5 6" />
-      <circle cx="17" cy="7" r="2.5" />
-      <path d="M17 12.5c2.5 0 4 1.8 4.5 4.5" />
-    </svg>
-  ),
-  quest: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="8.5" />
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-    </svg>
-  ),
-  coin: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5v9M9.5 9.5h4a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5h4" strokeWidth="1.9" />
-    </svg>
-  ),
-  film: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
-      <path d="M8 3.5v17M16 3.5v17M4 9h4M4 15h4M16 9h4M16 15h4" strokeWidth="1.9" />
-    </svg>
-  ),
-  flame: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-2.6 1.5-4.3 3-5.8.3 1.6 1 2.5 2 3C10.2 8.5 11 5.5 14 3c0 3 4.5 5.5 4.5 11.2C18.5 18.2 15.9 21 12 21z" />
-    </svg>
-  ),
-  chevron: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 5l7 7-7 7" />
-    </svg>
-  ),
+  camera: <Icone nom="appareil" />,
+  cards: <Icone nom="cartes" />,
+  fight: <Icone nom="duel" />,
+  trade: <Icone nom="echanger" />,
+  group: <Icone nom="bande" />,
+  quest: <Icone nom="mire" />,
+  coin: <Icone nom="jeton" />,
+  film: <Icone nom="pellicule" />,
+  flame: <Icone nom="flamme" />,
+  chevron: <Icone nom="chevron" />,
 };
 
 export function timeAgo(ts: number) {

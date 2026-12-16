@@ -1,0 +1,224 @@
+/* ==========================================================================
+   People Collection : le mouvement.
+
+   Tout bouge comme un appareil photo, pas comme une appli :
+   - on fait la mise au point (flou, puis net) au lieu de glisser en fondu ;
+   - on déclenche sec (rideau, bandeau) au lieu de rebondir ;
+   - on tamponne (ça s'abat, ça écrase, ça se pose) ;
+   - un flash décroît, il ne clignote pas.
+   Les durées et les courbes sont dans tokens.css (--pc-dur-1…5, --pc-ease-*).
+   ========================================================================== */
+
+/* Mise au point : l'entrée par défaut. */
+@keyframes pc-focus-in {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+/* Tampon : s'abat de haut, écrase, se pose. Lit l'angle du tampon (--angle). */
+@keyframes pc-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle, -6deg)) scale(2.6);
+  }
+  45% {
+    opacity: 1;
+    transform: rotate(var(--angle, -6deg)) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--angle, -6deg)) scale(1);
+  }
+}
+
+/* Flash : un blanc qui tombe d'un coup et s'éteint lentement. À poser sur un voile. */
+@keyframes pc-flash {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Verrouillage : les équerres du viseur se resserrent sur la cible. */
+@keyframes pc-lock {
+  from {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* La recherche de point : les équerres pompent, puis accrochent. */
+@keyframes pc-cherche {
+  0% {
+    transform: scale(1.34);
+    opacity: 0.45;
+  }
+  34% {
+    transform: scale(0.86);
+    opacity: 1;
+  }
+  54% {
+    transform: scale(1.1);
+  }
+  68%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pc-collimateur {
+  0%,
+  67% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Bandeau : traverse l'écran de gauche à droite, comme un titre qui tombe. */
+@keyframes pc-bandeau-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Rideau : la fenêtre monte d'un bloc. */
+@keyframes pc-rideau-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pc-voile-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Négatif : l'image s'inverse une fraction de seconde. */
+@keyframes pc-negatif {
+  0%,
+  60% {
+    filter: invert(1);
+  }
+  100% {
+    filter: none;
+  }
+}
+
+/* Révélateur : la photo monte dans le bain. */
+@keyframes pc-revelateur {
+  from {
+    filter: brightness(0.15) contrast(0.5) saturate(0);
+  }
+  to {
+    filter: none;
+  }
+}
+
+/* Voyant d'enregistrement : allumé, éteint, sans fondu. */
+@keyframes pc-voyant {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+/* Téléscripteur : le texte défile sans fin (dupliquer le contenu une fois). */
+@keyframes pc-defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Compteur : un chiffre qui tombe en place. */
+@keyframes pc-chute {
+  from {
+    transform: translateY(-0.5em);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* --- Raccourcis -------------------------------------------------------------- */
+
+/* Entrée d'un bloc. `--i` décale les éléments d'une liste. */
+.pc-entree {
+  animation: pc-focus-in var(--pc-dur-4) var(--pc-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.pc-tamponne {
+  animation: pc-stamp var(--pc-dur-4) var(--pc-ease-stamp) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.pc-voyant {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pc-rond);
+  background: var(--pc-alerte);
+  animation: pc-voyant 1.2s linear infinite;
+}
+
+/* Le voile de flash : à monter en plein écran le temps d'une photo. */
+.pc-flash {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--pc-z-message) + 10);
+  background: #fffbe8;
+  pointer-events: none;
+  animation: pc-flash var(--pc-dur-5) var(--pc-ease-flash) both;
+}
+
+/* --- Qui préfère le calme ---------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pc-flash {
+    display: none;
+  }
+}

@@ -1,0 +1,183 @@
+/* ==========================================================================
+   People Collection : les tokens.
+
+   Direction : un tabloïd people tiré la nuit, au flash.
+   Le fond est noir (la nuit), le texte est du papier, et quatre couleurs
+   seulement font l'interface : noir, papier, jaune flash, rouge.
+   Les couleurs des types et les matières des raretés appartiennent aux cartes.
+
+   Tout composant lit les variables sémantiques (--pc-fond, --pc-texte, --pc-filet…).
+   Posé sur un bloc, `.pc-papier` les inverse : le composant devient un objet de
+   papier (affiche, ticket, coupure) sans rien changer d'autre.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Encres et papiers -------------------------------------------------- */
+  --pc-noir: #0d0a09;
+  --pc-noir-2: #171311;
+  --pc-noir-3: #241d1a;
+  --pc-papier: #f1eadb;
+  --pc-papier-2: #ded5c1;
+  --pc-encre: #14100d;
+  --pc-gris: #a69e92;
+  --pc-gris-2: #6f6860;
+  --pc-flash: #ffd400;
+  --pc-rouge: #ff3b2f;
+  --pc-rouge-2: #b3261c;
+
+  /* --- Rôles (inversés par .pc-papier) ------------------------------------ */
+  --pc-fond: var(--pc-noir);
+  --pc-fond-2: var(--pc-noir-2);
+  --pc-fond-3: var(--pc-noir-3);
+  --pc-texte: var(--pc-papier);
+  --pc-texte-2: var(--pc-gris);
+  --pc-texte-3: var(--pc-gris-2);
+  --pc-filet: rgb(241 234 219 / 0.16);
+  --pc-filet-fort: rgb(241 234 219 / 0.42);
+  --pc-accent: var(--pc-flash);
+  --pc-sur-accent: var(--pc-encre);
+  --pc-alerte: var(--pc-rouge);
+  --pc-sur-alerte: #fff8ee;
+
+  /* --- Typographie -------------------------------------------------------- */
+  --pc-f-titre: var(--pc-font-display), "Archivo", "Archivo Narrow", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --pc-f-texte: var(--pc-font-display), "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pc-f-voix: var(--pc-font-voice), "Instrument Serif", "Times New Roman", Georgia, serif;
+  --pc-f-data: var(--pc-font-data), "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Alias attendu par les autres modules : le texte courant est la même famille que les titres. */
+  --pc-font-text: var(--pc-font-display);
+
+  /* Corps. La une et le titre suivent la largeur de l'écran, de 360 à 430 px. */
+  --pc-t-une: clamp(54px, 16.5vw, 76px);
+  --pc-t-titre: clamp(34px, 10.2vw, 46px);
+  --pc-t-inter: 25px;
+  --pc-t-sous: 17px;
+  --pc-t-corps: 16px;
+  --pc-t-petit: 14px;
+  --pc-t-voix: 21px;
+  --pc-t-legende: 11px;
+  --pc-t-micro: 10px;
+
+  /* --- Espace : pas de 4 px ----------------------------------------------- */
+  --pc-1: 4px;
+  --pc-2: 8px;
+  --pc-3: 12px;
+  --pc-4: 16px;
+  --pc-5: 20px;
+  --pc-6: 24px;
+  --pc-8: 32px;
+  --pc-10: 40px;
+  --pc-12: 48px;
+  --pc-16: 64px;
+  /* Marge de page et colonne de lecture. */
+  --pc-marge: 16px;
+  --pc-colonne: 640px;
+  /* Hauteur minimale d'une cible tactile. */
+  --pc-touche: 48px;
+
+  /* --- Traits ------------------------------------------------------------- */
+  --pc-trait: 1px;
+  --pc-trait-gras: 3px;
+  /* Pas de coins arrondis dans l'interface. Seuls les objets ronds par nature le sont
+     (cartes, déclencheur, pastilles). */
+  --pc-rond: 999px;
+
+  /* --- Mouvement ---------------------------------------------------------- */
+  --pc-dur-1: 90ms; /* réponse au doigt */
+  --pc-dur-2: 160ms; /* changement d'état */
+  --pc-dur-3: 260ms; /* entrée d'un élément */
+  --pc-dur-4: 420ms; /* fenêtre, mise au point */
+  --pc-dur-5: 700ms; /* moment : flash, révélation */
+  --pc-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pc-ease-snap: cubic-bezier(0.7, 0, 0.2, 1); /* obturateur : part sec, arrive sec */
+  --pc-ease-stamp: cubic-bezier(0.3, 1.7, 0.5, 1); /* tampon : dépasse puis se pose */
+  --pc-ease-flash: cubic-bezier(0.05, 0.9, 0.1, 1); /* décroissance d'un éclair */
+
+  /* --- Plans -------------------------------------------------------------- */
+  --pc-z-entete: 20;
+  --pc-z-onglets: 30;
+  --pc-z-fenetre: 50;
+  --pc-z-message: 80;
+
+  /* --- Bords d'écran ------------------------------------------------------ */
+  --pc-bas: env(safe-area-inset-bottom, 0px);
+  --pc-haut: env(safe-area-inset-top, 0px);
+
+  /* Trame de similigravure : des points, comme une photo imprimée dans un journal.
+     À utiliser en `mask-image` ou en `background-image` sur une couleur. */
+  --pc-trame: radial-gradient(circle at center, #000 0 34%, transparent 36%);
+  /* Grain d'impression : un bruit noir, à poser en surimpression légère sur un papier. */
+  --pc-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Usure d'un tampon : un masque presque plein, mangé par endroits. À utiliser en `mask-image`. */
+  --pc-usure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='u'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 9 -2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23u)'/%3E%3C/svg%3E");
+
+  /* --- Anciens noms, gardés pour les modules pas encore migrés ------------ */
+  --red: var(--pc-rouge);
+  --red-deep: var(--pc-rouge-2);
+  --yellow: var(--pc-flash);
+  --bg: var(--pc-fond);
+  --panel: var(--pc-fond-2);
+  --panel-2: var(--pc-fond-3);
+  --ink: var(--pc-texte);
+  --muted: var(--pc-texte-2);
+  --line: var(--pc-filet);
+  --radius: 0px;
+  --safe-b: var(--pc-bas);
+  --safe-t: var(--pc-haut);
+}
+
+@media (min-width: 430px) {
+  :root {
+    --pc-marge: 20px;
+  }
+}
+
+/* Un objet de papier posé sur la nuit : affiche, ticket, coupure de presse. */
+.pc-papier {
+  --pc-fond: var(--pc-papier);
+  --pc-fond-2: var(--pc-papier-2);
+  --pc-fond-3: #cfc5ae;
+  --pc-texte: var(--pc-encre);
+  --pc-texte-2: #5d554c;
+  --pc-texte-3: #8a8175;
+  --pc-filet: rgb(20 16 13 / 0.2);
+  --pc-filet-fort: rgb(20 16 13 / 0.85);
+  --pc-accent: var(--pc-encre);
+  --pc-sur-accent: var(--pc-papier);
+  --pc-alerte: #d42a1f;
+  --bg: var(--pc-fond);
+  --panel: var(--pc-fond-2);
+  --panel-2: var(--pc-fond-3);
+  --ink: var(--pc-texte);
+  --muted: var(--pc-texte-2);
+  --line: var(--pc-filet);
+  background-color: var(--pc-fond);
+  color: var(--pc-texte);
+  color-scheme: light;
+}
+
+/* Et l'inverse : un bloc de nuit à l'intérieur d'un papier. */
+.pc-nuit {
+  --pc-fond: var(--pc-noir);
+  --pc-fond-2: var(--pc-noir-2);
+  --pc-fond-3: var(--pc-noir-3);
+  --pc-texte: var(--pc-papier);
+  --pc-texte-2: var(--pc-gris);
+  --pc-texte-3: var(--pc-gris-2);
+  --pc-filet: rgb(241 234 219 / 0.16);
+  --pc-filet-fort: rgb(241 234 219 / 0.42);
+  --pc-accent: var(--pc-flash);
+  --pc-sur-accent: var(--pc-encre);
+  --pc-alerte: var(--pc-rouge);
+  --bg: var(--pc-fond);
+  --panel: var(--pc-fond-2);
+  --panel-2: var(--pc-fond-3);
+  --ink: var(--pc-texte);
+  --muted: var(--pc-texte-2);
+  --line: var(--pc-filet);
+  background-color: var(--pc-fond);
+  color: var(--pc-texte);
+  color-scheme: dark;
+}

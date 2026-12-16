@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { fontVars } from "@/src/design/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,17 +14,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#ff3b2f",
+  // Le noir de la nuit : la barre du navigateur se fond dans l'app.
+  themeColor: "#0d0a09",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet" />
-      </head>
+    // Les trois familles (titre, voix, donnée) sont déclarées une fois, ici : src/design/fonts.ts.
+    <html lang="fr" className={fontVars}>
       <body>{children}</body>
     </html>
   );

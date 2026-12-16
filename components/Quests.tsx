@@ -2,6 +2,7 @@
 import type { HomeSummary } from "@/lib/home";
 import { SharedCollections } from "@/src/collections/ui/SharedCollections";
 import type { HqSection } from "./nav";
+import { Icone, type NomGlyphe } from "@/src/design/icons";
 import { Icon, type ClientCard } from "./ui";
 
 const hour = (ts: number) => new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -9,10 +10,10 @@ const dayHour = (ts: number) => new Date(ts).toLocaleString("fr-FR", { weekday: 
 const s = (n: number) => (n > 1 ? "s" : "");
 
 /** Une entrée de l'onglet Quêtes : un but, un état en une phrase, et où ça mène. */
-function Tile({ emoji, title, text, badge, hot, onClick, href }: { emoji: string; title: string; text: string; badge?: number; hot?: boolean; onClick?: () => void; href?: string }) {
+function Tile({ glyphe, title, text, badge, hot, onClick, href }: { glyphe: NomGlyphe; title: string; text: string; badge?: number; hot?: boolean; onClick?: () => void; href?: string }) {
   const inner = (
     <>
-      <span className="tile-emoji" aria-hidden="true">{emoji}</span>
+      <span className="tile-emoji" aria-hidden="true"><Icone nom={glyphe} /></span>
       <span className="tile-body">
         <b>{title}</b>
         <span className="small">{text}</span>
@@ -44,18 +45,18 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
   const ready = (p?.questsReady ?? 0) + (p?.seasonReady ?? 0);
 
   return (
-    <div className="stack">
-      <section className="capture-hero">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2>Quêtes</h2>
-          {p && <span className="pill">Niveau {p.level}</span>}
+    <div className="stack" style={{ gap: 24 }}>
+      <header className="tete">
+        <div className="tete-ligne">
+          <h2 className="pc-titre">Quêtes</h2>
+          {p && <span className="niveau">Niveau <b>{p.level}</b></span>}
         </div>
         {p && (
           <div className="quest-xp" role="progressbar" aria-label="Avancement du niveau" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.pct * 100)}>
             <i style={{ width: `${Math.round(p.pct * 100)}%` }} />
           </div>
         )}
-        <p>
+        <p className="pc-voix">
           {ready > 0
             ? `${ready} récompense${s(ready)} à récupérer.`
             : p
@@ -65,11 +66,11 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
               : "Ce que le jeu attend de toi aujourd'hui."}
           {p?.soiree ? " Mode soirée actif : les gains montent." : ""}
         </p>
-      </section>
+      </header>
 
       <div className="tiles">
         <Tile
-          emoji="⭐"
+          glyphe="etoile"
           title="Progression"
           text={p ? `${ready > 0 ? `${ready} récompense${s(ready)} à récupérer` : `${p.questsOpen} quête${s(p.questsOpen)} en cours`} · ${p.seasonName} · ${p.eclats} éclat${s(p.eclats)}` : "Niveaux, quêtes, succès, saison, fusion de cartes."}
           badge={ready}
@@ -77,7 +78,7 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
           onClick={openProgression}
         />
         <Tile
-          emoji={h?.wantedMe ? "🎯" : h?.streakDanger ? "⏳" : "🔥"}
+          glyphe={h?.wantedMe ? "mire" : h?.streakDanger ? "horloge" : "flamme"}
           title="Chasse"
           text={
             h?.wantedMe
@@ -94,14 +95,14 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
         />
         {party ? (
           <Tile
-            emoji="🪩"
+            glyphe="boule"
             title={party.status === "live" ? "Soirée en cours" : "Prochaine soirée"}
             text={party.status === "live" ? `${party.name}, jusqu'à ${hour(party.endsAt)}. Défis photo et classement en direct.` : `${party.name}, ${dayHour(party.startsAt)}.`}
             hot={party.status === "live"}
             href={`/soiree/${party.id}`}
           />
         ) : (
-          <Tile emoji="🪩" title="Soirées" text="Lance une soirée : défis photo, classement en direct, écran géant." onClick={() => goHq("soirees")} />
+          <Tile glyphe="boule" title="Soirées" text="Lance une soirée : défis photo, classement en direct, écran géant." onClick={() => goHq("soirees")} />
         )}
       </div>
 

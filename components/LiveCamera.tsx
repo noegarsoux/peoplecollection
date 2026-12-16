@@ -3,7 +3,8 @@
 // depuis la galerie, pour qu'on ne puisse pas envoyer une capture d'écran ou une image trouvée.
 // À l'ouverture, le serveur délivre un jeton de capture à usage unique, renvoyé avec la photo.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Icon, api } from "./ui";
+import { Icone } from "@/src/design/icons";
+import { api } from "./ui";
 
 export type Shot = { blob: Blob; preview: string; ticket: string };
 
@@ -81,27 +82,42 @@ export function LiveCamera({ groupId, onShot }: { groupId: string; onShot: (s: S
     );
   };
 
+  // Fermé : un viseur vide. Tout le cadre ouvre l'appareil.
   if (status === "idle" || status === "error")
     return (
-      <div className="drop" role="button" tabIndex={0} onClick={() => start(facing)} onKeyDown={(e) => e.key === "Enter" && start(facing)}>
-        <div className="stack" style={{ justifyItems: "center" }}>
-          <span style={{ width: 56, height: 56, color: "var(--red)" }}>{Icon.camera}</span>
-          <b>Ouvrir l'appareil photo</b>
+      <div className="drop" role="button" tabIndex={0} data-feel-role="capture-drop" onClick={() => start(facing)} onKeyDown={(e) => e.key === "Enter" && start(facing)}>
+        <div className="drop-invite">
+          <p className="pc-voix">Vise. Cadre. Déclenche.</p>
+          <span className="btn">Ouvrir l'appareil photo</span>
           <span className="muted small">Une seule personne bien visible, en vrai devant toi. Les photos de la galerie et les photos d'écran ne passent pas.</span>
           {err && <div className="error">{err}</div>}
         </div>
       </div>
     );
 
+  // Ouvert : l'image en direct dans le viseur, et les commandes du boîtier dessous.
   return (
     <div className="stack">
-      <div style={{ position: "relative", borderRadius: "var(--radius)", overflow: "hidden", background: "#000", minHeight: 340 }}>
-        <video ref={video} playsInline muted autoPlay style={{ width: "100%", display: "block", maxHeight: "70dvh", objectFit: "cover", transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        {status === "starting" && <div className="loader" style={{ position: "absolute", inset: 0 }}><div className="spin" /></div>}
+      <div className="viseur" data-etat={status}>
+        <video ref={video} playsInline muted autoPlay style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        <span className="viseur-croix" aria-hidden="true" />
+        {status === "live" && (
+          <span className="viseur-info" data-coin="hg">
+            <span className="pc-voyant" aria-hidden="true" />
+            En direct
+          </span>
+        )}
+        {status === "starting" && <div className="loader" style={{ position: "absolute", inset: 0, alignContent: "center" }}><div className="spin" /></div>}
       </div>
-      <div className="row" style={{ justifyContent: "center" }}>
-        <button className="btn ghost" type="button" onClick={() => { const next = facing === "user" ? "environment" : "user"; setFacing(next); start(next); }}>Changer de caméra</button>
-        <button className="btn" type="button" disabled={status !== "live"} onClick={shoot}>Prendre la photo</button>
+      <div className="boitier">
+        <button className="pc-touche" data-cadre type="button" onClick={() => { const next = facing === "user" ? "environment" : "user"; setFacing(next); start(next); }}>
+          <Icone nom="echanger" />
+          <span className="pc-sr">Changer de caméra</span>
+        </button>
+        <button className="declencheur" type="button" disabled={status !== "live"} onClick={shoot} data-feel-role="shoot">
+          <span className="pc-sr">Prendre la photo</span>
+        </button>
+        <span />
       </div>
     </div>
   );

@@ -47,9 +47,13 @@ export function CaptureResult({ outcome, films, onOpen, onAgain, onDone }: { out
       <CardReveal key={outcome.card.id} card={toCardView(outcome.card)} width={260} backdrop onRevealed={() => setRevealed(true)} />
       {revealed && (
         <>
-          <div className="panel stack loot-panel" role="status">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <h3>Butin</h3>
+          {/* Le butin : un reçu de caisse, qu'on détache sous la carte. */}
+          <div className="pc-papier pc-ticket loot-panel pc-entree" role="status" data-feel-role="capture-result">
+            <div className="loot-tete">
+              <div>
+                <p className="pc-micro">Reçu de capture · n° {String(outcome.card.serial ?? 0).padStart(4, "0")}</p>
+                <h3 className="pc-inter">Butin</h3>
+              </div>
               <b className="loot-coins">+{coins} jetons</b>
             </div>
             {lines.length > 0 && (
@@ -60,12 +64,14 @@ export function CaptureResult({ outcome, films, onOpen, onAgain, onDone }: { out
               </ul>
             )}
           </div>
-          <button className="btn block" onClick={onOpen}>Voir la fiche de {outcome.card.nickname}</button>
-          {films > 0 ? (
-            <button className="btn dark block" onClick={onAgain}>Encore une photo ({films}/{FILM_MAX})</button>
-          ) : (
-            <button className="btn dark block" onClick={onDone}>Retour à la collection</button>
-          )}
+          <div className="pc-pile-serree">
+            <button className="btn block" onClick={onOpen}>Voir la fiche de {outcome.card.nickname}</button>
+            {films > 0 ? (
+              <button className="btn dark block" onClick={onAgain}>Encore une photo ({films}/{FILM_MAX})</button>
+            ) : (
+              <button className="btn dark block" onClick={onDone}>Retour à la collection</button>
+            )}
+          </div>
         </>
       )}
     </div>

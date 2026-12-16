@@ -1,0 +1,1519 @@
+/* ==========================================================================
+   People Collection : les composants.
+
+   Deux vocabulaires cohabitent :
+   - les classes historiques de l'app (.btn, .chip, .panel, .item, .sheet…),
+     rhabillées ici pour que tout écran, ancien ou futur, change de visage ;
+   - les motifs propres à la direction (.pc-viseur, .pc-tampon, .pc-bandeau…).
+
+   Règles de la maison : pas de boîtes, des filets. Pas de coins arrondis.
+   Quatre couleurs. Un appui = un négatif. Voir src/design/README.md.
+   ========================================================================== */
+
+/* --- Voix typographiques --------------------------------------------------- */
+
+.pc-une,
+.pc-titre,
+.pc-inter,
+.pc-sous {
+  margin: 0;
+  font-family: var(--pc-f-titre);
+  font-weight: 900;
+  font-stretch: 62%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.pc-une {
+  font-size: var(--pc-t-une);
+  /* Assez serré pour crier, assez ouvert pour que les accents des capitales passent. */
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+}
+
+.pc-titre {
+  font-size: var(--pc-t-titre);
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+}
+
+.pc-inter {
+  font-size: var(--pc-t-inter);
+  line-height: 1;
+}
+
+.pc-sous {
+  font-size: var(--pc-t-sous);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+:is(.pc-une, .pc-titre, .pc-inter, .pc-sous) :is(em, i) {
+  font-size: 1.04em;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+/* La voix : ce que le journal chuchote. */
+.pc-voix {
+  font-family: var(--pc-f-voix);
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--pc-t-voix);
+  line-height: 1.14;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  text-wrap: pretty;
+}
+
+.pc-voix :is(em, i) {
+  font-size: 1em;
+}
+
+/* La légende : ce que le journal constate. */
+.pc-legende,
+.pc-micro {
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-texte-2);
+}
+
+.pc-micro {
+  font-size: var(--pc-t-micro);
+  letter-spacing: 0.1em;
+}
+
+/* Un chiffre qui compte : étroit, lourd, aligné. */
+.pc-chiffre {
+  font-family: var(--pc-f-titre);
+  font-weight: 900;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+/* Surtitre : un pavé d'encre, puis la rubrique. */
+.pc-surtitre {
+  display: flex;
+  align-items: center;
+  gap: var(--pc-2);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pc-accent);
+}
+
+.pc-surtitre::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+}
+
+.pc-surtitre[data-ton="alerte"] {
+  color: var(--pc-alerte);
+}
+
+.pc-surtitre[data-ton="neutre"] {
+  color: var(--pc-texte-2);
+}
+
+.muted {
+  color: var(--pc-texte-2);
+}
+
+.small {
+  font-size: var(--pc-t-petit);
+}
+
+.pc-accent {
+  color: var(--pc-accent);
+}
+
+.pc-alerte {
+  color: var(--pc-alerte);
+}
+
+.pc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Mise en page ---------------------------------------------------------- */
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pc-3);
+}
+
+.stack {
+  display: grid;
+  gap: var(--pc-4);
+}
+
+.pc-pile-serree {
+  display: grid;
+  gap: var(--pc-2);
+}
+
+/* Sort de la marge de page : pour un bandeau, une photo, une rangée qui défile. */
+.pc-pleine {
+  margin-inline: calc(var(--pc-debord, 0px) * -1);
+}
+
+.pc-filet {
+  border: 0;
+  border-top: var(--pc-trait) solid var(--pc-filet);
+}
+
+.pc-filet[data-poids="fort"] {
+  border-top-color: var(--pc-filet-fort);
+}
+
+.pc-filet[data-poids="gras"] {
+  border-top: var(--pc-trait-gras) solid var(--pc-texte);
+}
+
+/* Le double filet d'un bandeau de journal : gras puis maigre. */
+.pc-filet[data-poids="double"] {
+  height: 7px;
+  border-top: var(--pc-trait-gras) solid var(--pc-texte);
+  border-bottom: var(--pc-trait) solid var(--pc-texte);
+}
+
+/* --- Boutons ---------------------------------------------------------------
+   Un pavé plein. À l'appui il passe en négatif, d'un coup, comme un flash.     */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pc-2);
+  min-height: 52px;
+  padding: 9px var(--pc-5) 7px;
+  border: 0;
+  border-radius: 0;
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+  font-family: var(--pc-f-titre);
+  font-size: 21px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color var(--pc-dur-2) linear,
+    color var(--pc-dur-2) linear,
+    box-shadow var(--pc-dur-2) linear;
+}
+
+.btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.btn:active:not(:disabled) {
+  background: var(--pc-fond);
+  color: var(--pc-accent);
+  box-shadow: inset 0 0 0 2px var(--pc-accent);
+  transition-duration: 0s;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--pc-texte);
+  box-shadow: inset 0 0 0 1px var(--pc-filet-fort);
+}
+
+.btn.ghost:active:not(:disabled) {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+  box-shadow: none;
+}
+
+/* « dark » est le nom historique du bouton inverse du thème : ici, du papier. */
+.btn.dark {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+}
+
+.btn.dark:active:not(:disabled) {
+  background: var(--pc-fond);
+  color: var(--pc-texte);
+  box-shadow: inset 0 0 0 2px var(--pc-texte);
+}
+
+.btn.danger {
+  background: transparent;
+  color: var(--pc-alerte);
+  box-shadow: inset 0 0 0 1px var(--pc-alerte);
+}
+
+.btn.danger:active:not(:disabled) {
+  background: var(--pc-alerte);
+  color: var(--pc-encre);
+  box-shadow: none;
+}
+
+.btn.small {
+  min-height: 40px;
+  padding: 6px var(--pc-3) 5px;
+  font-size: 17px;
+  font-weight: 800;
+  font-stretch: 68%;
+}
+
+/* La cible du doigt reste de 48 px même quand le bouton est petit. */
+.btn.small::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.btn.block {
+  width: 100%;
+}
+
+/* Indisponible : hachuré, comme une case réservée sur une maquette. */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: repeating-linear-gradient(135deg, var(--pc-fond-3) 0 5px, transparent 5px 10px);
+  color: var(--pc-texte-2);
+  box-shadow: inset 0 0 0 1px var(--pc-filet);
+  cursor: default;
+}
+
+/* Action discrète : une légende soulignée. */
+.pc-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pc-texte);
+  font-family: var(--pc-f-data);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--pc-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.pc-lien:active {
+  color: var(--pc-accent);
+}
+
+.pc-lien svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Bouton réduit à un glyphe. Carré, 48 px de cible. */
+.pc-touche {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--pc-touche);
+  height: var(--pc-touche);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pc-texte);
+  cursor: pointer;
+}
+
+.pc-touche svg {
+  width: 22px;
+  height: 22px;
+}
+
+.pc-touche:active {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+}
+
+.pc-touche[data-cadre] {
+  box-shadow: inset 0 0 0 1px var(--pc-filet-fort);
+}
+
+/* --- Étiquettes ------------------------------------------------------------ */
+
+.tag,
+.pc-etiquette {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pc-1);
+  padding: 4px 6px 3px;
+  border: 0;
+  background: var(--pc-fond-3);
+  color: var(--pc-texte);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-micro);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: 0.15em;
+}
+
+.pc-etiquette[data-ton="accent"] {
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+}
+
+.pc-etiquette[data-ton="alerte"] {
+  background: var(--pc-alerte);
+  color: var(--pc-encre);
+}
+
+.pc-etiquette[data-ton="papier"] {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+}
+
+.pc-etiquette[data-ton="trait"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--pc-filet-fort);
+}
+
+.pc-etiquette svg,
+.tag svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* Filtres : des étiquettes qu'on enfonce. */
+.chips {
+  display: flex;
+  gap: var(--pc-2);
+  overflow-x: auto;
+  margin-inline: calc(var(--pc-debord, 0px) * -1);
+  padding-inline: var(--pc-debord, 0px);
+  scroll-padding-inline: var(--pc-debord, 0px);
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 1px var(--pc-3) 0;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--pc-filet-fort);
+  color: var(--pc-texte);
+  font-family: var(--pc-f-data);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+.chip[aria-pressed="true"],
+.chip[aria-selected="true"],
+.chip[aria-current="true"],
+.chip[aria-current="page"] {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+  box-shadow: none;
+}
+
+.chip:active {
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+  box-shadow: none;
+}
+
+.chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.chip-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 1px 5px 0;
+  border-radius: var(--pc-rond);
+  background: var(--pc-alerte);
+  color: var(--pc-encre);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Rubriques : la navigation d'une page. Soulignées, pas enfermées. */
+.pc-rubriques {
+  display: flex;
+  gap: var(--pc-5);
+  overflow-x: auto;
+  margin-inline: calc(var(--pc-debord, 0px) * -1);
+  padding-inline: var(--pc-debord, 0px);
+  scroll-padding-inline: var(--pc-debord, 0px);
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--pc-filet);
+}
+
+.pc-rubriques::-webkit-scrollbar {
+  display: none;
+}
+
+.pc-rubriques > :is(button, a) {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pc-texte-2);
+  font-family: var(--pc-f-titre);
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 66%;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pc-rubriques > :is(button, a)::after {
+  content: none;
+}
+
+.pc-rubriques > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"], [aria-current="page"]) {
+  background: none;
+  color: var(--pc-texte);
+  box-shadow: inset 0 -3px 0 var(--pc-accent);
+}
+
+.pc-rubriques > :is(button, a):active {
+  background: none;
+  color: var(--pc-accent);
+}
+
+/* --- Rubrique d'écran : filet gras, titre, action à droite ----------------- */
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--pc-3);
+  margin: var(--pc-10) 0 var(--pc-4);
+  padding-top: var(--pc-3);
+  border-top: var(--pc-trait-gras) solid var(--pc-texte);
+}
+
+.section-head:first-child {
+  margin-top: 0;
+}
+
+.section-head > :is(.muted, .small, .pc-legende) {
+  flex: none;
+}
+
+/* --- Listes : des lignes, des filets --------------------------------------- */
+
+.list {
+  display: grid;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pc-3);
+  padding: var(--pc-3) 0;
+  border-top: var(--pc-trait) solid var(--pc-filet);
+}
+
+.list > .item:last-child,
+.item:last-child {
+  border-bottom: var(--pc-trait) solid var(--pc-filet);
+}
+
+.item > .btn {
+  flex: none;
+}
+
+button.item,
+a.item {
+  width: 100%;
+  border-inline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.item:active,
+a.item:active {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+}
+
+.rank {
+  flex: none;
+  width: 34px;
+  font-family: var(--pc-f-titre);
+  font-size: 30px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-texte);
+}
+
+/* Encadré : le seul bloc teinté. Un filet gras le coiffe, comme dans un magazine. */
+.panel,
+.pc-encadre {
+  --pc-debord: 0px;
+  padding: var(--pc-4);
+  border: 0;
+  border-top: var(--pc-trait-gras) solid var(--pc-texte);
+  border-radius: 0;
+  background: var(--pc-fond-2);
+}
+
+.panel .panel {
+  padding: var(--pc-3);
+  border-top-width: var(--pc-trait);
+  border-top-color: var(--pc-filet-fort);
+  background: var(--pc-fond-3);
+}
+
+.pc-papier.panel,
+.pc-papier.pc-encadre {
+  border-top-color: var(--pc-encre);
+  background: var(--pc-papier);
+}
+
+/* Chiffres clés : des colonnes séparées par un filet. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: var(--pc-trait) solid var(--pc-filet-fort);
+  border-bottom: var(--pc-trait) solid var(--pc-filet-fort);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: var(--pc-3) var(--pc-3) var(--pc-3) 0;
+  border: 0;
+  background: none;
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-micro);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pc-texte-2);
+}
+
+.kpi + .kpi {
+  padding-left: var(--pc-3);
+  border-left: var(--pc-trait) solid var(--pc-filet);
+}
+
+.kpi b {
+  display: block;
+  font-family: var(--pc-f-titre);
+  font-size: 38px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-texte);
+}
+
+/* Ligne de reçu : un libellé, des points de conduite, un montant. */
+.pc-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pc-2);
+}
+
+.pc-ligne > :first-child {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--pc-2);
+}
+
+.pc-ligne > :first-child::after {
+  content: "";
+  flex: 1;
+  min-width: var(--pc-4);
+  border-bottom: 2px dotted var(--pc-texte-3);
+  transform: translateY(-3px);
+}
+
+.pc-ligne > :last-child {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Messages --------------------------------------------------------------- */
+
+/* Dans le texte : un bandeau plein. Rouge, ça ne va pas. Jaune, c'est gagné. */
+.error,
+.ok {
+  padding: var(--pc-3) var(--pc-3) 10px;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.error {
+  background: var(--pc-alerte);
+  color: var(--pc-encre);
+}
+
+.ok {
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+}
+
+/* Le bandeau : une bande pleine largeur, façon dernière minute. */
+.pc-bandeau {
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  margin-inline: calc(var(--pc-debord, 0px) * -1);
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+  font-family: var(--pc-f-titre);
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 68%;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-align: left;
+  text-decoration: none;
+  border: 0;
+  width: auto;
+}
+
+button.pc-bandeau,
+a.pc-bandeau {
+  cursor: pointer;
+}
+
+.pc-bandeau > * {
+  display: flex;
+  align-items: center;
+  padding: 9px var(--pc-3) 7px;
+}
+
+.pc-bandeau > :first-child {
+  padding-left: var(--pc-debord, var(--pc-3));
+}
+
+.pc-bandeau > :last-child {
+  padding-right: var(--pc-debord, var(--pc-3));
+}
+
+.pc-bandeau-texte {
+  flex: 1;
+}
+
+/* Le mot-clé du bandeau : son négatif. */
+.pc-bandeau-cle {
+  flex: none;
+  background: var(--pc-sur-accent);
+  color: var(--pc-accent);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.pc-bandeau[data-ton="alerte"] {
+  background: var(--pc-alerte);
+  color: var(--pc-sur-alerte);
+}
+
+.pc-bandeau[data-ton="alerte"] .pc-bandeau-cle {
+  background: var(--pc-encre);
+  color: var(--pc-sur-alerte);
+}
+
+.pc-bandeau[data-ton="papier"] {
+  background: var(--pc-papier);
+  color: var(--pc-encre);
+}
+
+.pc-bandeau[data-ton="papier"] .pc-bandeau-cle {
+  background: var(--pc-encre);
+  color: var(--pc-papier);
+}
+
+.pc-bandeau[data-ton="nuit"] {
+  background: var(--pc-noir-3);
+  color: var(--pc-papier);
+}
+
+.pc-bandeau[data-ton="nuit"] .pc-bandeau-cle {
+  background: var(--pc-flash);
+  color: var(--pc-encre);
+}
+
+button.pc-bandeau:active,
+a.pc-bandeau:active {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Message bref, au-dessus de tout : un bandeau qui traverse l'écran. */
+.toast-zone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(86px + var(--pc-bas));
+  z-index: var(--pc-z-message);
+  display: grid;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 11px var(--pc-marge) 9px;
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+  font-family: var(--pc-f-titre);
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 68%;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-align: left;
+  animation: pc-bandeau-in var(--pc-dur-3) var(--pc-ease-snap) both;
+}
+
+.toast[data-ton="alerte"],
+.toast.error {
+  background: var(--pc-alerte);
+  color: var(--pc-sur-alerte);
+}
+
+/* --- Fenêtre ----------------------------------------------------------------
+   Monte du bas comme un rideau d'obturateur. Coiffée d'un filet gras.          */
+
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pc-z-fenetre);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgb(13 10 9 / 0.82);
+  animation: pc-voile-in var(--pc-dur-2) linear both;
+}
+
+.sheet {
+  --pc-debord: var(--pc-marge);
+  display: grid;
+  align-content: start;
+  gap: var(--pc-4);
+  width: min(100%, var(--pc-colonne));
+  max-height: 94dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--pc-marge) calc(var(--pc-8) + var(--pc-bas));
+  border-top: var(--pc-trait-gras) solid var(--pc-texte);
+  border-radius: 0;
+  background: var(--pc-fond);
+  animation: pc-rideau-in var(--pc-dur-3) var(--pc-ease-snap) both;
+}
+
+@media (min-width: 700px) {
+  .sheet-bg {
+    align-items: center;
+  }
+
+  .sheet {
+    max-height: 88dvh;
+    box-shadow:
+      inset 1px 0 0 var(--pc-filet),
+      inset -1px 0 0 var(--pc-filet),
+      inset 0 -1px 0 var(--pc-filet);
+  }
+}
+
+/* Une fenêtre montée à la main, sans barre : son contenu ne colle pas au filet. */
+.sheet > :first-child:not(.sheet-bar) {
+  margin-top: var(--pc-4);
+}
+
+/* La barre de la fenêtre : ce qu'on regarde à gauche, la sortie à droite. */
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pc-3);
+  min-height: var(--pc-touche);
+  margin-inline: calc(var(--pc-marge) * -1);
+  padding-left: var(--pc-marge);
+  border-bottom: var(--pc-trait) solid var(--pc-filet);
+  background: var(--pc-fond);
+}
+
+.sheet-close,
+.btn.sheet-close {
+  flex: none;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pc-2);
+  min-height: var(--pc-touche);
+  margin-left: auto;
+  padding: 0 var(--pc-marge);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pc-texte);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  font-stretch: 100%;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sheet-close::after {
+  content: none;
+}
+
+.sheet-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sheet-close:active,
+.btn.sheet-close:active:not(:disabled) {
+  background: var(--pc-texte);
+  color: var(--pc-fond);
+  box-shadow: none;
+}
+
+/* --- Jauges : une échelle graduée, à bouts carrés --------------------------- */
+
+.pc-jauge,
+.stat-bars .track,
+.quest-xp,
+.col-track,
+.hp {
+  position: relative;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--pc-fond-3);
+}
+
+.pc-jauge::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--v, 0) * 100%);
+  background: var(--c, var(--pc-texte));
+  transition: width var(--pc-dur-4) var(--pc-ease-out);
+}
+
+/* Les graduations : un trait du fond tous les dixièmes. */
+.pc-jauge::after,
+.stat-bars .track::after,
+.quest-xp::after,
+.col-track::after,
+.hp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), var(--pc-fond) calc(10% - 2px) 10%);
+  pointer-events: none;
+}
+
+.stat-bars .fill,
+.quest-xp > i,
+.col-fill,
+.hp > i {
+  display: block;
+  height: 100%;
+  border-radius: 0;
+  background: var(--c, var(--pc-texte));
+  transition: width var(--pc-dur-4) var(--pc-ease-out);
+}
+
+.pc-jauge[data-ton="accent"],
+.quest-xp,
+.col-track {
+  --c: var(--pc-accent);
+}
+
+.pc-jauge[data-ton="alerte"] {
+  --c: var(--pc-alerte);
+}
+
+.pc-jauge[data-taille="fine"] {
+  height: 4px;
+}
+
+.pc-jauge[data-taille="forte"] {
+  height: 14px;
+}
+
+/* Statistiques d'une fiche : trois colonnes, sigle, échelle, valeur. */
+.stat-bars {
+  display: grid;
+  gap: var(--pc-2);
+}
+
+.stat-bars .bar {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: var(--pc-3);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pc-texte-2);
+}
+
+.stat-bars .bar > :last-child {
+  font-family: var(--pc-f-titre);
+  font-size: 22px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.9;
+  letter-spacing: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-texte);
+}
+
+.ability {
+  display: grid;
+  gap: var(--pc-1);
+  padding: var(--pc-3) 0;
+  border: 0;
+  border-top: var(--pc-trait) solid var(--pc-filet);
+  border-radius: 0;
+}
+
+.ability b {
+  font-family: var(--pc-f-titre);
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 70%;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* --- Le viseur : quatre équerres. Sélection, mise au point, cadrage. -------- */
+
+.pc-viseur,
+.tcard.selected,
+.drop {
+  --v-c: var(--pc-accent);
+  --v-l: 14px;
+  --v-t: 2px;
+  --v-o: -6px;
+  position: relative;
+}
+
+.pc-viseur::after,
+.tcard.selected::after,
+.drop::after,
+.loader .spin::before,
+.pc-mise-au-point::before {
+  content: "";
+  position: absolute;
+  inset: var(--v-o);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--v-c), var(--v-c)) left top / var(--v-l) var(--v-t),
+    linear-gradient(var(--v-c), var(--v-c)) left top / var(--v-t) var(--v-l),
+    linear-gradient(var(--v-c), var(--v-c)) right top / var(--v-l) var(--v-t),
+    linear-gradient(var(--v-c), var(--v-c)) right top / var(--v-t) var(--v-l),
+    linear-gradient(var(--v-c), var(--v-c)) left bottom / var(--v-l) var(--v-t),
+    linear-gradient(var(--v-c), var(--v-c)) left bottom / var(--v-t) var(--v-l),
+    linear-gradient(var(--v-c), var(--v-c)) right bottom / var(--v-l) var(--v-t),
+    linear-gradient(var(--v-c), var(--v-c)) right bottom / var(--v-t) var(--v-l);
+  background-repeat: no-repeat;
+}
+
+.pc-viseur[data-ton="papier"] {
+  --v-c: var(--pc-texte);
+}
+
+.pc-viseur[data-ton="alerte"] {
+  --v-c: var(--pc-alerte);
+}
+
+.pc-viseur[data-pose="dedans"] {
+  --v-o: 10px;
+}
+
+/* --- Le tampon : encré de travers, un peu usé -------------------------------- */
+
+.pc-tampon {
+  display: inline-block;
+  padding: 5px 10px 2px;
+  border: 3px solid currentColor;
+  color: var(--pc-alerte);
+  font-family: var(--pc-f-titre);
+  font-size: 22px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--angle, -6deg));
+  -webkit-mask-image: var(--pc-usure);
+  mask-image: var(--pc-usure);
+  -webkit-mask-size: 180px;
+  mask-size: 180px;
+}
+
+.pc-tampon[data-ton="accent"] {
+  color: var(--pc-accent);
+}
+
+.pc-tampon[data-ton="papier"] {
+  color: var(--pc-texte);
+}
+
+.pc-tampon[data-ton="encre"] {
+  color: var(--pc-encre);
+}
+
+/* Petit, le tampon doit rester lisible : pas d'usure. */
+.pc-tampon[data-taille="petit"] {
+  padding: 3px 6px 1px;
+  border-width: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.pc-tampon[data-taille="grand"] {
+  padding: 8px 16px 3px;
+  border-width: 5px;
+  font-size: 44px;
+}
+
+/* --- L'éclat-prix : la pastille dentelée des promos de kiosque --------------- */
+
+.pc-eclat {
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  width: var(--taille, 84px);
+  aspect-ratio: 1;
+  padding-top: 2px;
+  background: var(--pc-flash);
+  color: var(--pc-encre);
+  font-family: var(--pc-f-titre);
+  font-size: calc(var(--taille, 84px) * 0.34);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(var(--angle, -9deg));
+  clip-path: polygon(50% 0%, 58% 9.8%, 69.1% 3.8%, 72.8% 15.9%, 85.4% 14.6%, 84.1% 27.2%, 96.2% 30.9%, 90.2% 42%, 100% 50%, 90.2% 58%, 96.2% 69.1%, 84.1% 72.8%, 85.4% 85.4%, 72.8% 84.1%, 69.1% 96.2%, 58% 90.2%, 50% 100%, 42% 90.2%, 30.9% 96.2%, 27.2% 84.1%, 14.6% 85.4%, 15.9% 72.8%, 3.8% 69.1%, 9.8% 58%, 0% 50%, 9.8% 42%, 3.8% 30.9%, 15.9% 27.2%, 14.6% 14.6%, 27.2% 15.9%, 30.9% 3.8%, 42% 9.8%);
+}
+
+.pc-eclat small {
+  display: block;
+  font-family: var(--pc-f-data);
+  font-size: max(8px, calc(var(--taille, 84px) * 0.105));
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.pc-eclat[data-ton="alerte"] {
+  background: var(--pc-rouge);
+  color: var(--pc-sur-alerte);
+}
+
+.pc-eclat[data-ton="papier"] {
+  background: var(--pc-papier);
+}
+
+/* --- Le ticket : un papier détachable ---------------------------------------- */
+
+.pc-ticket {
+  --pc-debord: 0px;
+  position: relative;
+  display: grid;
+  gap: var(--pc-3);
+  padding: var(--pc-4) var(--pc-4) var(--pc-6);
+  /* Bord du bas déchiré en dents de scie. */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+
+/* Le talon : séparé par des pointillés, à découper. */
+.pc-talon {
+  margin-top: var(--pc-1);
+  padding-top: var(--pc-3);
+  border-top: 2px dashed var(--pc-filet-fort);
+}
+
+/* --- La planche-contact : des vues numérotées -------------------------------- */
+
+.pc-planche {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes, 4), minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: #000;
+}
+
+.pc-vue {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--pc-noir-3) center / cover no-repeat;
+  color: var(--pc-papier);
+  font: inherit;
+  text-align: center;
+}
+
+button.pc-vue {
+  cursor: pointer;
+}
+
+/* Le numéro de vue, au bord de la pellicule. */
+.pc-vue-no {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  font-family: var(--pc-f-data);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--pc-flash);
+}
+
+/* Vue pas encore prise : un cadre vide, hachuré. */
+.pc-vue[data-vide] {
+  background: repeating-linear-gradient(135deg, var(--pc-noir-2) 0 6px, var(--pc-noir) 6px 12px);
+  color: var(--pc-gris-2);
+}
+
+.pc-vue[data-vide] .pc-vue-no {
+  color: var(--pc-gris-2);
+}
+
+/* --- La dépêche : une ligne de fil d'agence ----------------------------------- */
+
+.pc-depeche {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--pc-3);
+  padding: var(--pc-3) 0 var(--pc-4);
+  border-top: var(--pc-trait) solid var(--pc-filet);
+}
+
+.pc-depeche-heure {
+  padding-top: 3px;
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-texte-2);
+}
+
+.pc-depeche-corps {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+/* --- Vide : une phrase, une légende, rien d'autre ------------------------------ */
+
+.pc-vide {
+  display: grid;
+  gap: var(--pc-2);
+  justify-items: start;
+  padding: var(--pc-8) 0;
+}
+
+.pc-vide > :first-child {
+  max-width: 18em;
+  font-family: var(--pc-f-voix);
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--pc-texte);
+}
+
+/* --- Pastille : ronde par nature ---------------------------------------------- */
+
+.pc-pastille,
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 1px 5px 0;
+  border-radius: var(--pc-rond);
+  background: var(--pc-alerte);
+  color: var(--pc-encre);
+  font-family: var(--pc-f-data);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Initiale : la photo d'identité de qui n'a pas de photo -------------------- */
+
+.pc-initiale {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--taille, 40px);
+  aspect-ratio: 1;
+  padding-top: 0.06em;
+  overflow: hidden;
+  background: var(--pc-fond-3) center / cover no-repeat;
+  color: var(--pc-texte);
+  font-family: var(--pc-f-titre);
+  font-size: calc(var(--taille, 40px) * 0.62);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pc-initiale[data-ton="accent"] {
+  background-color: var(--pc-accent);
+  color: var(--pc-sur-accent);
+}
+
+.pc-initiale[data-ton="papier"] {
+  background-color: var(--pc-texte);
+  color: var(--pc-fond);
+}
+
+/* --- Crédit photo -------------------------------------------------------------- */
+
+.pc-credit {
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-micro);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pc-texte-2);
+}
+
+/* --- La trame : des points de similigravure ------------------------------------ */
+
+.pc-trame {
+  position: relative;
+}
+
+.pc-trame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--trame-c, var(--pc-texte));
+  opacity: var(--trame-o, 0.14);
+  -webkit-mask-image: var(--pc-trame);
+  mask-image: var(--pc-trame);
+  -webkit-mask-size: var(--trame-pas, 6px) var(--trame-pas, 6px);
+  mask-size: var(--trame-pas, 6px) var(--trame-pas, 6px);
+}
+
+/* --- Mise au point : l'attente ------------------------------------------------- */
+
+.loader {
+  display: grid;
+  justify-items: center;
+  gap: var(--pc-5);
+  padding: var(--pc-12) var(--pc-4);
+  text-align: center;
+  color: var(--pc-texte-2);
+}
+
+.loader > :is(p, span, div):not(.spin) {
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.loader .spin,
+.pc-mise-au-point {
+  --v-c: var(--pc-accent);
+  --v-l: 12px;
+  --v-t: 2px;
+  --v-o: 0px;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 0;
+  background: none;
+}
+
+.loader .spin::before,
+.pc-mise-au-point::before {
+  animation: pc-cherche 1.5s var(--pc-ease-snap) infinite;
+}
+
+/* Le collimateur central. */
+.loader .spin::after,
+.pc-mise-au-point::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--v-c);
+  animation: pc-collimateur 1.5s steps(1, end) infinite;
+}
+
+/* --- Barre d'action collée en bas ---------------------------------------------- */
+
+.pc-barre {
+  position: sticky;
+  bottom: calc(var(--pc-bas) + var(--barre-bas, 0px));
+  z-index: 4;
+  display: flex;
+  gap: var(--pc-2);
+  margin-inline: calc(var(--pc-debord, 0px) * -1);
+  padding: var(--pc-3) var(--pc-debord, 0px);
+  border-top: var(--pc-trait) solid var(--pc-filet-fort);
+  background: var(--pc-fond);
+}
+
+.pc-barre > .btn {
+  flex: 1;
+}
+
+/* --- Glyphes et montants ------------------------------------------------------ */
+
+.pc-ico {
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.14em;
+}
+
+/* Un montant et son glyphe : 1 240 jetons, 3 éclats. */
+.pc-montant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pc-montant .pc-ico {
+  width: 0.92em;
+  height: 0.92em;
+}

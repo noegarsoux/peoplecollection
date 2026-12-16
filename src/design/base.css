@@ -1,0 +1,457 @@
+/* ==========================================================================
+   People Collection : les éléments nus.
+
+   Trois voix typographiques, chacune avec un seul rôle :
+     titre  : Archivo étroit, 900, capitales. Ça crie, comme une manchette.
+     voix   : Instrument Serif italique. Ça commente, à voix basse.
+     donnée : JetBrains Mono, capitales espacées. Ça légende, ça compte.
+   Le texte courant est l'Archivo à largeur normale.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  background: var(--pc-noir);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--pc-gris-2) transparent;
+  scrollbar-width: thin;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--pc-fond);
+  color: var(--pc-texte);
+  font-family: var(--pc-f-texte);
+  font-size: var(--pc-t-corps);
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 1.45;
+  /* Pas de faux gras ni de fausse italique : l'italique, c'est la serif. */
+  font-synthesis: none;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--pc-flash);
+  color: var(--pc-encre);
+}
+
+/* --- Titres ---------------------------------------------------------------- */
+
+h1,
+h2,
+h3,
+.display {
+  margin: 0;
+  font-family: var(--pc-f-titre);
+  font-weight: 900;
+  font-stretch: 62%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--pc-t-titre);
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+}
+
+h2 {
+  font-size: var(--pc-t-inter);
+  line-height: 1;
+  letter-spacing: 0.002em;
+}
+
+h3 {
+  font-size: var(--pc-t-sous);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+/* Dans un titre, l'italique reste la voix : bas de casse, serif, plus grande pour
+   tenir à côté des capitales. */
+:is(h1, h2, h3, .display) :is(em, i) {
+  font-size: 1.04em;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+b,
+strong {
+  font-weight: 700;
+}
+
+/* --- La voix --------------------------------------------------------------- */
+
+em,
+i,
+cite,
+q,
+dfn {
+  font-family: var(--pc-f-voix);
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: 100%;
+  /* La serif a un œil plus petit que l'Archivo : on la remonte, sans écarter les lignes. */
+  font-size: 1.16em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* --- Liens ----------------------------------------------------------------- */
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:not([class]) {
+  text-decoration-line: underline;
+  text-decoration-color: var(--pc-accent);
+  text-decoration-thickness: 2px;
+}
+
+a:not([class]):active {
+  background: var(--pc-accent);
+  color: var(--pc-sur-accent);
+  text-decoration-color: transparent;
+}
+
+/* --- Mise au point clavier ------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--pc-accent);
+  outline-offset: 3px;
+}
+
+/* --- Formulaires : des coupons à remplir ----------------------------------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  border-radius: 0;
+  touch-action: manipulation;
+}
+
+label {
+  display: grid;
+  gap: var(--pc-1);
+  font-family: var(--pc-f-data);
+  font-size: var(--pc-t-legende);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pc-texte-2);
+}
+
+/* Une aide glissée dans l'étiquette parle en texte courant. */
+label > :is(.muted, .small, small) {
+  font-family: var(--pc-f-texte);
+  font-size: var(--pc-t-petit);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Le texte saisi, lui, parle normalement. */
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--pc-touche);
+  padding: 10px 0 9px;
+  border: 0;
+  border-bottom: 2px solid var(--pc-filet-fort);
+  border-radius: 0;
+  background: transparent;
+  color: var(--pc-texte);
+  font-family: var(--pc-f-texte);
+  /* 16 px au moins, sinon iOS zoome à la mise au point. */
+  font-size: 18px;
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--pc-texte-3);
+  font-weight: 400;
+  opacity: 1;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-bottom-color: var(--pc-accent);
+  box-shadow: 0 2px 0 var(--pc-accent);
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-bottom-color: var(--pc-alerte);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--pc-texte-3);
+  border-bottom-style: dashed;
+}
+
+/* Le texte long s'écrit sur du papier ligné. */
+textarea {
+  min-height: calc(1.6em * 3 + 2px);
+  padding: 0;
+  line-height: 1.6em;
+  resize: vertical;
+  background-image: linear-gradient(to bottom, transparent calc(1.6em - 1px), var(--pc-filet) calc(1.6em - 1px));
+  background-size: 100% 1.6em;
+  background-attachment: local;
+}
+
+select {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 52%,
+    calc(100% - 6px) 52%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+select option {
+  background: var(--pc-noir-2);
+  color: var(--pc-papier);
+  font-weight: 400;
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="datetime-local"],
+input[type="date"],
+input[type="time"] {
+  font-variant-numeric: tabular-nums;
+}
+
+input::-webkit-calendar-picker-indicator {
+  filter: invert(0.9) sepia(0.2);
+  cursor: pointer;
+}
+
+.pc-papier input::-webkit-calendar-picker-indicator {
+  filter: none;
+}
+
+/* --- Cases et boutons radio ------------------------------------------------ */
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 24px !important;
+  height: 24px !important;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--pc-texte);
+  background: transparent;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: -6px;
+}
+
+/* On coche d'une croix, comme sur un bulletin. */
+input[type="checkbox"]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: var(--pc-sur-accent);
+  clip-path: polygon(14% 0, 50% 36%, 86% 0, 100% 14%, 64% 50%, 100% 86%, 86% 100%, 50% 64%, 14% 100%, 0 86%, 36% 50%, 0 14%);
+  transform: scale(0);
+  transition: transform var(--pc-dur-1) var(--pc-ease-stamp);
+}
+
+input[type="checkbox"]:checked {
+  background: var(--pc-accent);
+  border-color: var(--pc-accent);
+}
+
+input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="radio"] {
+  border-radius: var(--pc-rond);
+}
+
+input[type="radio"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: var(--pc-rond);
+  background: var(--pc-accent);
+  transform: scale(0);
+  transition: transform var(--pc-dur-1) var(--pc-ease-stamp);
+}
+
+input[type="radio"]:checked {
+  border-color: var(--pc-accent);
+}
+
+input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--pc-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+/* Une étiquette qui porte une case parle en texte courant, sur une ligne. */
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pc-3);
+  font-family: var(--pc-f-texte);
+  font-size: var(--pc-t-corps);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pc-texte);
+  cursor: pointer;
+}
+
+/* --- Curseur : une règle graduée ------------------------------------------ */
+
+input[type="range"] {
+  min-height: var(--pc-touche);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background:
+    linear-gradient(var(--pc-texte), var(--pc-texte)) left center / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, var(--pc-filet-fort) 0 1px, transparent 1px 10%) left center / calc(100% - 1px) 14px no-repeat;
+}
+
+input[type="range"]:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--pc-accent);
+  outline-offset: 0;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--pc-touche);
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 30px;
+  margin-top: 9px;
+  border: 0;
+  border-radius: 0;
+  background: var(--pc-accent);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 2px;
+  background: transparent;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background: var(--pc-accent);
+}
+
+/* --- Divers ---------------------------------------------------------------- */
+
+hr {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: var(--pc-trait) solid var(--pc-filet);
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+small {
+  font-size: var(--pc-t-petit);
+}
+
+ul,
+ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+/* Les chiffres qui comptent ne dansent pas. */
+time,
+data,
+output {
+  font-variant-numeric: tabular-nums;
+}
+
+[hidden] {
+  display: none !important;
+}

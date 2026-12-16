@@ -23,22 +23,16 @@ const OPTIONS: { id: Tone; label: string; pitch: string; sample: string }[] = [
 
 function Options({ value, onChange }: { value: Tone; onChange: (t: Tone) => void }) {
   return (
-    <div className="stack" role="radiogroup" aria-label="Niveau de roast sur tes cartes">
-      {OPTIONS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={value === o.id}
-          className="panel stack"
-          onClick={() => onChange(o.id)}
-          style={{ textAlign: "left", cursor: "pointer", gap: 6, color: "inherit", font: "inherit", borderColor: value === o.id ? "var(--red)" : undefined }}
-        >
-          <b>{value === o.id ? "● " : "○ "}{o.label}</b>
-          <span className="small">{o.pitch}</span>
-          <span className="muted small" style={{ fontStyle: "italic" }}>{o.sample}</span>
-        </button>
-      ))}
+    <div className="stack">
+      <div className="choix" role="radiogroup" aria-label="Niveau de roast sur tes cartes">
+        {OPTIONS.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}>
+            <b className="choix-titre">{o.label}</b>
+            <span className="small">{o.pitch}</span>
+            <span className="pc-voix" style={{ fontSize: 19 }}>{o.sample}</span>
+          </button>
+        ))}
+      </div>
       <p className="muted small">Dans tous les cas, les cartes ne se moquent jamais du corps, du visage, de l'âge ou de l'origine de quelqu'un. On tape sur ce que les gens font, pas sur ce qu'ils sont.</p>
     </div>
   );
@@ -63,16 +57,21 @@ export function ToneOnboarding({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <main className="stack" style={{ maxWidth: 520, margin: "0 auto", padding: "32px 16px 48px" }}>
-      <h1>Avant d'entrer : ce jeu est méchant.</h1>
-      <p>Les cartes sont écrites par une IA qui fait de l'humour noir et se moque des gens. Celles de tes potes, et les tiennes. Si tu n'aimes pas te faire chambrer, ce n'est pas le bon jeu.</p>
-      <form className="stack" onSubmit={submit}>
-        <label className="panel row" style={{ alignItems: "flex-start", flexWrap: "nowrap", cursor: "pointer" }}>
-          <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
+    <main className="seul stack" style={{ gap: 24 }}>
+      <header className="tete">
+        <p className="pc-surtitre" data-ton="alerte">Avertissement</p>
+        <h1 className="pc-une">Avant d'entrer : ce jeu est <em>méchant.</em></h1>
+        <p>Les cartes sont écrites par une IA qui fait de l'humour noir et se moque des gens. Celles de tes potes, et les tiennes. Si tu n'aimes pas te faire chambrer, ce n'est pas le bon jeu.</p>
+      </header>
+      <form className="stack" style={{ gap: 24 }} onSubmit={submit}>
+        <label>
+          <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
           <span>J'ai compris : les cartes que je vais voir et collectionner sont très moqueuses et pleines d'humour noir, et ça me va.</span>
         </label>
-        <h2 style={{ marginBottom: 0 }}>Et sur tes cartes à toi ?</h2>
-        <p className="muted small" style={{ marginTop: -8 }}>Ce réglage vaut pour les cartes où c'est toi sur la photo. Tu peux le changer quand tu veux dans le QG, section Réglages.</p>
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="section-head" style={{ marginBottom: 0 }}><h2>Et sur tes cartes à toi ?</h2></div>
+          <p className="muted small">Ce réglage vaut pour les cartes où c'est toi sur la photo. Tu peux le changer quand tu veux dans le QG, section Réglages.</p>
+        </div>
         <Options value={mode} onChange={setMode} />
         {err && <div className="error">{err}</div>}
         <button className="btn block" disabled={!accept || busy}>{mode === "sans_pitie" ? "Allez-y, détruisez-moi" : "J'entre"}</button>
