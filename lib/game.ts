@@ -36,12 +36,12 @@ export const TYPE_INFO: Record<CardType, { color: string; blurb: string }> = {
 };
 
 export const RARITIES = [
-  { id: "commune", label: "Commune", weight: 50, budget: 200, power: 1.0 },
-  { id: "peu-commune", label: "Peu commune", weight: 27, budget: 228, power: 1.08 },
-  { id: "rare", label: "Rare", weight: 14, budget: 258, power: 1.16 },
-  { id: "epique", label: "Épique", weight: 6.5, budget: 292, power: 1.26 },
-  { id: "legendaire", label: "Légendaire", weight: 2.2, budget: 332, power: 1.38 },
-  { id: "mythique", label: "Mythique", weight: 0.3, budget: 380, power: 1.52 },
+  { id: "commune", label: "Quidam", weight: 50, budget: 200, power: 1.0 },
+  { id: "peu-commune", label: "Habitué", weight: 27, budget: 228, power: 1.08 },
+  { id: "rare", label: "Tête d'affiche", weight: 14, budget: 258, power: 1.16 },
+  { id: "epique", label: "Icône", weight: 6.5, budget: 292, power: 1.26 },
+  { id: "legendaire", label: "Légende", weight: 2.2, budget: 332, power: 1.38 },
+  { id: "mythique", label: "Mythe", weight: 0.3, budget: 380, power: 1.52 },
 ] as const;
 export type RarityId = (typeof RARITIES)[number]["id"];
 export const rarityOf = (id: string) => RARITIES.find((r) => r.id === id) ?? RARITIES[0];

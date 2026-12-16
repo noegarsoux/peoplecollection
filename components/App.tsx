@@ -17,6 +17,8 @@ import {
   simulateBattle,
   type BattleResult,
 } from "@/lib/game";
+import { CardReveal } from "@/src/cards/CardReveal";
+import { toCardView } from "@/src/cards/adapter";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
 
 type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
@@ -365,10 +367,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       )}
       {!preview && err && <div className="error">{err}</div>}
       {result && (
-        <div className="panel stack reveal" style={{ textAlign: "center" }}>
-          <h2>{rarityOf(result.rarity).label}{result.holo ? " holo" : ""} !</h2>
-          <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
-        </div>
+        <CardReveal key={result.id} card={toCardView(result)} width={260} backdrop />
       )}
       <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Une photo par personne suffit : la photo originale n'est visible que par les membres du groupe et disparaît quand la carte est supprimée.</p>
     </div>
