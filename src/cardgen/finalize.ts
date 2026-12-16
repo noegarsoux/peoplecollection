@@ -7,8 +7,8 @@
 
 import { ABILITY_KINDS, TYPES } from "../../lib/game.ts";
 import type { AbilityKind, Analysis, CardType } from "../../lib/game.ts";
-import { FALLBACK_TEXT, REFUSAL_MESSAGE } from "./fallback.ts";
-import type { Tone } from "./prompt.ts";
+import { FALLBACK_STRANGER, FALLBACK_TEXT, REFUSAL_MESSAGE, REFUSAL_MESSAGE_STRANGER } from "./fallback.ts";
+import type { SubjectKind, Tone } from "./prompt.ts";
 import { isClean as isCleanFor, tidy } from "./safety.ts";
 import { OBSERVATION_CATEGORIES, REFUSAL_CATEGORIES, SCREEN_SCORE_LIMIT } from "./schema.ts";
 import type { RefusalCategory } from "./schema.ts";
@@ -31,8 +31,10 @@ export type CardAnalysis = Analysis & {
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const BASIC_KINDS: AbilityKind[] = ["frappe", "drain"];
 
-export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysis {
-  const isClean = (t: string) => isCleanFor(t, tone);
+export function finalizeAnalysis(raw: unknown, tone: Tone = "noir", subject: SubjectKind = "pote"): CardAnalysis {
+  const stranger = subject === "inconnu";
+  // Une personne inconnue n'a rien accepté : filtre le plus strict, quel que soit le ton demandé.
+  const isClean = (t: string) => isCleanFor(t, stranger ? "inconnu" : tone);
   const r = obj(raw);
   // Réponse inexploitable : on lève une erreur pour que l'appelant essaie le fournisseur suivant.
   if (r.signals === undefined && r.title === undefined && r.refused === undefined && r.refusalCategory === undefined && r.screenScore === undefined) {
@@ -60,7 +62,7 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysi
   const type: CardType = (TYPES as readonly string[]).includes(String(r.type))
     ? (r.type as CardType)
     : typeFromSignals(signals, categories);
-  const fb = FALLBACK_TEXT[type];
+  const fb = (stranger ? FALLBACK_STRANGER : FALLBACK_TEXT)[type];
   const replacedFields: string[] = [];
 
   /** Texte nettoyé, ou texte de secours s'il est vide ou bloqué par le filtre. */
@@ -80,7 +82,7 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysi
     return {
       refused: true,
       refusalCategory,
-      refusalReason: !sensitive && reason.length >= 2 && isClean(reason) ? reason : REFUSAL_MESSAGE[key],
+      refusalReason: stranger ? REFUSAL_MESSAGE_STRANGER[key] : !sensitive && reason.length >= 2 && isClean(reason) ? reason : REFUSAL_MESSAGE[key],
       title: fb.title,
       type,
       aura: 1,
