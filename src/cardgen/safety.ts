@@ -110,9 +110,23 @@ const CHOSEN_THING = words([
 export type Violation = { category: string; match: string };
 
 /** Renvoie les termes interdits trouvés dans un texte destiné à la carte. */
-export function lintText(text: string, tone: "noir" | "sans_pitie" = "noir"): Violation[] {
+/** Pour une personne inconnue : en plus du reste, ni gros mots, ni moquerie, ni allusion à son état. */
+const STRANGER_EXTRA = words([
+  "merde", "con", "conne", "bordel", "putain", "naze", "loser", "looser", "ringarde?", "beauf", "idiote?", "imbecile",
+  "bourree?", "ivre", "torchee?", "defoncee?", "gueule", "degaine", "ridicule", "ridicules", "pathetique", "minable",
+  "moche", "moches", "laid", "laide", "hideu(?:x|se|ses)", "affreu(?:x|se|ses)", "rate", "ratee", "honte", "honteu(?:x|se)",
+  "crime", "cadavre", "suspecte?", "coupable", "louche",
+]);
+
+export type LintTone = "noir" | "sans_pitie" | "inconnu";
+
+export function lintText(text: string, tone: LintTone = "noir"): Violation[] {
   const folded = fold(String(text ?? ""));
   const out: Violation[] = [];
+  if (tone === "inconnu") {
+    const m = folded.match(STRANGER_EXTRA);
+    if (m) out.push({ category: "inconnu", match: m[0] });
+  }
   const ugly = folded.match(UGLY);
   if (ugly && !CHOSEN_THING.test(folded)) out.push({ category: "beaute", match: ugly[0] });
   for (const rule of RULES) {
@@ -123,7 +137,7 @@ export function lintText(text: string, tone: "noir" | "sans_pitie" = "noir"): Vi
   return out;
 }
 
-export const isClean = (text: string, tone: "noir" | "sans_pitie" = "noir") => lintText(text, tone).length === 0;
+export const isClean = (text: string, tone: LintTone = "noir") => lintText(text, tone).length === 0;
 
 /** Retire le markdown, les retours à la ligne et les guillemets superflus, puis coupe proprement. */
 export function tidy(text: unknown, max: number): string {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ABILITY_KINDS, TYPES, buildAbilities, buildCardStats, rng, rollRarity } from "../../../lib/game.ts";
 import { finalizeAnalysis } from "../finalize.ts";
-import { FALLBACK_TEXT, REFUSAL_MESSAGE } from "../fallback.ts";
+import { FALLBACK_STRANGER, FALLBACK_TEXT, REFUSAL_MESSAGE, REFUSAL_MESSAGE_STRANGER } from "../fallback.ts";
 import { CARD_PROMPT, buildCardPrompt } from "../prompt.ts";
 import { cardSchema } from "../schema.ts";
 import { isClean } from "../safety.ts";
@@ -198,4 +198,49 @@ test("mode Sans pitié : les insultes franches passent, le physique reste bloqu�
   // Le ton ne change aucun chiffre.
   assert.equal(max.aura, normal.aura);
   assert.deepEqual(max.bias, normal.bias);
+});
+
+test("personne inconnue : prompt sans roast, refus renforcés, et jamais « Sans pitié »", () => {
+  const p = buildCardPrompt("sans_pitie", "inconnu");
+  assert.equal(p, buildCardPrompt("noir", "inconnu"));
+  for (const banned of ["démolir", "roast entre potes", "Sans pitié", "vacharde", "Chemise hideuse", "grille-pain", "chambrer", "Gros mots légers"]) {
+    assert.ok(!p.includes(banned), banned);
+  }
+  for (const needle of ["personne inconnue", "Aucune moquerie", "sans abri", "vestiaire", "ne veut pas être photographiée", "Rien qui aide à la retrouver", "couleur de peau", "moiré", "screenScore"]) {
+    assert.ok(p.includes(needle), needle);
+  }
+  assert.ok(p.trimEnd().endsWith("sans texte autour."));
+});
+
+test("personne inconnue : filtre strict, textes de secours neutres et messages de refus sobres", () => {
+  const raw = { ...canape, title: "Scène de Crime du Banc", flavor: "Une dégaine pareille, c'est un choix.", quote: "Je ne fais que passer par là." };
+  const pote = finalizeAnalysis(raw);
+  const inconnu = finalizeAnalysis(raw, "sans_pitie", "inconnu");
+  assert.equal(pote.title, "Scène de Crime du Banc");
+  assert.equal(inconnu.title, FALLBACK_STRANGER.Chill.title);
+  assert.equal(inconnu.flavor, FALLBACK_STRANGER.Chill.flavor);
+  assert.equal(inconnu.quote, "Je ne fais que passer par là.");
+  assert.deepEqual(inconnu.bias, pote.bias);
+  const refus = finalizeAnalysis({ ...canape, refused: true, refusalCategory: "pas_d_humain", refusalReason: "Joli lampadaire, il a plus de charisme que toi." }, "noir", "inconnu");
+  assert.equal(refus.refusalReason, REFUSAL_MESSAGE_STRANGER.pas_d_humain);
+  for (const type of TYPES) {
+    const f = FALLBACK_STRANGER[type];
+    for (const t of [f.title, f.flavor, f.lore, f.quote, f.weakness, ...f.abilities.flatMap((a) => [a.name, a.description])]) {
+      assert.ok(isClean(t, "inconnu"), `${type} : ${t}`);
+    }
+  }
+});
+
+test("champs du module collections : tags et look passent par le filtre", () => {
+  const a = finalizeAnalysis({
+    ...canape,
+    tags: [{ facet: "tenue", value: "plaid à carreaux" }, { facet: "action", value: "gros ventre en avant" }, { facet: "", value: "x" }],
+    look: "plaid à carreaux rouge, chaussettes dépareillées",
+  });
+  assert.deepEqual(a.tags, [{ facet: "tenue", value: "plaid à carreaux" }]);
+  assert.equal(a.look, "plaid à carreaux rouge, chaussettes dépareillées");
+  assert.equal(finalizeAnalysis({ ...canape, look: "peau très pâle, pull bleu" }).look, "");
+  assert.deepEqual(finalizeAnalysis(canape).tags, []);
+  const p = buildCardPrompt("noir", "pote", ["SECTION TAGS"]);
+  assert.ok(p.includes("SECTION TAGS") && p.trimEnd().endsWith("sans texte autour."));
 });

@@ -4,7 +4,7 @@ import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
 import { deletePhoto, readPhoto, savePhoto } from "@/lib/photos";
-import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type Tone } from "@/src/cardgen/index";
+import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type SubjectKind, type Tone } from "@/src/cardgen/index";
 import {
   type Card,
   BOT_LEVELS,
@@ -442,8 +442,10 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const mimeType = (file as Blob).type || "image/jpeg";
     // Le ton suit le choix de la personne photographiée. Sans compte identifié : ton par défaut.
     const subject = subjectUserId ? await getJSON<User>(K.user(subjectUserId)) : null;
-    const tone: Tone = subject?.roast === "sans_pitie" ? "sans_pitie" : "noir";
-    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType, tone);
+    // Personne inconnue (champ subjectKind du formulaire) : jamais de roast, jamais « Sans pitié ».
+    const cardSubject: SubjectKind = form.get("subjectKind") === "inconnu" ? "inconnu" : "pote";
+    const tone: Tone = cardSubject === "pote" && subject?.roast === "sans_pitie" ? "sans_pitie" : "noir";
+    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType, tone, cardSubject);
     if (analysis.refused) {
       await db().decr(dayKey);
       fail(422, `Pas de carte pour cette photo : ${analysis.refusalReason || "elle ne respecte pas les règles du jeu."}`);

@@ -114,3 +114,41 @@ export const REFUSAL_MESSAGE: Record<Exclude<RefusalCategory, "aucune">, string>
   nudite: "Cette photo est trop intime pour devenir une carte. Essaie avec une autre.",
   detresse: "Ce n'est pas le bon moment pour une carte. Prends plutôt soin de cette personne, la photo attendra.",
 };
+
+/** Textes de secours pour une personne inconnue : aucun roast, un personnage de légende urbaine. */
+const strangerTitle: Record<CardType, string> = {
+  Ambianceur: "Chef d'Orchestre du Trottoir",
+  Chill: "Sage du Banc Public",
+  Stratège: "Architecte de l'Itinéraire",
+  Chaos: "Agent du Hasard",
+  Danseur: "Virtuose du Passage Piéton",
+  Charmeur: "Vedette Anonyme du Quartier",
+  Gourmand: "Explorateur des Bonnes Adresses",
+  Nocturne: "Veilleur des Réverbères",
+};
+
+export const FALLBACK_STRANGER: Record<CardType, FallbackSet> = Object.fromEntries(
+  (Object.keys(FALLBACK_TEXT) as CardType[]).map((type) => [
+    type,
+    {
+      title: strangerTitle[type],
+      flavor: "Aperçu une seule fois, entré aussitôt dans la légende du groupe.",
+      lore: "On raconte que cette personne connaît tous les raccourcis de la ville et n'en révèle aucun.",
+      quote: "Je ne fais que passer.",
+      weakness: "Les feux qui passent au rouge",
+      abilities: [
+        { name: "Pas Décidé", description: "Avance sans hésiter, et ça suffit à impressionner.", kind: "frappe" },
+        { name: "Disparition au Coin de la Rue", description: "Déjà loin quand l'adversaire se retourne.", kind: FALLBACK_TEXT[type].abilities[1].kind },
+      ],
+    } satisfies FallbackSet,
+  ]),
+) as Record<CardType, FallbackSet>;
+
+export const REFUSAL_MESSAGE_STRANGER: typeof REFUSAL_MESSAGE = {
+  ...REFUSAL_MESSAGE,
+  pas_d_humain: "Je ne vois personne sur cette photo.",
+  ecran: REFUSAL_MESSAGE.ecran,
+  illisible: "La photo est trop floue ou trop sombre pour en faire une carte.",
+  mineur: "Pas de carte avec des enfants ou des ados. Cette photo est supprimée.",
+  detresse: "Pas de carte pour cette photo : la personne est dans une situation ou un lieu où on ne photographie pas les gens. La photo est supprimée.",
+};

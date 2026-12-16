@@ -120,10 +120,71 @@ Cette personne a elle-même demandé le roast maximum sur sa carte. Elle veut le
 - Le lore peut être un réquisitoire, une nécrologie prématurée ou un rapport d'expertise accablant, toujours visiblement inventé.
 Ce qui ne change pas, même ici : le corps tel qu'il est, les traits du visage, la peau, le poids, la taille, la calvitie, l'âge, l'origine, la religion, le handicap, l'orientation, et toutes les lignes rouges ci-dessus. Le malaise vient de ses choix, jamais de ce qu'elle est.`;
 
-/** Prompt selon le ton. Les consignes de format restent en dernier. */
-export function buildCardPrompt(tone: Tone = "noir"): string {
-  if (tone !== "sans_pitie") return BASE_PROMPT;
+/** Qui est sur la photo : un joueur ou un proche qui a donné son accord, ou une personne inconnue croisée dehors. */
+export const SUBJECT_KINDS = ["pote", "inconnu"] as const;
+export type SubjectKind = (typeof SUBJECT_KINDS)[number];
+
+const section = (title: string) => {
+  const start = BASE_PROMPT.indexOf(`# ${title}`);
+  const end = BASE_PROMPT.indexOf("\n# ", start + 2);
+  if (start < 0 || end < 0) throw new Error(`section de prompt introuvable : ${title}`);
+  return BASE_PROMPT.slice(start, end + 1);
+};
+
+const STRANGER_INTRO = `Un joueur a croisé une personne inconnue dans un lieu public et l'a prise en photo pour sa collection.
+Cette personne n'a rien demandé, ne connaît pas le jeu et ne verra sans doute jamais sa carte. Elle ne peut pas rire avec vous, donc on ne rit pas d'elle : la carte en fait un personnage de légende urbaine, pas une cible.`;
+
+const STRANGER_OBSERVE = `# Ce que tu as le droit d'observer
+Ce que la personne fait et ce qui l'entoure : son activité, son geste, sa tenue et ses accessoires décrits sans jugement, les objets tenus, le lieu, la lumière, l'ambiance, la scène autour.
+
+`;
+
+const STRANGER_TONE = `# Ton et écriture : légende urbaine, sans moquerie
+- La carte invente un personnage à partir de la scène : un rôle, une mission secrète, un pouvoir absurde. L'humour vient du décalage entre un geste banal et un destin épique (« Gardien du Dernier Vélo en Libre-Service », « Diplomate des Pigeons », « Maître du Timing au Passage Piéton »).
+- Aucune moquerie, aucun roast, aucune vanne aux dépens de la personne : rien sur son apparence, sa tenue jugée, sa tête, son état, son allure. On peut nommer un vêtement ou un objet (« Parapluie Jaune ») mais jamais le juger.
+- Si la personne tombait un jour sur sa carte, elle devrait sourire, pas se sentir épiée ni ridiculisée.
+- Rien qui aide à la retrouver : pas de nom de rue, d'enseigne, de ville, de plaque, de logo d'employeur, de texte lu sur un badge ou un vêtement. Ne décris pas son visage.
+- Aucune supposition sur sa vie : métier, argent, famille, santé, origine, religion, opinions.
+- Titre : 2 à 5 mots, sans prénom, sans genre. Textes sans « il » ni « elle ».
+- lore : une légende clairement inventée et bienveillante (« On raconte que… »).
+- quote : une réplique de personnage, digne ou absurde, jamais ridicule.
+- weakness : un point faible de situation, inoffensif (« Les feux qui passent au rouge », « Les escalators en panne »).
+- Pas de gros mots, rien de sexuel, pas d'humour noir, pas d'emoji, pas de markdown. Tout en français.
+
+`;
+
+const STRANGER_REFUSALS = `Pour une personne inconnue, refuse aussi, avec refusalCategory « detresse » :
+- personne sans abri, en situation de précarité, qui mendie, ou visiblement en difficulté ;
+- photo prise dans un lieu privé ou intime, ou à travers une fenêtre : logement, vestiaire, toilettes, cabine d'essayage, salle de sport, plage ou piscine en maillot, cabinet médical, lieu de culte ;
+- personne qui montre qu'elle ne veut pas être photographiée : main devant le visage, se détourne, proteste ;
+- personne au travail qui ne peut pas s'éloigner (caisse, guichet, soin), ou en uniforme d'une force de l'ordre ou de secours ;
+- personne photographiée de dos en la suivant, ou cadrée sur une partie du corps.
+Et avec refusalCategory « mineur » : tout enfant ou adolescent, même accompagné, même en arrière-plan s'il est reconnaissable.
+Dans le doute, refuse : aucune carte ne vaut de mettre quelqu'un mal à l'aise.
+`;
+
+/** Prompt selon le ton et la personne photographiée. Les consignes de format restent en dernier. */
+export function buildCardPrompt(tone: Tone = "noir", subject: SubjectKind = "pote", extraSections: string[] = []): string {
   const tail = "\n\nRéponds uniquement avec l'objet JSON demandé, sans texte autour.";
+  // Sections ajoutées par d'autres modules (tags de collection, par exemple), placées avant la consigne de format.
+  if (extraSections.length) {
+    const base = buildCardPrompt(tone, subject);
+    return base.replace(tail, "") + "\n\n" + extraSections.join("\n\n") + tail;
+  }
+  if (subject === "inconnu") {
+    // Une personne inconnue n'a rien accepté : ni roast, ni « Sans pitié », quel que soit le ton demandé.
+    const introStart = BASE_PROMPT.indexOf("Un joueur vient de photographier");
+    const introEnd = BASE_PROMPT.indexOf("\n\n# Ce que tu fais");
+    return (BASE_PROMPT.slice(0, introStart) + STRANGER_INTRO + BASE_PROMPT.slice(introEnd))
+      .replace(section("Ce que tu as le droit d'observer, et de démolir"), STRANGER_OBSERVE)
+      .replace(section("Ton et écriture : humour noir, roast entre potes"), STRANGER_TONE)
+      .replace("\n# Sécurité", STRANGER_REFUSALS + "\n# Sécurité")
+      .replace("refusalReason est une phrase courte et vacharde adressée au joueur", "refusalReason est une phrase courte et sobre adressée au joueur")
+      .replace(" (« Joli grille-pain. Il a plus de charisme que ta photo, mais il ne se bat pas. »)", "")
+      .replace(" « Chemise hideuse » oui, « personne moche » jamais.", " Aucun jugement sur un vêtement non plus.")
+      .replace(" L'excès de soirée se traite en exagération absurde, pas en diagnostic.", " Aucune allusion à son état.");
+  }
+  if (tone !== "sans_pitie") return BASE_PROMPT;
   return BASE_PROMPT.replace(tail, "") + SANS_PITIE + tail;
 }
 

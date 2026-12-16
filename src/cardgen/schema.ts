@@ -99,3 +99,6 @@ export const jsonShape = `{
   "quote": string,
   "weakness": string
 }`;
+
+/** Forme JSON complétée par les champs d'un autre module, ex. jsonShapeWith('"tags":[...],"look":string'). */
+export const jsonShapeWith = (extraFields: string) => jsonShape.replace(/\n}$/, `,\n  ${extraFields}\n}`);

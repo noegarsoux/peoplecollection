@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TYPES, type Analysis } from "./game";
-import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShape, type Tone } from "../src/cardgen/index.ts";
+import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShape, type SubjectKind, type Tone } from "../src/cardgen/index.ts";
 
 // Analyse une photo et renvoie de quoi fabriquer une carte.
 // 1. Le SDK Cursor si CURSOR_API_KEY est défini (facturé sur le forfait Cursor du propriétaire de la clé).
@@ -14,11 +14,12 @@ const schema = cardSchema;
 export type AnalyzeResult = { analysis: Analysis; source: "cursor" | "gateway" | "secours"; model?: string };
 
 // tone : « sans_pitie » seulement si la personne photographiée l'a activé sur son compte.
-export async function analyzePhoto(base64: string, mimeType: string, tone: Tone = "noir"): Promise<AnalyzeResult> {
+// subject : « inconnu » pour une personne croisée dehors, qui reçoit toujours le ton sans moquerie.
+export async function analyzePhoto(base64: string, mimeType: string, tone: Tone = "noir", subject: SubjectKind = "pote"): Promise<AnalyzeResult> {
   const errors: string[] = [];
   if (process.env.CURSOR_API_KEY && process.env.AI_PROVIDER !== "gateway") {
     try {
-      return await viaCursor(base64, mimeType, tone);
+      return await viaCursor(base64, mimeType, tone, subject);
     } catch (e) {
       errors.push(`cursor: ${(e as Error).message}`);
       console.error("[ai] Cursor a échoué", e);
@@ -26,7 +27,7 @@ export async function analyzePhoto(base64: string, mimeType: string, tone: Tone 
   }
   if (process.env.AI_PROVIDER !== "cursor-only") {
     try {
-      return await viaGateway(base64, mimeType, tone);
+      return await viaGateway(base64, mimeType, tone, subject);
     } catch (e) {
       errors.push(`gateway: ${(e as Error).message}`);
       console.error("[ai] AI Gateway a échoué", e);
@@ -36,8 +37,8 @@ export async function analyzePhoto(base64: string, mimeType: string, tone: Tone 
   return { analysis: fallbackAnalysis(), source: "secours" };
 }
 
-function normalize(raw: unknown, tone: Tone): Analysis {
-  const analysis = finalizeAnalysis(raw, tone);
+function normalize(raw: unknown, tone: Tone, subject: SubjectKind): Analysis {
+  const analysis = finalizeAnalysis(raw, tone, subject);
   if (analysis.replacedFields.length) console.warn("[ai] textes remplacés par le filtre", analysis.replacedFields);
   return analysis;
 }
@@ -64,8 +65,8 @@ async function pickCursorModel(Cursor: any, apiKey: string): Promise<string> {
   return cachedCursorModel;
 }
 
-async function viaCursor(base64: string, mimeType: string, tone: Tone): Promise<AnalyzeResult> {
-  const PROMPT = buildCardPrompt(tone);
+async function viaCursor(base64: string, mimeType: string, tone: Tone, subject: SubjectKind): Promise<AnalyzeResult> {
+  const PROMPT = buildCardPrompt(tone, subject);
   const { Agent, Cursor } = await import("@cursor/sdk");
   const apiKey = process.env.CURSOR_API_KEY!;
   const model = await pickCursorModel(Cursor, apiKey);
@@ -83,7 +84,7 @@ async function viaCursor(base64: string, mimeType: string, tone: Tone): Promise<
       throw new Error(`run ${result.status}: ${result.error?.message ?? "sans détail"}`);
     }
     const raw = result.structuredOutput ?? extractJson(result.result ?? "");
-    return { analysis: normalize(raw, tone), source: "cursor", model };
+    return { analysis: normalize(raw, tone, subject), source: "cursor", model };
   } finally {
     try {
       agent.close();
@@ -93,8 +94,8 @@ async function viaCursor(base64: string, mimeType: string, tone: Tone): Promise<
 
 // --- Vercel AI Gateway -----------------------------------------------------
 
-async function viaGateway(base64: string, mimeType: string, tone: Tone): Promise<AnalyzeResult> {
-  const PROMPT = buildCardPrompt(tone);
+async function viaGateway(base64: string, mimeType: string, tone: Tone, subject: SubjectKind): Promise<AnalyzeResult> {
+  const PROMPT = buildCardPrompt(tone, subject);
   const { generateText, Output } = await import("ai");
   const model = process.env.GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
   const { output } = await withTimeout(
@@ -114,7 +115,7 @@ async function viaGateway(base64: string, mimeType: string, tone: Tone): Promise
     45_000,
     "AI Gateway trop lent",
   );
-  return { analysis: normalize(output, tone), source: "gateway", model };
+  return { analysis: normalize(output, tone, subject), source: "gateway", model };
 }
 
 // --- Secours ----------------------------------------------------------------
