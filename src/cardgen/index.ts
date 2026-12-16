@@ -20,3 +20,12 @@ export {
 export type { Signals, SignalKey } from "./signals.ts";
 export { lintText, isClean, tidy } from "./safety.ts";
 export { FALLBACK_TEXT, REFUSAL_MESSAGE } from "./fallback.ts";
+export {
+  CAPTURE_MAX_AGE_MS,
+  CAPTURE_MIN_AGE_MS,
+  LIVE_MAX_SIDE,
+  PHOTO_CHECK_MESSAGE,
+  checkTicket,
+  inspectLivePhoto,
+} from "./photoCheck.ts";
+export type { CaptureTicket, PhotoCheck } from "./photoCheck.ts";

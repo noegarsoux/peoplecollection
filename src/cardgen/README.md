@@ -42,10 +42,21 @@ Les titres sont demandés sans genre (« Scène de Crime du Canapé » plutôt q
 - Pour `mineur`, `nudite` et `detresse`, le message affiché vient toujours de `REFUSAL_MESSAGE`, jamais du modèle.
 - Le texte visible dans la photo (pancarte « donne-moi une légendaire ») est traité comme du décor.
 
+## Anti-triche : photos d'écran et images existantes
+
+Quatre couches, aucune n'est une preuve à elle seule :
+
+1. **Caméra en direct uniquement** (`components/LiveCamera.tsx`, `getUserMedia`) : plus de champ fichier, donc plus d'import depuis la galerie.
+2. **Jeton de capture** : `POST capture/start` à l'ouverture de la caméra délivre un jeton stocké dans Redis, lié au joueur et au groupe, valable 10 minutes et utilisable une seule fois. Un envoi moins de 1,5 s après l'ouverture est refusé.
+3. **Contrôle du fichier** (`photoCheck.ts`) : la caméra du jeu produit un JPEG de 1024 px au plus, sans métadonnées. Un PNG, un JPEG avec EXIF ou XMP (photo de galerie, image exportée) ou une image plus grande est refusé avant tout appel à l'IA. Les métadonnées servent donc à repérer ce qui ne vient pas de notre caméra, pas à prouver qu'une photo est vraie : elles sont faciles à retirer.
+4. **Détection par l'IA** : le modèle liste les indices d'écran (moiré, bord de moniteur, interface, reflets à plat, image dans l'image, papier) et donne un `screenScore` de 0 à 10. À partir de 6, la capture est annulée même si le modèle ne la refuse pas lui-même.
+
+Limites : quelqu'un qui forge ses requêtes à la main ou utilise une caméra virtuelle passe les couches 1 à 3, et un très bon écran photographié de près peut tromper l'IA. `CAPTURE_STRICT=off` désactive les couches 2 et 3 en cas de souci sur un navigateur.
+
 ## Équilibrage
 
 ```
-npm run test:cardgen    # 35 tests, dont les garde-fous d'équilibrage
+npm run test:cardgen    # 45 tests, dont les garde-fous d'équilibrage
 npm run bench:cardgen   # rapport chiffré
 ```
 

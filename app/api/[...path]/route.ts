@@ -4,7 +4,7 @@ import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
-import { isTone, type Tone } from "@/src/cardgen/index";
+import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type Tone } from "@/src/cardgen/index";
 import {
   type Card,
   BOT_LEVELS,
@@ -348,6 +348,17 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
   },
 
   // --- capture -------------------------------------------------------------
+  // Ouverture de l'appareil photo : délivre un jeton à usage unique que l'envoi devra présenter.
+  "POST capture/start": async ({ body }) => {
+    const user = await requireUser();
+    const gid = String(body.groupId ?? "");
+    await requireMember(user, gid);
+    const ticket = newId("t") + Math.random().toString(36).slice(2, 12);
+    const data: CaptureTicket = { uid: user.id, gid, at: Date.now() };
+    await db().set(`capture:${ticket}`, data, { ex: Math.ceil(CAPTURE_MAX_AGE_MS / 1000) + 30 });
+    return { ticket };
+  },
+
   "POST capture": async ({ req }) => {
     const user = await requireUser();
     const form = await req.formData();
@@ -362,13 +373,25 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
     if (member.films <= 0) fail(429, "Plus de pellicule ! Une photo revient toutes les 2 heures.");
+    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
+    // Anti-triche, avant de consommer quoi que ce soit : jeton de capture à usage unique, puis format du fichier.
+    if (process.env.CAPTURE_STRICT !== "off") {
+      const ticketId = String(form.get("ticket") ?? "");
+      const ticket = ticketId ? ((await db().getdel(`capture:${ticketId}`)) as CaptureTicket | null) : null;
+      const t = checkTicket(ticket, user.id, gid, Date.now());
+      if ("message" in t) fail(400, t.message);
+      const check = inspectLivePhoto(bytes);
+      if ("reason" in check) {
+        console.warn("[capture] fichier refusé", user.id, check.reason, check.detail);
+        fail(422, PHOTO_CHECK_MESSAGE);
+      }
+    }
     const cap = Number(process.env.MAX_CARDS_PER_GROUP_PER_DAY || 60);
     const dayKey = K.daily(gid, today());
     const used = await db().incr(dayKey);
     await db().expire(dayKey, 60 * 60 * 30);
     if (used > cap) fail(429, `Le groupe a atteint sa limite de ${cap} cartes aujourd'hui.`);
 
-    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
     const mimeType = (file as Blob).type || "image/jpeg";
     // Le ton suit le choix de la personne photographiée. Sans compte identifié : ton par défaut.
     const subject = subjectUserId ? await getJSON<User>(K.user(subjectUserId)) : null;

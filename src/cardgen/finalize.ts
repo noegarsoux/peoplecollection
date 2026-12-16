@@ -10,7 +10,7 @@ import type { AbilityKind, Analysis, CardType } from "../../lib/game.ts";
 import { FALLBACK_TEXT, REFUSAL_MESSAGE } from "./fallback.ts";
 import type { Tone } from "./prompt.ts";
 import { isClean as isCleanFor, tidy } from "./safety.ts";
-import { OBSERVATION_CATEGORIES, REFUSAL_CATEGORIES } from "./schema.ts";
+import { OBSERVATION_CATEGORIES, REFUSAL_CATEGORIES, SCREEN_SCORE_LIMIT } from "./schema.ts";
 import type { RefusalCategory } from "./schema.ts";
 import { auraFromSignals, biasFromSignals, cleanSignals, momentTags, typeFromSignals } from "./signals.ts";
 import type { Signals } from "./signals.ts";
@@ -35,7 +35,7 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysi
   const isClean = (t: string) => isCleanFor(t, tone);
   const r = obj(raw);
   // Réponse inexploitable : on lève une erreur pour que l'appelant essaie le fournisseur suivant.
-  if (r.signals === undefined && r.title === undefined && r.refused === undefined && r.refusalCategory === undefined) {
+  if (r.signals === undefined && r.title === undefined && r.refused === undefined && r.refusalCategory === undefined && r.screenScore === undefined) {
     throw new Error("réponse du modèle inexploitable : ni signaux, ni titre, ni refus");
   }
   const signals = cleanSignals(r.signals);
@@ -49,6 +49,9 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysi
     ? (r.refusalCategory as RefusalCategory)
     : "aucune";
   const noPeople = typeof r.peopleCount === "number" && r.peopleCount <= 0;
+  // Triche : photo d'écran, d'affiche ou d'une autre image. La note du modèle suffit, même sans refus explicite.
+  const screenScore = Number(r.screenScore);
+  if (refusalCategory === "aucune" && Number.isFinite(screenScore) && screenScore >= SCREEN_SCORE_LIMIT) refusalCategory = "ecran";
   if (refusalCategory === "aucune" && noPeople) refusalCategory = "pas_d_humain";
   // Refus sans catégorie reconnue : on ne sait pas pourquoi, on reste sur un message neutre.
   if (refusalCategory === "aucune" && r.refused === true) refusalCategory = "pas_d_humain";
@@ -73,6 +76,7 @@ export function finalizeAnalysis(raw: unknown, tone: Tone = "noir"): CardAnalysi
     const reason = tidy(r.refusalReason, 140);
     // Pour les refus sensibles, le message est toujours le nôtre : aucun commentaire sur la personne.
     const sensitive = key === "mineur" || key === "nudite" || key === "detresse";
+    if (key === "ecran") console.warn("[cardgen] photo d'écran refusée", { screenScore: r.screenScore, screenClues: r.screenClues });
     return {
       refused: true,
       refusalCategory,

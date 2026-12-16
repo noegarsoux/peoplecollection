@@ -108,7 +108,7 @@ export const FALLBACK_TEXT: Record<CardType, FallbackSet> = {
 
 export const REFUSAL_MESSAGE: Record<Exclude<RefusalCategory, "aucune">, string> = {
   pas_d_humain: "Aucun être humain là-dedans. Même tes potes les plus discrets laissent plus de traces. Réessaie.",
-  ecran: "Une photo d'écran ? Va chercher la personne en vrai, elle mérite d'être humiliée en face.",
+  ecran: "Bien tenté. C'est une photo d'écran ou d'une image, pas une vraie personne en face de toi. Capture annulée, va la chercher en vrai.",
   illisible: "Photo trop floue ou trop sombre : on dirait une pièce à conviction refusée par le tribunal. Recommence.",
   mineur: "Les cartes sont réservées aux adultes. Cette photo ne peut pas devenir une carte.",
   nudite: "Cette photo est trop intime pour devenir une carte. Essaie avec une autre.",

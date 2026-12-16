@@ -5,6 +5,8 @@ const signals = (o: Partial<Record<string, number>>) => ({
 });
 
 export const canape = {
+  screenClues: [] as string[],
+  screenScore: 0,
   refusalCategory: "aucune",
   refused: false,
   refusalReason: "",

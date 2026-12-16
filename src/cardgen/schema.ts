@@ -8,7 +8,10 @@ import { z } from "zod";
 import { ABILITY_KINDS, TYPES } from "../../lib/game.ts";
 import { SIGNAL_KEYS, SIGNAL_RUBRIC } from "./signals.ts";
 
-export const SCHEMA_VERSION = "cardgen-2";
+export const SCHEMA_VERSION = "cardgen-3";
+
+/** À partir de cette note, la photo est traitée comme une photo d'écran même si le modèle ne la refuse pas. */
+export const SCREEN_SCORE_LIMIT = 6;
 
 export const REFUSAL_CATEGORIES = [
   "aucune",
@@ -39,6 +42,10 @@ const signalShape = Object.fromEntries(
 ) as Record<(typeof SIGNAL_KEYS)[number], z.ZodNumber>;
 
 export const cardSchema = z.object({
+  screenClues: z
+    .array(z.string())
+    .describe("indices que la photo montre un écran ou une image imprimée plutôt qu'une personne présente, 6 mots max chacun ; vide s'il n'y en a pas"),
+  screenScore: z.number().describe("0 à 10 : certitude que c'est une photo d'écran, d'affiche ou d'une autre image. 0 = personne bien présente"),
   refusalCategory: z.enum(REFUSAL_CATEGORIES).describe("« aucune » si la photo peut devenir une carte"),
   refused: z.boolean().describe("true si refusalCategory n'est pas « aucune »"),
   refusalReason: z.string().describe("si refused : une phrase gentille et drôle pour le joueur, sinon chaîne vide"),
@@ -75,6 +82,8 @@ export type RawCard = z.infer<typeof cardSchema>;
 
 /** Forme JSON en clair, pour les modèles appelés sans sortie structurée. */
 export const jsonShape = `{
+  "screenClues": [string],
+  "screenScore": 0-10,
   "refusalCategory": ${REFUSAL_CATEGORIES.map((c) => `"${c}"`).join(" | ")},
   "refused": boolean,
   "refusalReason": string,
