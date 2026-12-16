@@ -7,6 +7,7 @@ import { on, emit } from "../bus.ts";
 import { haptic, hapticReveal } from "../haptics.ts";
 import { burstFrom, flash } from "../motion/fx.ts";
 import { fire, semantic } from "./cues.ts";
+import { HOOKS } from "./hooks.ts";
 
 /** Résultat du dernier combat lancé, en attendant que son déroulé se termine à l'écran. */
 let pendingBattle: { won: boolean; at: number } | null = null;
@@ -37,11 +38,11 @@ export function installDirector(): () => void {
       // On laisse à l'écran le temps d'afficher la carte, puis on regarde qui s'occupe de la révélation.
       later(140, () => {
         // Le module cartes a sa propre révélation animée (elle garde le suspense) : on ne dit rien.
-        if (document.querySelector("[data-stage]")) return;
+        if (document.querySelector(HOOKS.stage)) return;
         semantic();
         audio.play("reveal.final", { rank: card.rank });
         hapticReveal(card.rank);
-        const target = document.querySelector(".reveal .tcard") ?? document.querySelector(".reveal");
+        const target = document.querySelector(HOOKS.revealed);
         if (target && card.rank >= 1) burstFrom(target, { rank: card.rank });
         if (card.rank >= 3) flash(0.35 + card.rank * 0.1);
       });
@@ -73,7 +74,7 @@ export function installDirector(): () => void {
       emit({ type: "battle.end", won: fresh.won });
       if (fresh.won) {
         fire({ sound: "victory", haptic: "win" });
-        const vs = document.querySelector(".arena .vs");
+        const vs = document.querySelector(HOOKS.battleTitle);
         if (vs) burstFrom(vs, { rank: 3, up: true });
       } else fire({ sound: "defeat", haptic: "lose" });
     }),

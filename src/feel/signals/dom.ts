@@ -9,11 +9,12 @@ import { SOUNDS } from "../audio/sounds.ts";
 import { emit } from "../bus.ts";
 import { bump, floatText, shake } from "../motion/fx.ts";
 import { fire, recentlySemantic, semantic } from "./cues.ts";
-import { cueForBattleLine, cueForCard, cueForClick, cueForCoins, navDirection, readPill, type Clicked } from "./rules.ts";
+import { HOOKS, ROLE_AS_CLASSES } from "./hooks.ts";
+import { cueForBattleLine, cueForCard, cueForClick, cueForCoins, navDirection, readPill, type Clicked, type PillRead } from "./rules.ts";
 
-/** Zones qui ont leurs propres sons : on n'y touche pas. `.bst-arena` est l'arène du module combat. */
-const OFF = '[data-feel="off"], .bst-arena';
-const CLICKABLE = "button, a[href], input, summary, [role='button'], [data-sound]";
+const OFF = HOOKS.off;
+const CLICKABLE = HOOKS.clickable;
+const isSelected = (el: Element) => el.classList.contains("selected") || el.getAttribute("aria-pressed") === "true";
 
 const known = (id: string) => id in SOUNDS;
 const pills = new WeakMap<Element, { kind: string; value: number }>();
@@ -22,12 +23,13 @@ let dirTimer = 0;
 
 function describe(el: Element): Clicked {
   const input = el as HTMLInputElement;
-  const tabs = el.closest(".tabs");
+  const tabs = el.closest(HOOKS.tabs);
   let tab: number | undefined;
   if (tabs && el.tagName === "BUTTON") tab = Array.from(tabs.querySelectorAll("button")).indexOf(el as HTMLButtonElement);
+  const role = el.getAttribute("data-feel-role") ?? "";
   return {
     tag: el.tagName.toLowerCase(),
-    classes: Array.from(el.classList),
+    classes: [...Array.from(el.classList), ...(ROLE_AS_CLASSES[role] ?? [])],
     type: input.type,
     checked: input.checked,
     inert: el.getAttribute("tabindex") === "-1",
@@ -41,17 +43,17 @@ function describe(el: Element): Clicked {
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
   if (!target?.closest) return;
-  const el = target.closest(".tcard") ?? target.closest(CLICKABLE);
+  const el = target.closest(HOOKS.card) ?? target.closest(CLICKABLE);
   if (!el || el.closest(OFF) || (el as HTMLButtonElement).disabled) return;
   // L'interrupteur invisible posé sur nos boutons pour l'iPhone : le vrai bouton suit juste derrière.
   if (el.classList.contains("feel-hap-switch")) return;
 
-  if (el.classList.contains("tcard") && !el.hasAttribute("data-sound")) {
+  if (el.matches(HOOKS.card) && !el.hasAttribute("data-sound")) {
     if (el.getAttribute("tabindex") === "-1") return;
-    const was = el.classList.contains("selected");
+    const was = isSelected(el);
     // On regarde après coup ce que le clic a fait : cocher la carte, ou ouvrir sa fiche.
     window.setTimeout(() => {
-      const cue = cueForCard(was, el.isConnected && el.classList.contains("selected"));
+      const cue = cueForCard(was, el.isConnected && isSelected(el));
       if (cue.sound === "card.pick") lastPickAt = performance.now();
       fire(cue);
     }, 0);
@@ -60,7 +62,7 @@ function onClick(e: MouseEvent): void {
 
   const d = describe(el);
   if (d.tab !== undefined && d.tab >= 0) {
-    const tabs = el.closest(".tabs")!;
+    const tabs = el.closest(HOOKS.tabs)!;
     const from = Array.from(tabs.querySelectorAll("button")).findIndex((b) => b.getAttribute("aria-current") === "page");
     const dir = navDirection(from, d.tab);
     // Le contenu du nouvel onglet arrive du côté où on va (voir feel.css).
@@ -84,8 +86,19 @@ function onChange(e: Event): void {
 
 const find = (el: Element, sel: string): Element | null => (el.matches(sel) ? el : el.querySelector(sel));
 
+/** Lit un compteur : attributs data-value / data-max s'ils existent, sinon le texte. */
+function readCounter(el: Element): PillRead | null {
+  const role = el.getAttribute("data-feel-role");
+  const value = el.getAttribute("data-value");
+  if ((role === "coins" || role === "films") && value !== null && value !== "" && Number.isFinite(Number(value))) {
+    const max = Number(el.getAttribute("data-max"));
+    return { kind: role, value: Number(value), max: Number.isFinite(max) && max > 0 ? max : undefined };
+  }
+  return readPill(el.textContent ?? "");
+}
+
 function readPillOf(el: Element, announce: boolean): void {
-  const now = readPill(el.textContent ?? "");
+  const now = readCounter(el);
   if (!now) return;
   const prev = pills.get(el);
   pills.set(el, now);
@@ -108,32 +121,32 @@ function readPillOf(el: Element, announce: boolean): void {
 
 function added(el: Element, batch: { line?: Element }): void {
   if (el.closest(OFF)) return;
-  if (find(el, ".sheet-bg")) {
+  if (find(el, HOOKS.sheet)) {
     emit({ type: "sheet", open: true });
     // Une carte qu'on ouvre a déjà fait son bruit : pas besoin d'en ajouter un.
     if (performance.now() - lastPickAt > 180) fire({ sound: "sheet.open" });
   }
-  const ok = find(el, ".ok");
+  const ok = find(el, HOOKS.ok);
   if (ok) {
     emit({ type: "toast", kind: "ok", text: (ok.textContent ?? "").trim() });
     if (!recentlySemantic()) fire({ sound: "success", haptic: "success" });
   }
-  const err = find(el, ".error");
+  const err = find(el, HOOKS.error);
   if (err) {
     emit({ type: "toast", kind: "error", text: (err.textContent ?? "").trim() });
     shake(err);
     if (!recentlySemantic()) fire({ sound: "error", haptic: "error" });
   }
-  if (el.tagName === "P" && el.parentElement?.matches(".arena .log")) batch.line = el;
-  if (el.matches(".arena > .panel")) emit({ type: "battle.end", won: null });
-  const stage = find(el, "[data-stage]");
+  if (el.parentElement?.matches(HOOKS.battleLog)) batch.line = el;
+  if (el.matches(HOOKS.battleEnd)) emit({ type: "battle.end", won: null });
+  const stage = find(el, HOOKS.stage);
   if (stage) emitStage(stage);
-  if (el.matches(".pill")) readPillOf(el, false);
-  else el.querySelectorAll?.(".pill").forEach((p) => readPillOf(p, false));
+  if (el.matches(HOOKS.counter)) readPillOf(el, false);
+  else el.querySelectorAll?.(HOOKS.counter).forEach((p) => readPillOf(p, false));
 }
 
 function removed(el: Element): void {
-  if (find(el, ".sheet-bg")) {
+  if (find(el, HOOKS.sheet)) {
     emit({ type: "sheet", open: false });
     fire({ sound: "sheet.close" });
   }
@@ -150,13 +163,14 @@ function onMutations(records: MutationRecord[]): void {
     if (r.type === "childList") {
       r.addedNodes.forEach((n) => n.nodeType === 1 && added(n as Element, batch));
       r.removedNodes.forEach((n) => n.nodeType === 1 && removed(n as Element));
-      const pill = (r.target as Element).closest?.(".pill");
+      const pill = (r.target as Element).closest?.(HOOKS.counter);
       if (pill) readPillOf(pill, true);
     } else if (r.type === "characterData") {
-      const pill = r.target.parentElement?.closest(".pill");
+      const pill = r.target.parentElement?.closest(HOOKS.counter);
       if (pill) readPillOf(pill, true);
     } else if (r.type === "attributes") {
-      emitStage(r.target as Element);
+      if (r.attributeName === "data-stage") emitStage(r.target as Element);
+      else if ((r.target as Element).matches?.(HOOKS.counter)) readPillOf(r.target as Element, true);
     }
   }
   // Plusieurs lignes de combat d'un coup (bouton « Passer ») : un seul bruitage, celui de la dernière.
@@ -177,8 +191,8 @@ export function installDomSignals(): () => void {
   document.addEventListener("click", onClick, true);
   document.addEventListener("change", onChange, true);
   const mo = new MutationObserver(onMutations);
-  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-stage"] });
-  document.querySelectorAll(".pill").forEach((p) => readPillOf(p, false));
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-stage", "data-value"] });
+  document.querySelectorAll(HOOKS.counter).forEach((p) => readPillOf(p, false));
   return () => {
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("change", onChange, true);
