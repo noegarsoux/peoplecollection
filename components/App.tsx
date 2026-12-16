@@ -22,6 +22,7 @@ import { toCardView } from "@/src/cards/adapter";
 import { LiveCamera, type Shot } from "./LiveCamera";
 import { ToneOnboarding, ToneSetting, type Tone } from "./ToneChoice";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
+import ProgressionSheet from "@/src/economy/ui/ProgressionSheet";
 
 type Me = { user: { id: string; username: string; roast: Tone | null; toneAccepted: boolean }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
@@ -53,6 +54,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("collection");
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [toast, setToast] = useState<string>("");
+  const [showProgression, setShowProgression] = useState(false);
 
   const loadMe = useCallback(async () => {
     try {
@@ -135,6 +137,7 @@ export default function App() {
             <div className="pills">
               <span className="pill" title="Jetons">{state.member.coins} jetons</span>
               <span className="pill" title="Pellicule">{state.member.films}/{FILM_MAX} photos</span>
+              <button className="pill" style={{ border: 0, color: "inherit", font: "inherit", cursor: "pointer" }} onClick={() => setShowProgression(true)}>★ Progression</button>
             </div>
           )}
         </div>
@@ -163,6 +166,17 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {showProgression && state && (
+        <ProgressionSheet
+          gid={gid}
+          meId={state.me.id}
+          cards={state.cards}
+          names={Object.fromEntries(state.members.map((m) => [m.userId, m.username]))}
+          onClose={() => setShowProgression(false)}
+          refresh={refresh}
+          notify={notify}
+        />
+      )}
       {card && state && <CardSheet card={card} state={state} onClose={() => setOpenCard(null)} refresh={refresh} notify={notify} />}
     </>
   );
