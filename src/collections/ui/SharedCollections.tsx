@@ -26,8 +26,12 @@ function timeLeft(end: number) {
   return h >= 48 ? `${Math.round(h / 24)} jours` : `${h} h`;
 }
 
-/** Objectifs coopératifs de la semaine + collections partagées du groupe. Placé en haut de l'onglet Collection. */
-export function SharedCollections({ gid, cards, open }: { gid: string; cards: ClientCard[]; open: (cardId: string) => void }) {
+/**
+ * Objectifs coopératifs de la semaine + collections partagées du groupe.
+ * `part` permet de n'afficher qu'une moitié : les objectifs vont dans l'onglet Quêtes,
+ * les collections dans l'onglet Collection. Sans `part`, tout s'affiche.
+ */
+export function SharedCollections({ gid, cards, open, part }: { gid: string; cards: ClientCard[]; open: (cardId: string) => void; part?: "goals" | "collections" }) {
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<CollectionView | null>(null);
@@ -45,10 +49,13 @@ export function SharedCollections({ gid, cards, open }: { gid: string; cards: Cl
   if (err) return null;
   if (!data) return null;
   const byId = new Map(cards.map((c) => [c.id, c]));
+  const showGoals = part !== "collections";
+  const showCollections = part !== "goals";
+  if (!showCollections && data.goals.length === 0) return null;
 
   return (
-    <section className="stack" style={{ marginBottom: 22 }}>
-      {data.goals.length > 0 && (
+    <section className="stack" style={part === "goals" ? undefined : { margin: part ? "22px 0" : "0 0 22px" }}>
+      {showGoals && data.goals.length > 0 && (
         <div className="panel stack">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h3>Objectifs du groupe</h3>
@@ -68,6 +75,8 @@ export function SharedCollections({ gid, cards, open }: { gid: string; cards: Cl
         </div>
       )}
 
+      {showCollections && (
+        <>
       <div className="section-head">
         <h2>Collections partagées</h2>
       </div>
@@ -98,6 +107,8 @@ export function SharedCollections({ gid, cards, open }: { gid: string; cards: Cl
             </span>
           ))}
         </div>
+      )}
+        </>
       )}
 
       {sel && (

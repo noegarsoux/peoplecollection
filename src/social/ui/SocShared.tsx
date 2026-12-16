@@ -42,6 +42,8 @@ export type HubCtx = {
   notify: (msg: string) => void;
   /** Traduit une erreur d'API en message ; un 401 bascule le hub en « connecte-toi ». */
   errorText: (e: unknown) => string;
+  /** Ouvre la fiche d'une carte, quand le hub vit dans l'app principale (onglet QG). */
+  openCard?: (cardId: string) => void;
 };
 
 export const HubContext = createContext<HubCtx | null>(null);

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { TYPE_INFO, type CardType, type RarityId, type Stats } from "@/lib/game";
+import { appHref } from "@/components/nav";
 import { api } from "@/components/ui";
 import { SocConfirm, SocError, SocLoading, messageOf, statusOf } from "@/src/social/ui/SocShared";
 import "@/src/social/ui/hub.css";
@@ -25,6 +26,8 @@ type ClaimView = {
     photoHidden: boolean;
   };
   claimed: boolean;
+  /** Carte prise dans la rue : pas de revendication possible, seulement masquer ou supprimer. */
+  stranger?: boolean;
 };
 
 type Outcome = { kind: "deleted" } | { kind: "hidden" } | { kind: "claimed"; groupId: string; joined: boolean };
@@ -126,8 +129,8 @@ export default function ClaimPage() {
                 {view.capturedBy} t&apos;a transformé·e en carte !
               </h1>
               <p className="muted">
-                Dans le groupe <b>{view.groupName}</b>, on joue à collectionner les potes : une photo, et une IA invente une carte avec des stats. Comme c&apos;est ta
-                tête, <b>c&apos;est toi qui as le dernier mot</b>.
+                Dans le groupe <b>{view.groupName}</b>, on joue à collectionner les gens : une photo, et une IA invente une carte avec des stats. Le groupe est privé,
+                la photo n&apos;est visible que par ses membres, et comme c&apos;est ta tête, <b>c&apos;est toi qui as le dernier mot</b>.
               </p>
             </div>
 
@@ -141,6 +144,7 @@ export default function ClaimPage() {
             {error && <SocError message={error} />}
 
             <div className="soc-choices">
+              {!view.stranger && (
               <article className="soc-choice good">
                 <h3>
                   <span aria-hidden="true">🙌</span> C&apos;est moi, je la revendique
@@ -165,6 +169,7 @@ export default function ClaimPage() {
                   </div>
                 )}
               </article>
+              )}
 
               <article className="soc-choice">
                 <h3>
@@ -265,7 +270,7 @@ function SocClaimOutcome({ outcome, view }: { outcome: Outcome; view: ClaimView 
           🙈
         </span>
         <h1>Photo masquée</h1>
-        <p className="muted">Le groupe {view.groupName} ne voit plus ta photo. Tu peux encore revenir sur ce lien pour supprimer la carte ou la revendiquer.</p>
+        <p className="muted">Le groupe {view.groupName} ne voit plus ta photo. Tu peux encore revenir sur ce lien pour supprimer la carte{view.stranger ? "" : " ou la revendiquer"}.</p>
         <button type="button" className="btn ghost" onClick={() => window.location.reload()}>
           Revenir à ma carte
         </button>
@@ -278,11 +283,11 @@ function SocClaimOutcome({ outcome, view }: { outcome: Outcome; view: ClaimView 
       </span>
       <h1>Bienvenue dans le jeu !</h1>
       <p className="muted">
-        La carte « {view.card.title} » est officiellement la tienne{outcome.joined ? ` et tu as rejoint ${view.groupName}` : ""}. Dans « Vie privée », tu choisis si
-        tu veux valider chaque nouvelle carte où tu apparais.
+        La carte « {view.card.title} » est officiellement la tienne{outcome.joined ? ` et tu as rejoint ${view.groupName}` : ""}. Dans le QG, section Réglages, tu
+        choisis si tu veux valider chaque nouvelle carte où tu apparais.
       </p>
-      <a className="btn" href={`/social?g=${encodeURIComponent(outcome.groupId)}&tab=vie-privee`}>
-        Aller au QG du groupe
+      <a className="btn" href={appHref(outcome.groupId, "qg/reglages")}>
+        Régler ma vie privée dans le jeu
       </a>
     </div>
   );

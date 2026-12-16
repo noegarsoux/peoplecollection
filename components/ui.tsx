@@ -136,6 +136,35 @@ export const Icon = {
       <path d="M17 12.5c2.5 0 4 1.8 4.5 4.5" />
     </svg>
   ),
+  quest: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  ),
+  coin: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v9M9.5 9.5h4a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5h4" strokeWidth="1.9" />
+    </svg>
+  ),
+  film: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+      <path d="M8 3.5v17M16 3.5v17M4 9h4M4 15h4M16 9h4M16 15h4" strokeWidth="1.9" />
+    </svg>
+  ),
+  flame: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-2.6 1.5-4.3 3-5.8.3 1.6 1 2.5 2 3C10.2 8.5 11 5.5 14 3c0 3 4.5 5.5 4.5 11.2C18.5 18.2 15.9 21 12 21z" />
+    </svg>
+  ),
+  chevron: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  ),
 };
 
 export function timeAgo(ts: number) {

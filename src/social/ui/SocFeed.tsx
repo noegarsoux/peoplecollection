@@ -77,9 +77,10 @@ export function SocFeed() {
 }
 
 function SocFeedEvent({ item, onPatch }: { item: FeedItem; onPatch: (fn: (it: FeedItem) => FeedItem) => void }) {
-  const { gid, me, notify, errorText } = useHub();
+  const { gid, me, state, notify, errorText, openCard } = useHub();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const cardId = openCard && item.cardId && state?.cards.some((c) => c.id === item.cardId) ? item.cardId : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -146,6 +147,11 @@ function SocFeedEvent({ item, onPatch }: { item: FeedItem; onPatch: (fn: (it: Fe
           <time className="muted small" dateTime={new Date(item.at).toISOString()}>
             {timeAgo(item.at)}
           </time>
+          {cardId && (
+            <button type="button" className="soc-link-btn" onClick={() => openCard!(cardId)}>
+              Voir la carte
+            </button>
+          )}
         </div>
       </div>
       <div className="soc-reactions" role="group" aria-label="Réactions">

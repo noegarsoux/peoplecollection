@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { appHref } from "@/components/nav";
 import { TCard, api } from "@/components/ui";
 import { RARITIES, TYPES, TYPE_INFO, cardPower } from "@/lib/game";
 import { CardModal, EditionBadge, type PubCard, RarityBar, type RarityCount, marketHref } from "@/src/social/ui/SocCollections";
@@ -69,13 +69,13 @@ function ProfileScreen() {
     load();
   }, [load]);
 
-  const back = gid ? `/social?g=${encodeURIComponent(gid)}&tab=collections` : "/social?tab=collections";
+  const back = appHref(gid, "qg/joueurs");
 
   let body: React.ReactNode;
   if (!gid)
     body = (
-      <Gate emoji="🧭" title="Il manque le groupe" href="/social?tab=collections" cta="Aller aux collections">
-        Ce lien de profil est incomplet. Repasse par l&apos;onglet Collections du QG pour retrouver ce joueur.
+      <Gate emoji="🧭" title="Il manque le groupe" href={back} cta="Aller au QG">
+        Ce lien de profil est incomplet. Repasse par la section Joueurs du QG pour retrouver ce joueur.
       </Gate>
     );
   else if (problem?.status === 401)
@@ -86,7 +86,7 @@ function ProfileScreen() {
     );
   else if (problem?.status === 403)
     body = (
-      <Gate emoji="🚪" title="Ce groupe n'est pas le tien" href="/social" cta="Retour au QG">
+      <Gate emoji="🚪" title="Ce groupe n'est pas le tien" href="/" cta="Retour au jeu">
         Tu ne fais pas partie de ce groupe, donc sa collection reste secrète. Demande un code d&apos;invitation à tes potes !
       </Gate>
     );
@@ -110,14 +110,14 @@ function ProfileScreen() {
       <header className="top soc-top soc-profile-top">
         <div className="top-inner">
           <div className="row" style={{ gap: 10 }}>
-            <Link href={back} className="soc-back" aria-label="Retour aux collections">
+            <a href={back} className="soc-back" aria-label="Retour au QG">
               ←
-            </Link>
+            </a>
             <span className="brand">{data ? data.user.username : "Profil"}</span>
           </div>
-          <Link href={back} className="soc-profile-toplink">
-            🗂️ Collections
-          </Link>
+          <a href={back} className="soc-profile-toplink">
+            👥 Joueurs
+          </a>
         </div>
       </header>
       <main className="soc-main">{body}</main>
@@ -218,9 +218,9 @@ function ProfileView({ data, gid, setData }: { data: Profile; gid: string; setDa
           </p>
         </div>
         {!user.isMe && stats.cardCount > 0 && (
-          <Link className="btn dark small" href={marketHref(gid)}>
+          <a className="btn dark small" href={marketHref(gid)}>
             🤝 Échanger au Marché
-          </Link>
+          </a>
         )}
       </section>
 

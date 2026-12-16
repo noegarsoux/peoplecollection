@@ -326,14 +326,15 @@ const CSS = `
 .eco-soiree { margin: 0; padding: 10px 14px; border-radius: 12px; font-weight: 700; color: #fff;
   background: linear-gradient(120deg, #2b1055, #7597de); }
 .eco-tier { font-weight: 800; background: var(--ink); color: var(--bg); padding: 4px 10px; border-radius: 99px; }
-.eco-tiers { display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+.eco-tiers { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
 .eco-tierbox { flex: none; width: 112px; scroll-snap-align: start; display: grid; gap: 4px; align-content: start; padding: 10px;
   border-radius: 14px; border: 2px dashed var(--line); font-size: 12px; opacity: .55; }
 .eco-tierbox b { font-size: 16px; }
 .eco-tierbox .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .eco-tierbox.on { opacity: 1; border-style: solid; border-color: var(--red); }
 .eco-tierbox.done { opacity: .7; border-color: var(--line); }
-.eco-tierbox.big { background: var(--panel-2); }
+/* Les gros paliers (titre, cadre) ont plus de texte : plus larges, sinon ils étirent toute la rangée en hauteur. */
+.eco-tierbox.big { background: var(--panel-2); width: 200px; }
 .eco-rare { background: var(--panel-2); color: var(--ink); }
 .eco-board { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .eco-board li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 10px; }

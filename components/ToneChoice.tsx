@@ -72,7 +72,7 @@ export function ToneOnboarding({ onDone }: { onDone: () => void }) {
           <span>J'ai compris : les cartes que je vais voir et collectionner sont très moqueuses et pleines d'humour noir, et ça me va.</span>
         </label>
         <h2 style={{ marginBottom: 0 }}>Et sur tes cartes à toi ?</h2>
-        <p className="muted small" style={{ marginTop: -8 }}>Ce réglage vaut pour les cartes où c'est toi sur la photo. Tu peux le changer quand tu veux dans l'onglet Groupe.</p>
+        <p className="muted small" style={{ marginTop: -8 }}>Ce réglage vaut pour les cartes où c'est toi sur la photo. Tu peux le changer quand tu veux dans le QG, section Réglages.</p>
         <Options value={mode} onChange={setMode} />
         {err && <div className="error">{err}</div>}
         <button className="btn block" disabled={!accept || busy}>{mode === "sans_pitie" ? "Allez-y, détruisez-moi" : "J'entre"}</button>
@@ -81,7 +81,7 @@ export function ToneOnboarding({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Réglage modifiable, dans l'onglet Groupe. */
+/** Réglage modifiable, dans le QG (section Réglages). */
 export function ToneSetting({ value, onSaved, notify }: { value: Tone | null; onSaved: () => Promise<void> | void; notify: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   const change = async (mode: Tone) => {

@@ -1,6 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appHref } from "@/components/nav";
 import { type ClientCard, TCard, api, timeAgo } from "@/components/ui";
 import { rarityOf } from "@/lib/game";
 import {
@@ -110,7 +111,7 @@ export default function PartyPage() {
     <div className="pty-page">
       <header className={`pty-hero pty-hero-${party.status}`}>
         <div className="pty-hero-top">
-          <a className="pty-hero-link" href="/">
+          <a className="pty-hero-link" href={appHref(groupId, "qg/soirees")}>
             ← Retour au jeu
           </a>
           <span className={`pty-status pty-status-${party.status}`}>
@@ -302,7 +303,7 @@ export default function PartyPage() {
           <a className="btn dark" href={`/soiree/${party.id}/ecran`} target="_blank" rel="noreferrer">
             Ouvrir l'écran géant
           </a>
-          <a className="btn ghost" href="/">
+          <a className="btn ghost" href={appHref(groupId, "qg/soirees")}>
             Retour au jeu
           </a>
         </nav>
@@ -440,7 +441,7 @@ function FlashCard({
                 <p className="muted small">Chargement de tes cartes…</p>
               ) : eligible.length === 0 ? (
                 <p className="muted small">
-                  Aucune carte capturée depuis le lancement du défi. <a href="/">Va capturer ta preuve</a>, puis reviens ici.
+                  Aucune carte capturée depuis le lancement du défi. <a href={appHref(state.group.id, "capturer")}>Va capturer ta preuve</a>, puis reviens ici.
                 </p>
               ) : (
                 <>

@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appHref } from "@/components/nav";
 import { Abilities, type ClientCard, StatBars, TCard, api } from "@/components/ui";
 import { RARITIES, type RarityId, rarityIndex, rarityOf } from "@/lib/game";
 import { SocEmpty, SocError, SocLoading, plural, useHub } from "./SocShared";
@@ -28,7 +29,7 @@ type MemberRow = {
 };
 
 export const profileHref = (gid: string, uid: string) => `/social/profil/${encodeURIComponent(uid)}?g=${encodeURIComponent(gid)}`;
-export const marketHref = (gid: string) => `/social?g=${encodeURIComponent(gid)}&tab=marche`;
+export const marketHref = (gid: string) => appHref(gid, "qg/echanges");
 
 /** Barre empilée : une tranche colorée par rareté, proportionnelle au nombre de cartes. */
 export function RarityBar({ counts, big = false }: { counts: RarityCount[]; big?: boolean }) {
@@ -195,9 +196,9 @@ export function CardModal({
               </Link>
             )}
             {!mine && (
-              <Link className="btn ghost" href={marketHref(gid)} onClick={onClose}>
-                🤝 Proposer un échange au Marché
-              </Link>
+              <a className="btn ghost" href={marketHref(gid)} onClick={onClose}>
+                🤝 Proposer un échange
+              </a>
             )}
           </div>
         </div>

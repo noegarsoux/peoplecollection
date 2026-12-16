@@ -164,6 +164,8 @@ export async function viewClaim(ctx: SocialCtx, token: string) {
       photoHidden: Boolean(card.reported),
     },
     claimed: Boolean(card.subjectUserId),
+    // Personne croisée dans la rue : elle peut voir, masquer ou supprimer, mais le lien n'ouvre pas le groupe privé.
+    stranger: card.subjectKind === "inconnu",
   };
 }
 
@@ -195,6 +197,8 @@ export async function claimHidePhoto(ctx: SocialCtx, token: string) {
 export async function claimCard(ctx: SocialCtx, viewer: Viewer, token: string) {
   const { claim, card } = await loadClaim(ctx, token);
   assert(!card.subjectUserId, "conflict", "Cette carte a déjà été revendiquée.");
+  // Le groupe est privé : une carte prise dans la rue ne sert pas d'invitation.
+  assert(card.subjectKind !== "inconnu", "forbidden", "Cette carte a été prise dans la rue : tu peux la supprimer ou masquer la photo, mais elle ne donne pas accès au groupe.");
   const joined = await addMember(ctx, claim.groupId, viewer);
   await ctx.kv.set(K.card(card.id), { ...card, subjectUserId: viewer.id });
   await ctx.kv.del(S.claim(token), S.cardClaim(card.id));
