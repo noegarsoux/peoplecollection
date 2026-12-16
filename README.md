@@ -44,6 +44,15 @@ Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `ap
 | `group:{gid}:trades` | hash tradeId → Trade |
 | `group:{gid}:battles` | liste des combats (200 max) |
 
+## Combat « Baston » (`src/battle/`)
+
+Combat 3 contre 3 au tour par tour, tours simultanés (capacité, garde ou changement choisis en secret). Moteur pur TypeScript et déterministe (`engine.ts`) : un combat se rejoue à partir de (cartes, seed, actions). Données dans `data/` (47 capacités, 12 statuts, 8 lieux, talents de type), IA à 3 niveaux (`ai.ts`), serveur de matchs (`server/`, clés Redis `baston:*`), routes `app/api/baston/*`, interface `ui/` (hub + arène). Modes : bots, défi fantôme (équipe de défense d'un pote pilotée par l'IA, classé), duel en direct ou par correspondance (classé). Démo sans compte : `/baston/demo`.
+
+```
+npm run test:battle   # moteur + serveur
+npm run sim:battle    # banc d'équilibrage (taux de victoire par type, rareté, IA)
+```
+
 ## Lancer en local
 
 ```
