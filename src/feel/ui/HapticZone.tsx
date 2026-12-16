@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { canSwitchHaptic } from "../haptics.ts";
 import { prefs } from "../settings.ts";
+import "./ui.css";
 
 export function HapticZone({ children, block, className }: { children: ReactNode; block?: boolean; className?: string }) {
   const wrap = useRef<HTMLSpanElement>(null);
@@ -21,6 +22,10 @@ export function HapticZone({ children, block, className }: { children: ReactNode
     read();
     return prefs.subscribe(read);
   }, []);
+  const find = () => {
+    const target = wrap.current?.querySelector<HTMLElement>("button, a, [role='button']");
+    return target && !(target as HTMLButtonElement).disabled ? target : null;
+  };
   return (
     <span ref={wrap} className={`feel-hap${block ? " feel-hap-block" : ""}${className ? ` ${className}` : ""}`}>
       {children}
@@ -32,10 +37,14 @@ export function HapticZone({ children, block, className }: { children: ReactNode
           tabIndex={-1}
           {...{ switch: "" }}
           onChange={() => {}}
+          onPointerDown={(e) => {
+            // Les boutons qui réagissent dès que le doigt se pose (le déclencheur) n'attendent pas le clic.
+            const target = find();
+            if (target) target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: e.pointerId, pointerType: e.pointerType }));
+          }}
           onClick={(e) => {
             e.stopPropagation();
-            const target = wrap.current?.querySelector<HTMLElement>("button, a, [role='button']");
-            if (target && !(target as HTMLButtonElement).disabled) target.click();
+            find()?.click();
           }}
         />
       )}

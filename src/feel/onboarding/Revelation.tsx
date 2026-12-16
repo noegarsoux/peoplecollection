@@ -80,10 +80,10 @@ export function Revelation({ card, after, onDone }: { card: TutoCard; after: Lin
         <div className="pl-rev-flip">
           <button type="button" className="pl-rev-back" data-sound="card.flip" onClick={open} disabled={stage !== "sealed"} aria-label={REVELATION.hint}>
             <svg viewBox="0 0 63 88" aria-hidden="true">
-              <rect x="3" y="3" width="57" height="82" rx="5" fill="none" stroke="#ff3b2f" strokeWidth="1.5" />
-              <path d="M31.5 26 Q 33 42 49 44 Q 33 46 31.5 62 Q 30 46 14 44 Q 30 42 31.5 26 Z" fill="#ffd400" />
-              <text x="31.5" y="14" textAnchor="middle">PEOPLE</text>
-              <text x="31.5" y="78" textAnchor="middle">COLLECTION</text>
+              <rect x="4.5" y="4.5" width="54" height="79" rx="4" fill="none" stroke="#fff1ea" strokeWidth="0.8" opacity="0.7" />
+              <path d="M31.5 22 Q 33.4 42 53 44 Q 33.4 46 31.5 66 Q 29.6 46 10 44 Q 29.6 42 31.5 22 Z" fill="#ffd400" stroke="#1a0d0d" strokeWidth="1.6" strokeLinejoin="round" />
+              <text x="32.2" y="14.5" textAnchor="middle">PEOPLE</text>
+              <text x="32.2" y="77" textAnchor="middle">COLLECTION</text>
             </svg>
           </button>
           <div className="pl-rev-front" aria-hidden={stage !== "open"}>

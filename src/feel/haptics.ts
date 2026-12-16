@@ -65,9 +65,15 @@ export function canSwitchHaptic(): boolean {
 }
 
 let lastAt = 0;
+let allowed = true;
+
+/** Coupe toutes les vibrations, quel que soit le réglage du joueur (pages sobres : retrait, revendication). */
+export function setHapticsAllowed(on: boolean): void {
+  allowed = on;
+}
 
 export function vibrate(pattern: number | number[]): boolean {
-  if (!prefs.get().haptics || !canVibrate()) return false;
+  if (!allowed || !prefs.get().haptics || !canVibrate()) return false;
   const nav = navigator as Nav;
   // Chrome refuse (et râle dans la console) tant que le joueur n'a pas touché la page.
   if (nav.userActivation && !nav.userActivation.hasBeenActive) return false;

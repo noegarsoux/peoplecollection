@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { audio, type ChargeHandle } from "../audio/engine.ts";
 import { haptic, stopHaptics, vibrate } from "../haptics.ts";
 import { reducedMotion } from "../settings.ts";
+import "./ui.css";
 
 export function HoldButton({ label, ms = 1150, onDone, disabled }: { label: string; ms?: number; onDone: () => void; disabled?: boolean }) {
   const el = useRef<HTMLButtonElement>(null);

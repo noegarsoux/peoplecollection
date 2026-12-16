@@ -1,17 +1,23 @@
 /**
- * Les polices, hébergées avec le jeu au lieu d'être demandées à Google à chaque visite.
- * Gain : pas de feuille de style externe qui bloque le premier affichage, et tout marche hors ligne.
+ * Polices de secours du module, pour ses propres écrans uniquement (prologue, Jetable, réglages, labo).
  *
- * Archivo Black et DM Sans sont les polices de l'application (préchargées).
- * Instrument Serif italique est la voix de Jetable ; JetBrains Mono, ses petites étiquettes techniques.
- * Ces deux-là sont aussi celles du module cartes : même famille visuelle.
+ * Les polices de l'application appartiennent au design system (variables --pc-font-*).
+ * Tant qu'il n'est pas là, les écrans du module ont quand même besoin de leurs trois voix :
+ *   - Archivo à largeur variable, pour les titres en capitales condensées ;
+ *   - Instrument Serif italique, la voix de Jetable ;
+ *   - JetBrains Mono, les petites étiquettes techniques.
+ *
+ * Rien n'est préchargé (`preload: false`) : un navigateur ne télécharge une police que si un texte
+ * à l'écran s'en sert. Dès que le design system fournit --pc-font-display / -voice / -data,
+ * nos règles CSS prennent les siennes et celles-ci ne sont plus jamais téléchargées.
+ * Ce fichier peut alors être supprimé (avec la classe `fontVars` dans FeelRoot et dans le labo).
  */
-import { Archivo_Black, DM_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Archivo, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 
-export const display = Archivo_Black({ weight: "400", subsets: ["latin"], display: "swap", variable: "--feel-font-display" });
-export const text = DM_Sans({ subsets: ["latin"], display: "swap", axes: ["opsz"], variable: "--feel-font-text" });
-export const voice = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], display: "swap", preload: false, variable: "--feel-font-voice" });
-export const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", preload: false, variable: "--feel-font-mono" });
+const display = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", preload: false, variable: "--feel-font-display" });
+const voice = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", display: "swap", preload: false, variable: "--feel-font-voice" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], display: "swap", preload: false, variable: "--feel-font-mono" });
 
-/** Les classes à poser sur <html> pour que les variables soient disponibles partout. */
-export const fontVars = `${display.variable} ${text.variable} ${voice.variable} ${mono.variable}`;
+/** Les classes à poser sur le conteneur du module : elles y déclarent --feel-font-display, -voice et -mono. */
+export const fontVars = `${display.variable} ${voice.variable} ${mono.variable}`;
+

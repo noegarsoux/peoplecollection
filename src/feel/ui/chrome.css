@@ -1,0 +1,302 @@
+/*
+ * Les écrans que le module pose par-dessus l'application :
+ * sa fenêtre (réglages, installation), ses avis (hors ligne, mise à jour), l'écran « pas de réseau ».
+ * Même langage que le prologue : noir chaud, angles droits, capitales condensées, étiquettes en mono.
+ */
+
+/* --- Fenêtre ---------------------------------------------------------------- */
+
+.feel-sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(10, 4, 4, 0.7);
+}
+.feel-sheet {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  width: min(100%, 520px);
+  max-height: 92dvh;
+  padding: 22px 20px calc(26px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #140a0a;
+  color: #fff1ea;
+  color-scheme: dark;
+  border-top: 4px solid var(--feel-red);
+  font: 400 16px/1.45 var(--feel-font-body);
+  font-synthesis: none;
+  outline: none;
+}
+@media (min-width: 700px) {
+  .feel-sheet-bg { align-items: center; }
+  .feel-sheet { border: 0; border-top: 4px solid var(--feel-red); }
+}
+.feel-sheet button { font: inherit; color: inherit; }
+.feel-sheet :focus-visible { outline: 3px solid var(--feel-yellow); outline-offset: 3px; }
+.feel-sheet h2, .feel-sheet h3, .feel-sheet p, .feel-sheet ol { margin: 0; }
+.feel-sheet-head { display: flex; align-items: center; gap: 14px; padding-right: 44px; }
+.feel-sheet-title { font: 850 32px/0.92 var(--feel-font-title); font-stretch: 68%; letter-spacing: 0.005em; text-transform: uppercase; }
+.feel-sheet-sub { margin-top: 7px; }
+.feel-label {
+  font: 500 11px/1.2 var(--feel-font-code);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fs-muted, #c7a9a3);
+}
+.feel-sheet .feel-sheet-close {
+  position: absolute;
+  right: 8px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.feel-voice { font: italic 400 21px/1.2 var(--feel-font-serif); text-wrap: pretty; }
+
+.feel-cta {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 18px 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--feel-red);
+  color: #fff1ea;
+  cursor: pointer;
+  font: 850 23px/1 var(--feel-font-title);
+  font-stretch: 70%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 var(--feel-deep);
+  transition: translate 0.08s var(--feel-out), box-shadow 0.08s var(--feel-out);
+}
+.feel-sheet .feel-cta, .feel-gate .feel-cta { font: 850 23px/1 var(--feel-font-title); font-stretch: 70%; color: #fff1ea; }
+.feel-cta:active, .feel-hap:active .feel-cta { translate: 0 3px; box-shadow: 0 2px 0 var(--feel-deep); }
+.feel-sheet .feel-link, .feel-gate .feel-link {
+  justify-self: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: 500 11px/1.2 var(--feel-font-code);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  opacity: 0.85;
+}
+
+/* --- Réglages --------------------------------------------------------------- */
+
+/* Le panneau s'affiche dans notre fenêtre (sombre) ou dans un écran de l'application (clair ou sombre). */
+.feel-set {
+  --fs-ink: var(--ink, #fff1ea);
+  --fs-bg: var(--bg, #140a0a);
+  --fs-line: var(--line, #3d2422);
+  --fs-muted: var(--muted, #c7a9a3);
+  display: grid;
+  gap: 0;
+  color: var(--fs-ink);
+  font: 400 16px/1.4 var(--feel-font-body);
+}
+.feel-set button { font: inherit; color: inherit; }
+.feel-set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 15px 0;
+  border-top: 2px solid var(--fs-line);
+}
+.feel-set-row:last-of-type { border-bottom: 2px solid var(--fs-line); }
+.feel-set-name { font-weight: 700; font-size: 17px; line-height: 1.2; }
+.feel-set-help { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.35; color: var(--fs-muted); }
+.feel-set-wide { grid-column: 1 / -1; }
+
+.feel-switch {
+  position: relative;
+  width: 58px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--fs-ink);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.feel-switch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--fs-ink);
+  transition: translate 0.16s var(--feel-snap), background-color 0.15s;
+}
+.feel-switch[aria-checked="true"] { background: var(--feel-yellow); border-color: var(--feel-yellow); }
+.feel-switch[aria-checked="true"]::after { translate: 26px 0; background: #1a0d0d; }
+.feel-switch:disabled { opacity: 0.35; cursor: default; }
+
+.feel-range { display: flex; align-items: center; gap: 12px; }
+.feel-set .feel-range input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: auto;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.feel-range input::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(to right, var(--feel-yellow) var(--v, 80%), var(--fs-line) var(--v, 80%)); }
+.feel-range input::-moz-range-track { height: 4px; background: linear-gradient(to right, var(--feel-yellow) var(--v, 80%), var(--fs-line) var(--v, 80%)); }
+.feel-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border: 0; border-radius: 0; background: var(--fs-ink); }
+.feel-range input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 0; background: var(--fs-ink); }
+.feel-range input:disabled { opacity: 0.35; }
+.feel-set .feel-mini {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--fs-ink);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  font: 700 11px/1 var(--feel-font-code);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.feel-mini:disabled { opacity: 0.35; cursor: default; }
+
+.feel-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.feel-set .feel-seg button {
+  min-height: 42px;
+  padding: 0 6px;
+  border: 2px solid var(--fs-ink);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  font: 700 11px/1.15 var(--feel-font-code);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.feel-seg button + button { border-left-width: 0; }
+.feel-set .feel-seg button[aria-pressed="true"] { background: var(--fs-ink); color: var(--fs-bg); }
+
+.feel-set-actions { display: grid; gap: 0; margin-top: 18px; }
+.feel-set .feel-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid var(--fs-line);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--fs-ink);
+}
+.feel-action::after { content: ""; width: 9px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); opacity: 0.7; }
+
+/* --- Installation ------------------------------------------------------------ */
+
+.feel-steps { list-style: none; padding: 0; display: grid; gap: 0; counter-reset: step; }
+.feel-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 2px solid #3d2422;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.feel-steps li:last-child { border-bottom: 2px solid #3d2422; }
+.feel-steps li::before { content: counter(step, decimal-leading-zero); font: 700 12px/1 var(--feel-font-code); color: var(--feel-yellow); }
+.feel-steps svg { width: 26px; height: 26px; opacity: 0.9; }
+
+/* --- Avis (hors ligne, mise à jour) ------------------------------------------- */
+
+.feel-notices {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top) + 68px);
+  z-index: 70;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.feel-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 4px 0 12px;
+  background: var(--feel-yellow);
+  color: #1a0d0d;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+  font: 700 11px/1.2 var(--feel-font-code);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+.feel-notice:not(:has(button)) { padding-right: 12px; }
+.feel-notice button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: #1a0d0d;
+  color: var(--feel-yellow);
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+html[data-feel-anim="on"] .feel-notice { animation: feel-notice 0.4s var(--feel-snap) both; }
+@keyframes feel-notice { from { opacity: 0; translate: 0 -14px; } }
+
+/* --- Pas de réseau ------------------------------------------------------------ */
+
+.feel-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: #140a0a;
+  color: #fff1ea;
+  color-scheme: dark;
+  font: 400 16px/1.45 var(--feel-font-body);
+  font-synthesis: none;
+}
+.feel-gate-box { display: grid; justify-items: start; gap: 18px; width: 100%; max-width: 400px; }
+.feel-gate h1 { margin: 0; font: 850 clamp(48px, 15vw, 68px) / 0.86 var(--feel-font-title); font-stretch: 64%; text-transform: uppercase; }
+.feel-gate p { margin: 0; }
+.feel-gate .feel-cta { margin-top: 8px; }

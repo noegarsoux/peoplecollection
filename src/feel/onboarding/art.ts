@@ -76,33 +76,35 @@ export const SUBJECTS: Record<Subject["id"], Subject> = {
 
 /** La rue : immeubles, fenêtres allumées, réverbère, passage piéton. */
 export const RUE = `
-<rect width="400" height="300" fill="#1d0f0e"/>
-<rect y="0" width="400" height="190" fill="#231312"/>
-<g fill="#190b0a">
-  <rect x="-10" y="60" width="92" height="170"/>
-  <rect x="78" y="24" width="74" height="206"/>
-  <rect x="150" y="84" width="96" height="146"/>
-  <rect x="244" y="44" width="70" height="186"/>
-  <rect x="312" y="96" width="98" height="134"/>
+<rect width="400" height="300" fill="#1b0e0d"/>
+<g fill="#120807">
+  <rect x="-10" y="56" width="92" height="130"/>
+  <rect x="78" y="22" width="74" height="164"/>
+  <rect x="150" y="80" width="96" height="106"/>
+  <rect x="244" y="42" width="70" height="144"/>
+  <rect x="312" y="92" width="98" height="94"/>
 </g>
-<g fill="#ffd400" opacity="0.85">
-  <rect x="10" y="80" width="12" height="16" rx="1"/><rect x="48" y="80" width="12" height="16" rx="1"/><rect x="29" y="118" width="12" height="16" rx="1"/>
-  <rect x="92" y="44" width="11" height="15" rx="1"/><rect x="126" y="74" width="11" height="15" rx="1"/><rect x="92" y="134" width="11" height="15" rx="1"/><rect x="109" y="104" width="11" height="15" rx="1"/>
-  <rect x="168" y="106" width="13" height="16" rx="1"/><rect x="214" y="106" width="13" height="16" rx="1"/><rect x="191" y="146" width="13" height="16" rx="1"/>
-  <rect x="258" y="64" width="11" height="15" rx="1"/><rect x="290" y="124" width="11" height="15" rx="1"/><rect x="258" y="154" width="11" height="15" rx="1"/>
-  <rect x="330" y="116" width="13" height="16" rx="1"/><rect x="372" y="150" width="13" height="16" rx="1"/>
+<g fill="#ffd400" opacity="0.8">
+  <rect x="10" y="76" width="12" height="16" rx="1"/><rect x="48" y="76" width="12" height="16" rx="1"/><rect x="29" y="112" width="12" height="16" rx="1"/>
+  <rect x="92" y="42" width="11" height="15" rx="1"/><rect x="126" y="70" width="11" height="15" rx="1"/><rect x="109" y="100" width="11" height="15" rx="1"/><rect x="92" y="132" width="11" height="15" rx="1"/>
+  <rect x="168" y="100" width="13" height="16" rx="1"/><rect x="214" y="100" width="13" height="16" rx="1"/><rect x="191" y="136" width="13" height="16" rx="1"/>
+  <rect x="258" y="60" width="11" height="15" rx="1"/><rect x="290" y="96" width="11" height="15" rx="1"/><rect x="258" y="134" width="11" height="15" rx="1"/>
+  <rect x="330" y="112" width="13" height="16" rx="1"/><rect x="372" y="140" width="13" height="16" rx="1"/>
 </g>
-<g fill="#ff3b2f" opacity="0.9"><rect x="150" y="186" width="96" height="14"/><rect x="170" y="200" width="56" height="30" fill="#2e1a19"/></g>
-<rect y="230" width="400" height="70" fill="#120807"/>
-<rect y="230" width="400" height="5" fill="#2e1a19"/>
-<g fill="#3d2422"><rect x="30" y="262" width="46" height="9" rx="2"/><rect x="104" y="262" width="46" height="9" rx="2"/><rect x="178" y="262" width="46" height="9" rx="2"/><rect x="252" y="262" width="46" height="9" rx="2"/><rect x="326" y="262" width="46" height="9" rx="2"/></g>
-<path d="M330 78 L 392 232 L 268 232 Z" fill="#ffd400" opacity="0.07"/>
-<rect x="328" y="76" width="5" height="156" fill="#0e0605"/>
-<path d="M330 78 Q 330 64 346 64 L 356 64" fill="none" stroke="#0e0605" stroke-width="5" stroke-linecap="round"/>
-<rect x="350" y="60" width="22" height="9" rx="4" fill="#0e0605"/>
-<ellipse cx="361" cy="71" rx="9" ry="3.5" fill="#ffd400"/>
-<circle cx="60" cy="34" r="13" fill="#fff1ea" opacity="0.9"/>
-<circle cx="66" cy="30" r="12" fill="#231312"/>`;
+<rect y="170" width="400" height="62" fill="#2b1614"/>
+<g fill="#c8231a"><rect x="12" y="170" width="112" height="12"/><rect x="144" y="170" width="112" height="12"/><rect x="276" y="170" width="112" height="12"/></g>
+<g fill="#ffd400" opacity="0.62"><rect x="18" y="186" width="100" height="40" rx="2"/><rect x="150" y="186" width="100" height="40" rx="2"/><rect x="282" y="186" width="100" height="40" rx="2"/></g>
+<g fill="#2b1614"><rect x="66" y="186" width="4" height="40"/><rect x="198" y="186" width="4" height="40"/><rect x="330" y="186" width="4" height="40"/></g>
+<rect y="232" width="400" height="14" fill="#3d2422"/>
+<rect y="246" width="400" height="54" fill="#120807"/>
+<g fill="#3d2422"><rect x="30" y="266" width="46" height="9" rx="2"/><rect x="104" y="266" width="46" height="9" rx="2"/><rect x="178" y="266" width="46" height="9" rx="2"/><rect x="252" y="266" width="46" height="9" rx="2"/><rect x="326" y="266" width="46" height="9" rx="2"/></g>
+<path d="M360 74 L 398 246 L 300 246 Z" fill="#ffd400" opacity="0.09"/>
+<rect x="386" y="70" width="5" height="176" fill="#0b0504"/>
+<path d="M388 72 Q 388 60 376 60 L 366 60" fill="none" stroke="#0b0504" stroke-width="5" stroke-linecap="round"/>
+<rect x="350" y="56" width="22" height="9" rx="4" fill="#0b0504"/>
+<ellipse cx="361" cy="67" rx="9" ry="3.5" fill="#ffd400"/>
+<circle cx="52" cy="30" r="12" fill="#fff1ea" opacity="0.9"/>
+<circle cx="58" cy="26" r="11" fill="#1b0e0d"/>`;
 
 /** Remplace les variables de couleur par leurs valeurs : le dessin tient debout tout seul. */
 export function flat(svg: string): string {

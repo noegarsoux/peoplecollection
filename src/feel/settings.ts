@@ -56,6 +56,10 @@ export const DEFAULT_PROGRESS: Progress = {
 
 export const PREFS_KEY = "pc-feel:prefs";
 export const PROGRESS_KEY = "pc-feel:progress";
+/** Posé dans sessionStorage entre la création du compte et le redémarrage de l'application. */
+export const HANDOFF_KEY = "pc-feel:handoff";
+/** Posé dans sessionStorage : cette visite a déjà été comptée. */
+export const SESSION_KEY = "pc-feel:session";
 
 /** Garde uniquement les champs connus, avec le bon type. Une valeur abîmée retombe sur le défaut. */
 export function sanitize<T extends object>(raw: unknown, defaults: T): T {

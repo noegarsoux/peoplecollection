@@ -1,0 +1,116 @@
+/*
+ * Jetable pendant la partie : il dépasse du bord droit, au-dessus de la barre d'onglets
+ * et de la zone des messages. Il sort en entier quand il parle.
+ *
+ * Empilement : au-dessus des onglets (30), sous les fenêtres de l'application (50).
+ */
+
+.jd {
+  position: fixed;
+  right: 0;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  max-width: 100vw;
+  padding-left: 12px;
+  pointer-events: none;
+  font-synthesis: none;
+}
+.jd-zone,
+.jd-bubble { pointer-events: auto; }
+
+.jd .jd-peek {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  translate: 42% 0;
+  rotate: -11deg;
+  transform-origin: 100% 100%;
+  transition: translate 0.36s var(--feel-snap), rotate 0.36s var(--feel-snap);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.jd-peek .jt { width: 58px; height: auto; transition: width 0.3s var(--feel-snap); }
+.jd.is-out .jd-peek { translate: -10px 0; rotate: 0deg; }
+.jd.is-out .jd-peek .jt { width: 76px; }
+.jd-peek:focus-visible { translate: 8% 0; outline: 3px solid var(--feel-yellow); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .jd:not(.is-out) .jd-peek:hover { translate: 14% 0; rotate: -4deg; }
+}
+html[data-feel-anim="on"] .jd { animation: jd-arrive 0.6s var(--feel-snap) 0.5s both; }
+@keyframes jd-arrive { from { translate: 80px 0; } }
+
+.jd-bubble {
+  position: relative;
+  max-width: min(calc(100vw - 118px), 310px);
+  margin: 0 18px 12px 0;
+  padding: 12px 14px 11px;
+  background: #fff1ea;
+  color: #1a0d0d;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.32);
+  transform-origin: 100% 100%;
+}
+.jd-bubble::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  bottom: 14px;
+  width: 10px;
+  height: 18px;
+  background: #fff1ea;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+html[data-feel-anim="on"] .jd-bubble { animation: jd-bubble 0.3s var(--feel-snap) both; }
+@keyframes jd-bubble { from { opacity: 0; scale: 0.8; translate: 14px 6px; } }
+.jd .jd-text {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font: italic 400 19px/1.2 var(--feel-font-serif);
+  color: #1a0d0d;
+  text-wrap: pretty;
+}
+.jd-rest { opacity: 0; }
+.jd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.jd .jd-act {
+  min-height: 38px;
+  padding: 1px 12px 0;
+  border: 2px solid #1a0d0d;
+  border-radius: 0;
+  background: none;
+  color: #1a0d0d;
+  cursor: pointer;
+  font: 700 11px/1 var(--feel-font-code);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.jd .jd-act.is-primary { background: var(--feel-red); border-color: var(--feel-red); color: #fff1ea; }
+.jd :focus-visible { outline: 3px solid var(--feel-yellow); outline-offset: 3px; }
+
+/* Le guidage : quatre équerres, comme dans un viseur, autour de ce qu'il faut toucher. */
+.jd-ring {
+  --c: var(--feel-yellow);
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 18px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) left top / 4px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 18px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 4px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 18px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 4px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 18px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 4px 18px no-repeat;
+  filter: drop-shadow(0 0 1px #1a0d0d) drop-shadow(0 0 1px #1a0d0d);
+}
+html[data-feel-anim="on"] .jd-ring { animation: jd-ring 1.1s ease-in-out infinite; }
+@keyframes jd-ring { 50% { scale: 1.07; } }

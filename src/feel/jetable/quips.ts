@@ -7,7 +7,8 @@
  *  3. Certaines choses passent avant tout (le résultat d'une capture) et coupent ce qu'il était en train de dire.
  */
 import type { FeelEvent } from "../bus.ts";
-import { ATTENTE, CAPTURE, COMBAT, DIVERS, ECHEC, PREMIERE, type Line } from "./lines.ts";
+import { rarityVars } from "../rarity.ts";
+import { ATTENTE, CAPTURE, COMBAT, DIVERS, ECHEC, PREMIERE, fill, type Line } from "./lines.ts";
 
 /** 2 : coupe tout. 1 : attend son tour. 0 : ambiance, se tait au moindre doute. */
 export type Priority = 0 | 1 | 2;
@@ -31,6 +32,8 @@ export interface QuipEnv {
   newcomer?: boolean;
   /** Pellicule pleine. */
   filmsFull?: boolean;
+  /** Toute première visite : « te revoilà » n'aurait aucun sens. */
+  firstSession?: boolean;
 }
 
 const MIN = 60_000;
@@ -95,9 +98,13 @@ export function waitingLine(n: number): Line {
 /** Ce que Jetable a à dire sur un événement du jeu. `null` : rien. */
 export function decide(e: FeelEvent, env: QuipEnv): Quip | null {
   switch (e.type) {
-    case "capture.ok":
+    case "capture.ok": {
       if (e.first) return { id: "premiere#0", family: "premiere", line: PREMIERE, priority: 2 };
-      return pick(`capture.${e.card.rank}`, CAPTURE[Math.max(0, Math.min(5, e.card.rank))], env, 2);
+      const rank = Math.max(0, Math.min(CAPTURE.length - 1, e.card.rank));
+      const quip = pick(`capture.${rank}`, CAPTURE[rank], env, 2);
+      // Le nom de la rareté vient des règles du jeu, pas de nos textes.
+      return quip && { ...quip, line: { ...quip.line, text: fill(quip.line.text, rarityVars(rank)) } };
+    }
     case "capture.fail":
       return pick(`echec.${e.reason}`, ECHEC[e.reason], env, 2);
     case "battle.end":
@@ -124,6 +131,7 @@ export function decide(e: FeelEvent, env: QuipEnv): Quip | null {
     case "boot":
       if (e.who !== "user") return null;
       if (env.newcomer) return pick("bonjour", DIVERS.bonjour, env, 1);
+      if (env.firstSession) return null;
       if (env.hour < 5) return pick("nuit", DIVERS.nuit, env, 0) ?? pick("retour", DIVERS.retour, env, 0);
       return pick("retour", DIVERS.retour, env, 0);
     case "state":

@@ -62,14 +62,14 @@ export const CARTES_TUTO = {
     nickname: "Le Passant",
     title: "Figurant de sa Propre Vie",
     flavor: "Il traverse le décor sans regarder la caméra. Professionnel.",
-    after: [l("Commune. Un figurant. Il en faut, sinon les rares n'auraient personne à qui se comparer.", "blase")],
+    after: [l("{r}. Un figurant. Il en faut, sinon les rares n'auraient personne à qui se comparer.", "blase")],
   },
   livreur: {
     nickname: "Le Livreur",
     title: "Livraison Non Assurée",
     flavor: "Trois pizzas, un virage, aucune garantie.",
-    /** `{pct}` est remplacé par la vraie probabilité, lue dans les règles du jeu. */
-    after: [l("Épique. Profite, c'était truqué. Dehors, c'est {pct} % des gens.", "narquois")],
+    /** `{r}` : le nom de la rareté ; `{pct}` : sa vraie probabilité. Les deux sont lus dans les règles du jeu. */
+    after: [l("{r}. Profite, c'était truqué. Dehors, c'est {pct} % des gens.", "narquois")],
   },
 };
 
@@ -90,7 +90,8 @@ export const CODE = {
     { id: "distance", title: "Une photo, et tu disparais.", text: "On ne suit personne. On n'insiste pas. On te dit non, c'est non, et tu effaces." },
     { id: "secret", title: "Rien ne sort du groupe.", text: "Les photos restent entre vous. Quelqu'un retrouve sa carte et veut la voir disparaître : elle disparaît." },
   ],
-  done: l("Bien. Te voilà photographe avec une éthique. C'est rare. Épique, au moins.", "content"),
+  /** `{r3}` : le nom de la quatrième rareté. */
+  done: l("Bien. Te voilà photographe avec une éthique. C'est rare. {r3}, au moins.", "content"),
   progress: (n: number, total: number) => `${n} sur ${total}`,
 };
 
@@ -125,13 +126,18 @@ export const ATTENTE: Line[] = [
   l("Toujours là. La carte aussi, bientôt.", "blase"),
 ];
 
+/**
+ * Une liste par rang de rareté, du plus courant au plus rare.
+ * Les noms ne sont jamais écrits en dur : `{r}` est le nom de la rareté de la carte,
+ * `{r0}` celui de la plus courante, lus dans lib/game.ts (voir rarity.ts).
+ */
 export const CAPTURE: Line[][] = [
-  [l("Commune. Il en faut. C'est même la majorité, c'est le principe.", "blase"), l("Un figurant de plus. La rue en est pleine.", "blase"), l("Commune. Garde-la, ça fait du volume.", "neutre")],
-  [l("Peu commune. C'est commune, avec de l'ambition.", "plisse"), l("Pas mal. Pas bien non plus.", "blase")],
-  [l("Rare. Là, tu commences à m'intéresser.", "neutre"), l("Rare. J'ai failli sourire.", "narquois")],
-  [l("Épique. Tu l'as vu avant tout le monde.", "surpris"), l("Épique. Je note que tu as l'œil. Je ne le répéterai pas.", "narquois")],
-  [l("Légendaire. Je… non, rien. Bravo.", "surpris"), l("Légendaire. Montre-la au groupe. Regarde-les faire semblant d'être contents.", "content")],
-  [l("Mythique. Je peux être jeté tranquille, j'ai tout vu.", "content")],
+  [l("{r}. Il en faut. C'est même la majorité, c'est le principe.", "blase"), l("Un figurant de plus. La rue en est pleine.", "blase"), l("{r}. Garde-la, ça fait du volume.", "neutre")],
+  [l("{r}. Comme {r0}, mais avec de l'ambition.", "plisse"), l("{r}. Pas mal. Pas bien non plus.", "blase")],
+  [l("{r}. Là, tu commences à m'intéresser.", "neutre"), l("{r}. J'ai failli sourire.", "narquois")],
+  [l("{r}. Tu l'as vu avant tout le monde.", "surpris"), l("{r}. Je note que tu as l'œil. Je ne le répéterai pas.", "narquois")],
+  [l("{r}. Je… non, rien. Bravo.", "surpris"), l("{r}. Montre-la au groupe. Regarde-les faire semblant d'être contents.", "content")],
+  [l("{r}. Je peux être jeté tranquille, j'ai tout vu.", "content")],
 ];
 
 export const PREMIERE: Line = l("Ta première vraie carte. Dans dix ans, elle vaudra exactement pareil.", "narquois");
@@ -156,7 +162,7 @@ export const DIVERS = {
   train: [l("Entraînée. Elle progresse. Elle, au moins.", "narquois")],
   group: [l("Un groupe. Dix personnes qui se jugent en cartes. L'amitié, quoi.", "content")],
   riche: [l("Riche. Dépense tout, tu ne l'emporteras pas.", "narquois")],
-  offline: [l("Hors ligne. Les gens continuent d'exister quand même. C'est fou.", "blase")],
+  offline: [l("Hors ligne. Ce qui est à l'écran reste là, le reste attendra. Les gens, eux, continuent d'exister. C'est fou.", "blase")],
   online: [l("Le réseau est revenu. On reprend.", "neutre")],
   plein: [l("Pellicule pleine. Chaque minute ici, c'est une rare qui passe dehors.", "plisse")],
   retour: [l("Te revoilà. La rue t'attend. Elle ne le sait pas encore.", "blase"), l("De retour. J'ai compté les heures. Non, c'est faux.", "narquois"), l("Encore toi. Tant mieux, je m'ennuyais. Ne le répète pas.", "blase")],
@@ -180,39 +186,48 @@ export const COACH = {
 
 export const INSTALL = {
   title: "Mets-moi dans ta poche",
-  pitch: l("Sur ton écran d'accueil, je démarre plus vite, en plein écran, et je tiens sans réseau.", "neutre"),
-  android: "Installer",
+  pitch: l("Sur ton écran d'accueil, je démarre plus vite, en plein écran. Et dehors, tu me trouves avant que la personne ait tourné au coin.", "neutre"),
+  offer: l("Mets-moi sur ton écran d'accueil. Dehors, tu me trouveras plus vite que dans tes onglets.", "neutre"),
+  go: "Installer",
+  how: "Comment faire",
   later: "Plus tard",
-  done: "C'est installé",
+  done: l("Installé. Je suis dans ta poche. Fais attention en t'asseyant.", "content"),
   ios26: ["Touche les trois points, à droite de la barre d'adresse.", "Choisis Partager.", "Puis « Sur l'écran d'accueil ».", "Laisse « Ouvrir comme app web » activé, et touche Ajouter."],
-  iosOld: ["Touche le bouton Partager, en bas de l'écran.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche Ajouter."],
-  inApp: "Tu es dans le navigateur d'une autre appli. Ouvre cette page dans Safari ou Chrome pour pouvoir m'installer.",
+  ios: ["Touche le bouton Partager, en bas de l'écran.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche Ajouter."],
+  menu: ["Ouvre le menu du navigateur, les trois points en haut à droite.", "Choisis « Installer l'application » ou « Ajouter à l'écran d'accueil ».", "Confirme."],
+  inApp: "Tu es dans le navigateur d'une autre appli. Ouvre cette page dans Safari ou Chrome : ici, je ne peux ni m'installer, ni toujours ouvrir l'appareil photo.",
   copy: "Copier le lien",
   copied: "Lien copié",
   desktop: "Sur ordinateur, cherche l'icône d'installation dans la barre d'adresse. Mais ce jeu se joue dehors, avec un téléphone.",
+  installed: "C'est déjà installé. Tu es dedans.",
 };
 
 export const HORS_LIGNE = {
-  banner: "Hors ligne. Ta collection reste visible, les captures attendront le réseau.",
-  back: "De retour en ligne",
+  chip: "Hors ligne",
   update: "Nouvelle version prête",
   reload: "Mettre à jour",
+  gate: {
+    title: "Pas de réseau",
+    text: l("Sans Internet, je ne peux pas ouvrir ta collection. Elle n'a pas bougé. Elle t'attend, elle n'a que ça à faire.", "blase"),
+    retry: "Réessayer",
+    note: "Je réessaie tout seul dès que le réseau revient.",
+  },
 };
 
 export const REGLAGES = {
-  title: "Jetable",
+  title: "Réglages de Jetable",
   subtitle: "Son, vibrations, animations",
   sound: "Son",
   volume: "Volume",
   haptics: "Vibrations",
-  hapticsNoteIOS: "Sur iPhone, seuls certains boutons vibrent (limite de Safari).",
+  hapticsNoteIOS: "Sur iPhone, seuls certains boutons vibrent : c'est tout ce que Safari autorise.",
   hapticsNoteNone: "Ce navigateur ne sait pas faire vibrer le téléphone.",
   motion: "Animations",
   motionAuto: "Comme le téléphone",
   motionFull: "Toutes",
   motionReduced: "Réduites",
   jetable: "Commentaires de Jetable",
-  jetableHelp: "Il se tait, mais il n'en pense pas moins.",
+  jetableHelp: "Coupé, il se tait. Il n'en pense pas moins.",
   replay: "Revoir le tutoriel",
   install: "Installer l'app",
   lab: "Labo des sensations",

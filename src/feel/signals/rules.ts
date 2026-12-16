@@ -70,6 +70,8 @@ function byClass(el: Clicked): Cue | null {
     return null;
   }
   if (el.tag === "select" || el.tag === "textarea" || el.tag === "label") return null;
+  // La zone qui ouvre l'appareil photo.
+  if (has(el, "drop")) return { sound: "tap.primary", haptic: "press" };
   if (has(el, "chip")) return { sound: "select", haptic: "select" };
   if (has(el, "btn")) {
     if (has(el, "ghost") || has(el, "small")) return { sound: "tap.soft", haptic: "soft" };
@@ -120,11 +122,24 @@ export interface PillRead {
   max?: number;
 }
 
-/** Lit une pastille de l'en-tête : « 120 jetons » ou « 3/5 photos ». */
-export function readPill(text: string): PillRead | null {
-  const t = text.replace(/\s+/g, " ").trim().toLowerCase();
-  let m = /^(\d[\d\s]*) jetons?$/.exec(t);
-  if (m) return { kind: "coins", value: Number(m[1].replace(/\s/g, "")) };
+/**
+ * Lit une pastille de l'en-tête. Deux écritures connues :
+ *  - le texte : « 120 jetons », « 3/5 photos » ;
+ *  - l'étiquette pour lecteurs d'écran, quand la pastille n'affiche qu'une icône et un chiffre :
+ *    « 120 jetons. Ouvrir la progression », « Pellicule : 3 photos sur 5. Prendre une photo ».
+ */
+export function readPill(text: string, label = ""): PillRead | null {
+  const clean = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  const l = clean(label);
+  if (l) {
+    let m = /^(\d[\d ]*) jetons?\b/.exec(l);
+    if (m) return { kind: "coins", value: Number(m[1].replace(/ /g, "")) };
+    m = /(\d+) photos? sur (\d+)/.exec(l);
+    if (m) return { kind: "films", value: Number(m[1]), max: Number(m[2]) };
+  }
+  const t = clean(text);
+  let m = /^(\d[\d ]*) jetons?$/.exec(t);
+  if (m) return { kind: "coins", value: Number(m[1].replace(/ /g, "")) };
   m = /^(\d+) ?\/ ?(\d+) photos?$/.exec(t);
   if (m) return { kind: "films", value: Number(m[1]), max: Number(m[2]) };
   return null;

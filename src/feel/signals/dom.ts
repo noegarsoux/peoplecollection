@@ -78,10 +78,7 @@ function onClick(e: MouseEvent): void {
 function onChange(e: Event): void {
   const el = e.target as HTMLInputElement | null;
   if (!el || el.tagName !== "INPUT" || el.closest(OFF)) return;
-  if (el.type === "file" && el.files?.length && /image/.test(el.accept || "image")) {
-    semantic();
-    emit({ type: "photo" });
-  }
+  if (el.type === "file" && el.files?.length && /image/.test(el.accept || "image")) photoTaken();
 }
 
 const find = (el: Element, sel: string): Element | null => (el.matches(sel) ? el : el.querySelector(sel));
@@ -94,7 +91,7 @@ function readCounter(el: Element): PillRead | null {
     const max = Number(el.getAttribute("data-max"));
     return { kind: role, value: Number(value), max: Number.isFinite(max) && max > 0 ? max : undefined };
   }
-  return readPill(el.textContent ?? "");
+  return readPill(el.textContent ?? "", el.getAttribute("aria-label") ?? "");
 }
 
 function readPillOf(el: Element, announce: boolean): void {
@@ -119,8 +116,35 @@ function readPillOf(el: Element, announce: boolean): void {
   if (!recentlySemantic(1400)) fire(cueForCoins(delta));
 }
 
+let lastPhotoAt = -1e9;
+
+/** Une photo vient d'être prise. Deux signaux peuvent le dire (le champ fichier, l'aperçu) : un seul compte. */
+function photoTaken(): void {
+  const now = performance.now();
+  if (now - lastPhotoAt < 1500) return;
+  lastPhotoAt = now;
+  semantic();
+  emit({ type: "photo" });
+}
+
 function added(el: Element, batch: { line?: Element }): void {
+  // Le module combat fait ses propres sons, mais Jetable veut savoir comment ça s'est fini.
+  const end = find(el, HOOKS.bastonEnd);
+  if (end) {
+    const won = end.classList.contains("bst-end-win") ? true : end.classList.contains("bst-end-lose") ? false : null;
+    if (won !== null) emit({ type: "battle.end", won });
+    return;
+  }
   if (el.closest(OFF)) return;
+  if (find(el, HOOKS.shot)) photoTaken();
+  if (find(el, HOOKS.reward)) {
+    // Le butin arrive juste après la révélation : on laisse l'accord de la carte finir.
+    semantic();
+    window.setTimeout(() => {
+      semantic();
+      fire({ sound: "coins", haptic: "coin" });
+    }, 380);
+  }
   if (find(el, HOOKS.sheet)) {
     emit({ type: "sheet", open: true });
     // Une carte qu'on ouvre a déjà fait son bruit : pas besoin d'en ajouter un.
@@ -191,7 +215,7 @@ export function installDomSignals(): () => void {
   document.addEventListener("click", onClick, true);
   document.addEventListener("change", onChange, true);
   const mo = new MutationObserver(onMutations);
-  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-stage", "data-value"] });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-stage", "data-value", "aria-label"] });
   document.querySelectorAll(HOOKS.counter).forEach((p) => readPillOf(p, false));
   return () => {
     document.removeEventListener("click", onClick, true);

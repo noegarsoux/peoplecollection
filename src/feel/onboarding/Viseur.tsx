@@ -12,11 +12,9 @@ import { haptic } from "../haptics.ts";
 import { Jetable, type JetableHandle, type Mood } from "../jetable/Jetable";
 import { ENTRAINEMENT, type Line } from "../jetable/lines.ts";
 import { HapticZone } from "../ui/HapticZone";
-import { ART_COLORS, RUE, SUBJECTS, type Subject } from "./art.ts";
+import { RUE, SUBJECTS, type Subject } from "./art.ts";
 import { Dialogue } from "./Dialogue";
 import { PASSES, inFocus, isHit, judge, passLength, positionAt, slowFactor, type Verdict } from "./scoring.ts";
-
-const LIT = Object.fromEntries(Object.entries(ART_COLORS).map(([k, v]) => [`--c-${k}`, v])) as React.CSSProperties;
 
 const pickLine = (pool: Line[], n: number) => pool[n % pool.length];
 
@@ -146,7 +144,7 @@ export function Viseur({ round, onCaptured }: { round: 0 | 1; onCaptured: (verdi
       <div className="pl-vf" ref={frame}>
         <svg className="pl-vf-street" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={street} />
         <div className={`pl-subj${subject.facing !== pass.dir ? " is-flipped" : ""}`} ref={subj} style={{ visibility: "hidden", aspectRatio: `${subject.w} / ${subject.h}` }} aria-hidden="true">
-          <svg viewBox={`0 0 ${subject.w} ${subject.h}`} style={LIT} dangerouslySetInnerHTML={art} />
+          <svg viewBox={`0 0 ${subject.w} ${subject.h}`} dangerouslySetInnerHTML={art} />
         </div>
         <div className="pl-vf-flash" aria-hidden="true" />
         <div className="pl-vf-hud" aria-hidden="true">

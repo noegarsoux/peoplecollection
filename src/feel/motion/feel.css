@@ -1,73 +1,90 @@
 /*
- * Les sensations, côté CSS. Ce fichier ne change aucune mise en page : il ajoute
- * du mouvement et du répondant aux classes qui existent déjà (.btn, .tabs, .tcard, .sheet…).
+ * Les sensations, côté CSS.
  *
- * Deux interrupteurs sur <html>, posés avant le premier affichage (voir prepaint.ts) :
- *   data-feel-anim="on"     les animations d'entrée jouent (absent : rien ne bouge)
- *   data-feel-films="full"  la pellicule est pleine : le bouton Photo fait de l'œil
+ * Ce fichier ne change ni la mise en page ni l'état des composants (survol, appui, focus :
+ * c'est le design system qui les possède). Il ne fait que trois choses :
+ *   1. déclencher les entrées en scène (un écran, une carte, une fenêtre qui arrivent) ;
+ *   2. dessiner la couche d'effets posée au-dessus de l'app (flash, éclats, chiffres qui s'envolent) ;
+ *   3. tenir le rideau des toutes premières secondes.
  *
- * Règle maison : une animation d'entrée ne laisse jamais de transformation derrière elle
+ * Interrupteurs posés sur <html> avant le premier affichage (voir prepaint.ts) :
+ *   data-feel-anim="on"        les entrées en scène jouent (absent : rien ne bouge)
+ *   data-feel-motion           "full" ou "reduced"
+ *   data-feel-dir              "fwd" | "back" | "same" pendant un changement d'onglet
+ *   data-feel-films            "empty" | "some" | "full"
+ *   data-feel-intro            le rideau du prologue est tiré
+ *   data-feel-standalone       le jeu tourne depuis l'écran d'accueil
+ *
+ * Courbes, durées et polices viennent du design system quand il est là (--pc-*),
+ * sinon de nos valeurs de secours. Les noms d'images-clés passent par des variables
+ * (--feel-kf-*) : le design system peut y brancher les siennes sans toucher à ce fichier.
+ *
+ * Règle maison : une entrée en scène ne laisse jamais de transformation derrière elle
  * (remplissage « backwards » uniquement), sinon les fenêtres en position fixe se décalent.
  */
 
 :root {
-  --feel-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --feel-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --feel-out: var(--pc-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  --feel-snap: var(--pc-ease-snap, cubic-bezier(0.3, 1.5, 0.5, 1));
+  --feel-stamp: var(--pc-ease-stamp, cubic-bezier(0.2, 1.7, 0.35, 1));
   --feel-back: cubic-bezier(0.3, 1.25, 0.45, 1);
+  --feel-d1: var(--pc-dur-1, 90ms);
+  --feel-d2: var(--pc-dur-2, 160ms);
+  --feel-d3: var(--pc-dur-3, 300ms);
+  --feel-d4: var(--pc-dur-4, 420ms);
+  --feel-d5: var(--pc-dur-5, 700ms);
+
+  --feel-kf-in: feel-in-up;
+  --feel-kf-in-fwd: feel-in-fwd;
+  --feel-kf-in-back: feel-in-back;
+  --feel-kf-card: feel-card-in;
+  --feel-kf-sheet: feel-sheet-up;
+  --feel-kf-pop: feel-pop;
+  --feel-kf-flash: feel-flash;
+
+  --feel-red: var(--red, #ff3b2f);
+  --feel-deep: var(--red-deep, #c8231a);
+  --feel-yellow: var(--yellow, #ffd400);
+  --feel-cream: #fff1ea;
+  --feel-ink: #1a0d0d;
+  --feel-night: #140a0a;
 }
 
-/* --- Le répondant sous le doigt ------------------------------------------ */
+/* Tout ce que le module affiche vit dans ce conteneur, qui ne prend aucune place. */
+.feel-root { display: contents; }
+.feel-root, .feel-scope {
+  --feel-font-title: var(--pc-font-display, var(--feel-font-display, "Archivo")), "Archivo Black", "DM Sans", system-ui, sans-serif;
+  --feel-font-body: var(--pc-font-text, "DM Sans"), system-ui, sans-serif;
+  --feel-font-serif: var(--pc-font-voice, var(--feel-font-voice, "Instrument Serif")), "Instrument Serif", Georgia, "Times New Roman", serif;
+  --feel-font-code: var(--pc-font-data, var(--feel-font-mono, "JetBrains Mono")), "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
 
-.btn, .chip, .tabs button, .tcard, .item, .pill, .sheet-close, summary {
+.feel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Ergonomie tactile (rien de visible) --------------------------------- */
+
+/* Pas de délai ni de zoom au double toucher sur ce qui se touche. */
+.btn, .chip, .tabs button, .tcard, button.item, button.pill, .sheet-close, summary,
+[data-feel-role="tabs"] button, [data-feel-role="card"], [data-feel-role="shoot"] {
   touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
-
-.btn, .chip {
-  transition:
-    transform 0.14s var(--feel-out),
-    background-color 0.16s,
-    color 0.16s,
-    border-color 0.16s,
-    filter 0.16s,
-    opacity 0.16s;
-}
-.btn:active:not(:disabled), .chip:active { transform: scale(0.955); transition-duration: 0.05s; }
-.btn.block:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled { transition: opacity 0.25s; }
-
-.tabs button { transition: transform 0.14s var(--feel-out), opacity 0.2s, background-color 0.2s; }
-.tabs button:active { transform: scale(0.92); transition-duration: 0.05s; }
-/* Le bouton Photo est un vrai bouton en relief : on l'enfonce. */
-.tabs .shoot { transition: transform 0.12s var(--feel-out), box-shadow 0.12s var(--feel-out); }
-.tabs .shoot:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--red-deep); transition-duration: 0.04s; }
-
-.grid > .tcard[tabindex="0"] { transition: scale 0.16s var(--feel-out), translate 0.2s var(--feel-out); }
-.grid > .tcard[tabindex="0"]:active { scale: 0.965; transition-duration: 0.05s; }
-button.item { transition: transform 0.14s var(--feel-out), border-color 0.16s; }
-button.item:active { transform: scale(0.985); }
-
-input, select, textarea { transition: border-color 0.16s, box-shadow 0.16s; }
-input:focus, select:focus, textarea:focus { border-color: var(--red); }
-
-.chips { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-.sheet { overscroll-behavior: contain; }
-
-@media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled) { filter: brightness(1.07); }
-  .btn.ghost:hover:not(:disabled) { filter: none; border-color: var(--ink); }
-  .chip:hover { border-color: var(--ink); }
-  .grid > .tcard[tabindex="0"]:hover { translate: 0 -4px; }
-  .tabs button:hover { opacity: 1; }
-  button.item:hover { border-color: var(--ink); }
-}
+.chips { overscroll-behavior-x: contain; }
+.sheet, [data-feel-role="sheet"] > * { overscroll-behavior: contain; }
 
 /* Installée sur l'écran d'accueil : c'est une app, pas une page. On ne recharge pas en tirant vers le bas. */
+html[data-feel-standalone] body { overscroll-behavior-y: none; }
 @media (display-mode: standalone) {
   html, body { overscroll-behavior-y: none; }
-  .top .brand { -webkit-user-select: none; user-select: none; }
 }
 
 /* --- Les entrées en scène ------------------------------------------------- */
@@ -87,7 +104,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--red); }
   30%, 50%, 70% { translate: -5px 0; }
   40%, 60% { translate: 5px 0; }
 }
-@keyframes feel-bump { 30% { scale: 1.22; background-color: rgba(255, 212, 0, 0.55); } }
+@keyframes feel-bump { 30% { scale: 1.22; } }
 @keyframes feel-hop { 40% { translate: 0 -9px; scale: 1.04; } }
 @keyframes feel-line { from { opacity: 0; translate: -8px 0; } }
 @keyframes feel-develop { from { filter: brightness(2.6) saturate(0) contrast(0.6); } 55% { filter: brightness(1.25) saturate(0.5) contrast(0.9); } }
@@ -97,38 +114,38 @@ input:focus, select:focus, textarea:focus { border-color: var(--red); }
   93% { rotate: 7deg; scale: 1.12; }
   96% { rotate: -3deg; scale: 1.04; }
 }
-@keyframes feel-glow { 0%, 100% { box-shadow: 0 6px 0 var(--red-deep), 0 0 0 0 rgba(255, 212, 0, 0); } 50% { box-shadow: 0 6px 0 var(--red-deep), 0 0 0 7px rgba(255, 212, 0, 0.22); } }
+@keyframes feel-bar { from { scale: 0 1; } }
 
 /* Le contenu d'un onglet arrive du côté où l'on va. */
-html[data-feel-anim="on"] main > :not(.ok):not(.error) { animation: feel-in-up 0.3s var(--feel-out) backwards; }
-html[data-feel-anim="on"][data-feel-dir="fwd"] main > :not(.ok):not(.error) { animation-name: feel-in-fwd; }
-html[data-feel-anim="on"][data-feel-dir="back"] main > :not(.ok):not(.error) { animation-name: feel-in-back; }
+html[data-feel-anim="on"] main > :not(.ok):not(.error) { animation: var(--feel-kf-in) var(--feel-d3) var(--feel-out) backwards; }
+html[data-feel-anim="on"][data-feel-dir="fwd"] main > :not(.ok):not(.error) { animation-name: var(--feel-kf-in-fwd); }
+html[data-feel-anim="on"][data-feel-dir="back"] main > :not(.ok):not(.error) { animation-name: var(--feel-kf-in-back); }
 html[data-feel-anim="on"] main > :nth-child(2) { animation-delay: 0.04s; }
 html[data-feel-anim="on"] main > :nth-child(3) { animation-delay: 0.08s; }
 html[data-feel-anim="on"] main > :nth-child(4) { animation-delay: 0.12s; }
 html[data-feel-anim="on"] main > :nth-child(n + 5) { animation-delay: 0.16s; }
 
-/* Les cartes se posent une à une. Le défilement de fond des cadres dorés (shine) continue. */
-html[data-feel-anim="on"] .grid > .tcard { animation: feel-card-in 0.38s var(--feel-back) backwards, shine 4s linear infinite; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(2) { animation-delay: 0.03s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(3) { animation-delay: 0.06s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(4) { animation-delay: 0.09s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(5) { animation-delay: 0.12s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(6) { animation-delay: 0.15s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(7) { animation-delay: 0.18s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(8) { animation-delay: 0.21s, 0s; }
-html[data-feel-anim="on"] .grid > .tcard:nth-child(n + 9) { animation-delay: 0.24s, 0s; }
+/* Les cartes se posent une à une. */
+html[data-feel-anim="on"] .grid > :is(.tcard, [data-feel-role="card"]) { animation: var(--feel-kf-card) 0.38s var(--feel-back) backwards; }
+html[data-feel-anim="on"] .grid > :nth-child(2) { animation-delay: 0.03s; }
+html[data-feel-anim="on"] .grid > :nth-child(3) { animation-delay: 0.06s; }
+html[data-feel-anim="on"] .grid > :nth-child(4) { animation-delay: 0.09s; }
+html[data-feel-anim="on"] .grid > :nth-child(5) { animation-delay: 0.12s; }
+html[data-feel-anim="on"] .grid > :nth-child(6) { animation-delay: 0.15s; }
+html[data-feel-anim="on"] .grid > :nth-child(7) { animation-delay: 0.18s; }
+html[data-feel-anim="on"] .grid > :nth-child(8) { animation-delay: 0.21s; }
+html[data-feel-anim="on"] .grid > :nth-child(n + 9) { animation-delay: 0.24s; }
 
-html[data-feel-anim="on"] .list > .item { animation: feel-in-up 0.3s var(--feel-out) backwards; }
+html[data-feel-anim="on"] .list > .item { animation: var(--feel-kf-in) var(--feel-d3) var(--feel-out) backwards; }
 html[data-feel-anim="on"] .list > .item:nth-child(2) { animation-delay: 0.03s; }
 html[data-feel-anim="on"] .list > .item:nth-child(3) { animation-delay: 0.06s; }
 html[data-feel-anim="on"] .list > .item:nth-child(4) { animation-delay: 0.09s; }
 html[data-feel-anim="on"] .list > .item:nth-child(n + 5) { animation-delay: 0.12s; }
 
 /* Fenêtres : le fond s'assombrit, la fiche monte du bas (ou éclot au centre sur grand écran). */
-html[data-feel-anim="on"] .sheet-bg { animation: feel-fade 0.22s ease-out backwards; }
-html[data-feel-anim="on"] .sheet { animation: feel-sheet-up 0.36s var(--feel-out) backwards; }
-html[data-feel-anim="on"] .sheet > :not(.sheet-close) { animation: feel-in-up 0.32s var(--feel-out) 0.08s backwards; }
+html[data-feel-anim="on"] :is(.sheet-bg, [data-feel-role="sheet"]) { animation: feel-fade 0.22s ease-out backwards; }
+html[data-feel-anim="on"] :is(.sheet, [data-feel-role="sheet"] > *) { animation: var(--feel-kf-sheet) 0.36s var(--feel-out) backwards; }
+html[data-feel-anim="on"] .sheet > :not(.sheet-close) { animation: var(--feel-kf-in) 0.32s var(--feel-out) 0.08s backwards; }
 html[data-feel-anim="on"] .sheet > :nth-child(3) { animation-delay: 0.12s; }
 html[data-feel-anim="on"] .sheet > :nth-child(4) { animation-delay: 0.16s; }
 html[data-feel-anim="on"] .sheet > :nth-child(n + 5) { animation-delay: 0.2s; }
@@ -137,55 +154,42 @@ html[data-feel-anim="on"] .sheet > :nth-child(n + 5) { animation-delay: 0.2s; }
 }
 
 /* Messages. */
-html[data-feel-anim="on"] .ok { animation: feel-pop 0.42s var(--feel-out) backwards; transform-origin: 50% 0; }
-html[data-feel-anim="on"] .error { animation: feel-shake 0.42s linear; }
+html[data-feel-anim="on"] :is(.ok[role="status"], [data-feel-role="toast-ok"]) { animation: var(--feel-kf-pop) var(--feel-d4) var(--feel-out) backwards; transform-origin: 50% 0; }
 html[data-feel-anim="on"] .feel-shake { animation: feel-shake 0.42s linear; }
 html[data-feel-anim="on"] .feel-bump { animation: feel-bump 0.48s var(--feel-out); }
 
 /* Barre d'onglets : l'icône de l'onglet choisi rebondit. */
-html[data-feel-anim="on"] .tabs button[aria-current="page"] svg { animation: feel-tab-pop 0.4s var(--feel-out) backwards; }
-/* Pellicule pleine : le bouton Photo fait de l'œil toutes les quelques secondes, tant qu'on n'y est pas. */
-html[data-feel-anim="on"][data-feel-films="full"] .tabs .shoot:not([aria-current="page"]) { animation: feel-glow 2.8s ease-in-out infinite; }
-html[data-feel-anim="on"][data-feel-films="full"] .tabs .shoot:not([aria-current="page"]) svg { animation: feel-wink 5.5s ease-in-out 1.5s infinite; }
-
-/* Pellicule : une pose qui part se voit. */
-.films i { transition: background-color 0.35s, scale 0.35s var(--feel-spring), opacity 0.35s; scale: 0.82; opacity: 0.8; }
-.films i.on { scale: 1; opacity: 1; }
+html[data-feel-anim="on"] :is(.tabs, [data-feel-role="tabs"]) button[aria-current="page"] svg { animation: feel-tab-pop 0.4s var(--feel-out) backwards; }
+/* Pellicule pleine : l'icône du bouton Photo fait de l'œil toutes les quelques secondes, tant qu'on n'y est pas. */
+html[data-feel-anim="on"][data-feel-films="full"] :is(.tabs .shoot, [data-feel-role="shoot"]):not([aria-current="page"]) svg { animation: feel-wink 5.5s ease-in-out 1.5s infinite; }
 
 /* La photo qu'on vient de prendre « se développe » : elle sort du blanc. */
-html[data-feel-anim="on"] .drop.has { animation: feel-develop 1.1s var(--feel-out) backwards; }
-.drop { transition: border-color 0.2s, transform 0.14s var(--feel-out); }
-.drop:active { transform: scale(0.985); }
+html[data-feel-anim="on"] :is(.drop.has, [data-feel-role="capture-preview"]) { animation: feel-develop 1.1s var(--feel-out) backwards; }
 
-/* Combat : celui qui agit bondit, celui qui tombe s'éteint, le journal s'écrit ligne à ligne. */
-.fighter { transition: transform 0.2s, opacity 0.45s, filter 0.45s, border-color 0.2s; }
-.fighter.ko { filter: grayscale(1); }
+/* Ancien combat (journal ligne à ligne) : celui qui agit bondit, le journal s'écrit. */
 html[data-feel-anim="on"] .fighter.acting { animation: feel-hop 0.34s var(--feel-out); }
-html[data-feel-anim="on"] .arena .log p { animation: feel-line 0.24s var(--feel-out) backwards; }
-html[data-feel-anim="on"] .arena > .panel { animation: feel-pop 0.5s var(--feel-out) backwards; }
-.stat-bars .fill { transition: width 0.6s var(--feel-out); }
-html[data-feel-anim="on"] .stat-bars .fill { animation: feel-bar 0.7s var(--feel-out) backwards; transform-origin: 0 50%; }
-@keyframes feel-bar { from { scale: 0 1; } }
-html[data-feel-anim="on"] .kpi b { animation: feel-pop 0.5s var(--feel-out) backwards; }
+html[data-feel-anim="on"] :is(.arena .log, [data-feel-role="battle-log"]) > * { animation: feel-line 0.24s var(--feel-out) backwards; }
+html[data-feel-anim="on"] :is(.arena > .panel, [data-feel-role="battle-end"]) { animation: var(--feel-kf-pop) 0.5s var(--feel-out) backwards; }
+html[data-feel-anim="on"] .stat-bars .fill { animation: feel-bar var(--feel-d5) var(--feel-out) backwards; transform-origin: 0 50%; }
+html[data-feel-anim="on"] .kpi b { animation: var(--feel-kf-pop) 0.5s var(--feel-out) backwards; }
 
 /* --- La couche d'effets ---------------------------------------------------- */
 
 .feel-fx { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: clip; contain: strict; }
 .feel-sparks { position: absolute; inset: 0; width: 100%; height: 100%; }
-.feel-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: feel-flash 0.62s ease-out forwards; }
+.feel-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: var(--feel-kf-flash) 0.62s ease-out forwards; }
 @keyframes feel-flash { 0% { opacity: 0; } 6% { opacity: calc(var(--k, 1) * 0.92); } 100% { opacity: 0; } }
 
 .feel-float {
   position: absolute;
   translate: -50% 0;
-  font: 800 15px/1 "Archivo Black", "DM Sans", system-ui, sans-serif;
-  letter-spacing: 0.01em;
-  padding: 5px 10px;
-  border-radius: 999px;
+  font: 800 15px/1 var(--pc-font-display, "Archivo Black"), "Archivo Black", "DM Sans", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  padding: 6px 10px 5px;
   white-space: nowrap;
   background: #1a0d0d;
   color: #ffd400;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
   animation: feel-float 1.25s var(--feel-out) forwards;
 }
 .feel-float-loss { color: #fff1ea; }
@@ -199,3 +203,44 @@ html[data-feel-anim="on"] .kpi b { animation: feel-pop 0.5s var(--feel-out) back
 }
 html:not([data-feel-anim="on"]) .feel-float { animation-name: feel-float-calm; }
 @keyframes feel-float-calm { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
+
+/* --- Le rideau des premières secondes -------------------------------------- */
+
+/*
+ * Première visite : on ne montre pas l'écran de connexion pour le remplacer une demi-seconde
+ * plus tard par le prologue. Le rideau est tiré avant le premier affichage, et levé par FeelRoot.
+ * Si le JavaScript ne démarre jamais, il se lève tout seul au bout de six secondes.
+ */
+html[data-feel-intro] { background: #140a0a; }
+html[data-feel-intro] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #140a0a;
+  animation: feel-curtain-failsafe 0.5s ease-out 6s forwards;
+}
+html[data-feel-intro] body::after {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 901;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  background: #ffd400;
+  clip-path: path("M22 0 Q 24 20 44 22 Q 24 24 22 44 Q 20 24 0 22 Q 20 20 22 0 Z");
+  animation: feel-curtain-star 1.3s ease-in-out infinite, feel-curtain-failsafe 0.5s ease-out 6s forwards;
+}
+html[data-feel-intro="live"] body::before { animation: none; }
+html[data-feel-intro="live"] body::after { animation: feel-curtain-star 1.3s ease-in-out infinite; }
+html[data-feel-intro="open"] body::after { display: none; }
+html[data-feel-intro="lift"] body::before { animation: feel-curtain-lift 0.45s ease-out forwards; }
+html[data-feel-intro="lift"] body::after { display: none; }
+@keyframes feel-curtain-star { 0%, 100% { scale: 0.7; rotate: 0deg; opacity: 0.55; } 50% { scale: 1; rotate: 45deg; opacity: 1; } }
+@keyframes feel-curtain-failsafe { to { opacity: 0; visibility: hidden; } }
+@keyframes feel-curtain-lift { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-feel-intro] body::after { animation: none; }
+}

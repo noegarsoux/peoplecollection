@@ -56,7 +56,11 @@ export type FeelEvent =
   | { type: "reveal"; stage: "sealed" | "charging" | "revealed" }
   /** Étapes du tutoriel. */
   | { type: "tuto"; step: string }
-  | { type: "sw"; state: "ready" | "update" | "offline-ready" };
+  | { type: "sw"; state: "ready" | "update" | "offline-ready" }
+  /** Demande d'ouvrir un écran du module (réglages, installation, tutoriel rejoué). */
+  | { type: "ui"; open: "settings" | "install" | "tutorial" }
+  /** Faire dire quelque chose à Jetable. `mood` : une de ses humeurs (voir jetable/Jetable.tsx). */
+  | { type: "say"; text: string; mood?: string; priority?: 0 | 1 | 2 };
 
 export type FeelEventType = FeelEvent["type"];
 type Of<T extends FeelEventType> = Extract<FeelEvent, { type: T }>;
