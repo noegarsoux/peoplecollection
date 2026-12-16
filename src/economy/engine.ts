@@ -303,7 +303,7 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
       reward.xp = X.recycle;
       break;
     case 'external': {
-      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted' } as const)[e.kind];
+      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted', 'collection.tier': 'collectionTiers', 'goal.completed': 'groupGoals' } as const)[e.kind];
       if (!counter) break;
       inc(p, counter);
       reward.xp = X.external[e.kind] ?? 0;
@@ -347,7 +347,7 @@ function eventReason(e: GameEvent): string {
     case 'card.evolved': return 'Évolution';
     case 'card.recycled': return 'Carte libérée';
     case 'player.checkin': return 'Connexion du jour';
-    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : 'Potédex complété';
+    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : e.kind === 'potedex.completed' ? 'Potédex complété' : e.kind === 'collection.tier' ? 'Palier de collection' : 'Objectif de groupe';
   }
 }
 

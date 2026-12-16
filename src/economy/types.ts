@@ -38,6 +38,8 @@ export type CounterKey =
   | 'bountiesWon'
   | 'funnyVotes'
   | 'potedexCompleted'
+  | 'collectionTiers'
+  | 'groupGoals'
   | 'coinsEarned';
 
 export interface LedgerEntry {
@@ -165,7 +167,7 @@ export type GameEvent =
   /** Événements du module engagement (src/engagement). */
   | { type: 'external'; id: string; at: number; kind: ExternalKind };
 
-export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed';
+export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed' | 'collection.tier' | 'goal.completed';
 
 export type Notification =
   | { kind: 'level_up'; level: number; reward: Reward }

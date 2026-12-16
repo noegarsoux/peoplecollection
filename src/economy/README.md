@@ -45,7 +45,7 @@ Routes propres au module (`app/api/economy/[...path]/route.ts`) :
 | `POST economy/cards/evolve` · `cards/recycle` | `{groupId, cardId}` |
 | `POST economy/title` | `{groupId, title}` |
 
-Module engagement : `economy().onExternal(gid, uid, { kind: "bounty.won" | "vote.received" | "potedex.completed", id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès.
+Module engagement : `economy().onExternal(gid, uid, { kind: "bounty.won" | "vote.received" | "potedex.completed" | "collection.tier" | "goal.completed", id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès.
 
 Écran : `src/economy/ui/ProgressionSheet.tsx`, ouvert par le bouton « ★ Progression » de l'en-tête.
 

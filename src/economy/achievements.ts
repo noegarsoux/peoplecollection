@@ -36,6 +36,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'level', name: 'Expérience', description: 'Atteins le niveau {n}', counter: 'level', tiers: [5, 15, 30, 60] },
   { id: 'bounty', name: 'Chasseur de primes', description: 'Gagne {n} primes', counter: 'bountiesWon', tiers: [1, 5, 15, 40], title: 'Chasseur·se de primes' },
   { id: 'funny', name: 'Boute-en-train', description: 'Reçois {n} votes « la plus drôle »', counter: 'funnyVotes', tiers: [3, 15, 50, 150], title: 'Clown officiel' },
+  { id: 'curator', name: 'Conservateur', description: 'Atteins {n} paliers de collections partagées', counter: 'collectionTiers', tiers: [1, 5, 15, 40], title: 'Conservateur·rice du musée' },
+  { id: 'team', name: 'Esprit d’équipe', description: 'Réussis {n} objectifs de groupe', counter: 'groupGoals', tiers: [1, 4, 12, 30] },
   // ---- secrets ----
   { id: 'mythic', name: '???', description: 'Capture une carte Mythique', counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
   { id: 'paparazzi', name: 'Paparazzi', description: 'Capture {n} personnes en une seule nuit', counter: 'bestNightCaptures', tiers: [5, 8], secret: true, title: 'Paparazzi' },
