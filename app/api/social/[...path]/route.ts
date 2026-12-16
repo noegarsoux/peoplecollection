@@ -32,6 +32,7 @@ import {
   setPrivacy,
   viewClaim,
 } from "@/src/social/privacy";
+import { collections, profile, rarest, setShowcase } from "@/src/social/profiles";
 import { socialCtx } from "@/src/social/server";
 import type { LeaderboardMetric, LeaderboardPeriod } from "@/src/social/types";
 
@@ -81,6 +82,12 @@ const routes: Record<string, (c: Ctx) => Promise<unknown>> = {
     const all = await Promise.all((Object.keys(METRICS) as LeaderboardMetric[]).map((m) => leaderboard(c.ctx, gid, v.id, m, period, 5)));
     return { boards: all, metrics: METRICS };
   },
+
+  // --- collections ---------------------------------------------------------------
+  "GET collections": async (c) => ({ members: await collections(c.ctx, await viewer(c.ctx), c.q.get("g") ?? "") }),
+  "GET profiles/:": async (c) => profile(c.ctx, await viewer(c.ctx), c.q.get("g") ?? "", c.path[1]),
+  "POST showcase": async (c) => setShowcase(c.ctx, await viewer(c.ctx), String(c.body.groupId ?? ""), c.body.cardIds),
+  "GET rarest": async (c) => rarest(c.ctx, await viewer(c.ctx), c.q.get("g") ?? "", { minRarity: c.q.get("min"), limit: Number(c.q.get("limit")) || 24 }),
 
   // --- marché ----------------------------------------------------------------
   "GET market": async (c) => {

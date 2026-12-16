@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/components/ui";
 import { SocBoards } from "@/src/social/ui/SocBoards";
+import { SocCollections } from "@/src/social/ui/SocCollections";
 import { SocFeed } from "@/src/social/ui/SocFeed";
 import { SocMarket } from "@/src/social/ui/SocMarket";
 import { SocParties } from "@/src/social/ui/SocParties";
@@ -10,9 +11,10 @@ import { SocPrivacy } from "@/src/social/ui/SocPrivacy";
 import { type GroupState, HubContext, type HubCtx, type Me, SocError, SocLoading, messageOf, statusOf } from "@/src/social/ui/SocShared";
 import "@/src/social/ui/hub.css";
 
-type Tab = "fil" | "classements" | "marche" | "soirees" | "vie-privee";
+type Tab = "fil" | "collections" | "classements" | "marche" | "soirees" | "vie-privee";
 const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: "fil", label: "Fil", emoji: "📰" },
+  { id: "collections", label: "Collections", emoji: "🗂️" },
   { id: "classements", label: "Classements", emoji: "🏆" },
   { id: "marche", label: "Marché", emoji: "🛒" },
   { id: "soirees", label: "Soirées", emoji: "🪩" },
@@ -189,6 +191,7 @@ function SocialHub() {
             {announce && <div className="ok">{announce}</div>}
           </div>
           {tab === "fil" && <SocFeed key={gid} />}
+          {tab === "collections" && <SocCollections key={gid} />}
           {tab === "classements" && <SocBoards key={gid} />}
           {tab === "marche" && <SocMarket key={gid} />}
           {tab === "soirees" && <SocParties key={gid} />}

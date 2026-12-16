@@ -7,6 +7,7 @@ export const S = {
   editions: (gid: string) => `group:${gid}:social:editions`, // hash cardId → CardEdition
   pending: (gid: string) => `group:${gid}:social:pending`, // hash cardId → { subjectUserId, at }
   partyPoints: (gid: string) => `group:${gid}:social:partypoints`, // zset userId → points cumulés
+  showcase: (gid: string) => `group:${gid}:social:showcase`, // hash userId → cardId[] (vitrine épinglée)
   party: (pid: string) => `social:party:${pid}`,
   partyCode: (code: string) => `social:partycode:${code.toUpperCase()}`,
   attendees: (pid: string) => `social:party:${pid}:attendees`, // set userId

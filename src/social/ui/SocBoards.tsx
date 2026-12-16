@@ -8,6 +8,8 @@ type MetricsMeta = Record<LeaderboardMetric, { title: string; unit: string; peri
 
 const METRIC_EMOJI: Record<LeaderboardMetric, string> = {
   collection: "🗂️",
+  size: "📚",
+  rare: "💎",
   captures: "📸",
   trades: "🤝",
   elo: "⚔️",
@@ -17,6 +19,8 @@ const METRIC_EMOJI: Record<LeaderboardMetric, string> = {
 
 const METRIC_BLURB: Record<LeaderboardMetric, string> = {
   collection: "La valeur totale de ta collection (rareté, niveau, holo).",
+  size: "Le nombre de cartes possédées.",
+  rare: "Le nombre de cartes Épiques, Légendaires ou Mythiques possédées.",
   captures: "Le nombre de cartes capturées.",
   trades: "Le nombre d'échanges conclus.",
   elo: "Le classement des combats.",

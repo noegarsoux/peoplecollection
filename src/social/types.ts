@@ -70,7 +70,7 @@ export type FeedItem = BaseFeedEvent & {
 // Classements
 // ---------------------------------------------------------------------------
 
-export type LeaderboardMetric = "collection" | "captures" | "trades" | "elo" | "star" | "party";
+export type LeaderboardMetric = "collection" | "size" | "rare" | "captures" | "trades" | "elo" | "star" | "party";
 export type LeaderboardPeriod = "all" | "week";
 
 export type LeaderboardEntry = { rank: number; userId: string; username: string; score: number; detail?: string };

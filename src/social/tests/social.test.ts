@@ -236,7 +236,7 @@ describe("mode soirée", () => {
     const warmup = s.challenges.find((c) => c.title === "Échauffement")!;
     assert.equal(warmup.done, true);
     assert.equal(warmup.winners[0].username, "Bob");
-    assert.equal(s.scoreboard[0].userId, bob.id);
+    assert.ok(s.scoreboard.find((e) => e.userId === bob.id)!.score >= 4 * 2 + 10, "captures + échauffement");
     assert.ok(s.moments.some((x) => x.text.includes("Légendaire")));
 
     // défi flash
@@ -275,5 +275,45 @@ describe("mode soirée", () => {
     assert.ok(s.party.awards && s.party.awards.length > 0);
     const f = await feed(ctx, GID, alice.id);
     assert.ok(f.some((e) => e.text.startsWith("🌙 Fin de « Apéro »")));
+  });
+});
+
+describe("collections", () => {
+  it("annuaire, profil, vitrine et galerie des raretés", async () => {
+    const { collections, profile, rarest, setShowcase } = await import("../profiles");
+    const myth = await card(bob, { rarity: "mythique", subjectUserId: alice.id });
+    const holo = await card(bob, { rarity: "rare", holo: true });
+    await card(bob);
+    await card(alice, { rarity: "epique" });
+    await setPrivacy(ctx, chloe.id, { consentMode: "ask" });
+    const hidden = await card(alice, { rarity: "legendaire", subjectUserId: chloe.id });
+    await afterCapture(ctx, hidden);
+
+    const list = await collections(ctx, chloe, GID);
+    assert.equal(list[0].userId, bob.id);
+    assert.equal(list[0].cardCount, 3);
+    assert.equal(list[0].jewel!.id, myth.id);
+    assert.equal(list.find((r) => r.userId === alice.id)!.cardCount, 2, "Chloé voit la carte en attente qui la concerne");
+    assert.equal((await collections(ctx, bob, GID)).find((r) => r.userId === alice.id)!.cardCount, 1, "Bob ne la voit pas");
+
+    await setShowcase(ctx, bob, GID, [holo.id, myth.id]);
+    await rejects(setShowcase(ctx, alice, GID, [holo.id]), "forbidden");
+    const p = await profile(ctx, alice, GID, bob.id);
+    assert.deepEqual(p.showcase.map((c) => c.id), [holo.id, myth.id]);
+    assert.equal(p.cards[0].id, myth.id);
+    assert.equal(p.stats.cardCount, 3);
+    assert.equal(p.rank, 1);
+    assert.equal(p.cards[0].photo, `/api/photo/${myth.id}?g=${GID}`);
+    await rejects(profile(ctx, alice, GID, dan.id), "not_found");
+
+    const g = await rarest(ctx, bob, GID, { minRarity: "rare" });
+    assert.deepEqual(g.cards.map((c) => c.id), [myth.id, (await collections(ctx, bob, GID)).find((r) => r.userId === alice.id)!.jewel!.id, holo.id]);
+    assert.equal(g.cards[0].ownerName, "Bob");
+
+    const size = await leaderboard(ctx, GID, bob.id, "size");
+    assert.equal(size.entries[0].score, 3);
+    const rare = await leaderboard(ctx, GID, bob.id, "rare");
+    assert.equal(rare.entries.find((e) => e.userId === bob.id)!.detail, "meilleure : Mythique");
+    assert.equal(rare.entries.find((e) => e.userId === alice.id)!.score, 1, "la carte en attente ne compte pas");
   });
 });

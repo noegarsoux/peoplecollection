@@ -1,14 +1,16 @@
-import { collectionScore } from "@/lib/game";
+import { RARITIES, collectionScore, rarityIndex } from "@/lib/game";
 import { allMembers, cardsOf, tradesOf, usernames } from "./base";
 import type { SocialCtx } from "./ctx";
 import { fail } from "./errors";
 import { S } from "./keys";
-import { getPrivacyMany } from "./privacy";
+import { getPrivacyMany, pendingCardIds } from "./privacy";
 import type { Leaderboard, LeaderboardEntry, LeaderboardMetric, LeaderboardPeriod } from "./types";
 import { DAY } from "./util";
 
 export const METRICS: Record<LeaderboardMetric, { title: string; unit: string; periods: LeaderboardPeriod[] }> = {
   collection: { title: "Collectionneur·ses", unit: "pts", periods: ["all"] },
+  size: { title: "Plus grosses collections", unit: "cartes", periods: ["all"] },
+  rare: { title: "Chasseurs de raretés", unit: "cartes Épique+", periods: ["all"] },
   captures: { title: "Paparazzi", unit: "captures", periods: ["all", "week"] },
   trades: { title: "Rois du troc", unit: "échanges", periods: ["all", "week"] },
   elo: { title: "Arène", unit: "ELO", periods: ["all"] },
@@ -56,8 +58,21 @@ export async function leaderboard(
       for (const u of [t.from, t.to]) if (scores.has(u)) scores.get(u)!.score++;
     }
   } else {
-    const cards = await cardsOf(ctx, gid);
-    if (metric === "collection") {
+    const pending = await pendingCardIds(ctx, gid);
+    const cards = (await cardsOf(ctx, gid)).filter((c) => !pending.has(c.id));
+    if (metric === "size" || metric === "rare") {
+      for (const id of ids) {
+        const mine = cards.filter((c) => c.ownerId === id);
+        const rare = mine.filter((c) => rarityIndex(c.rarity) >= 3);
+        const best = mine.reduce((b, c) => Math.max(b, rarityIndex(c.rarity)), -1);
+        scores.set(
+          id,
+          metric === "size"
+            ? { score: mine.length, detail: `${mine.filter((c) => c.holo).length} holo` }
+            : { score: rare.length, detail: best >= 0 ? `meilleure : ${RARITIES[best].label}` : undefined },
+        );
+      }
+    } else if (metric === "collection") {
       for (const id of ids) {
         const mine = cards.filter((c) => c.ownerId === id);
         scores.set(id, { score: collectionScore(mine), detail: `${mine.length} cartes` });
