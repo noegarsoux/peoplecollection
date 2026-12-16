@@ -92,6 +92,10 @@ export type Card = {
   reported?: boolean;
   aiSource: "cursor" | "gateway" | "secours";
   createdAt: number;
+  // Collections partagées (src/collections)
+  tags?: string[]; // tags normalisés « facette:valeur » (métier, action, tenue, lieu, objet)
+  look?: string; // tenue et accessoires décrits par l'IA, sert à l'anti-doublon (jamais le corps ni le visage)
+  samePersonAs?: string | null; // carte qui montre déjà la même personne : ne compte qu'une fois
 };
 
 // --- Progression -----------------------------------------------------------
@@ -156,6 +160,8 @@ export type Analysis = {
   quote?: string;
   weakness?: string;
   momentTags?: string[];
+  tags?: { facet: string; value: string }[]; // bruts, normalisés par src/collections
+  look?: string;
 };
 
 export function rollRarity(aura: number, rand: () => number): RarityId {

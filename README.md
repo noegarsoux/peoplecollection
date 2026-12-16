@@ -45,6 +45,7 @@ Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `ap
 | `group:{gid}:trades` | hash tradeId → Trade |
 | `group:{gid}:battles` | liste des combats (200 max) |
 | `eng:*` | couche d'engagement : Potédex, primes, drôlerie, alertes (voir `src/engagement/README.md`) |
+| `col:{gid}:paid:*` | récompenses des collections partagées et objectifs déjà versées (voir `src/collections/README.md`) |
 
 ## Combat « Baston » (`src/battle/`)
 

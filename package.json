@@ -15,6 +15,7 @@
     "sim:economy": "tsx scripts/economy-sim.ts",
     "test:engagement": "tsx --test src/engagement/__tests__/*.test.ts",
     "test:social": "tsx --test src/social/tests/social.test.ts",
+    "test:collections": "tsx --test src/collections/__tests__/*.test.ts",
     "dev:redis": "node scripts/dev-redis.mjs"
   },
   "engines": {

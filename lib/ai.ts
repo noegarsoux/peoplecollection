@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TYPES, type Analysis } from "./game";
-import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShape, type SubjectKind, type Tone } from "../src/cardgen/index.ts";
+import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShapeWith, type SubjectKind, type Tone } from "../src/cardgen/index.ts";
+import { lookField, tagsField, TAGS_JSON_SHAPE, TAGS_PROMPT } from "../src/collections/extract";
 
 // Analyse une photo et renvoie de quoi fabriquer une carte.
 // 1. Le SDK Cursor si CURSOR_API_KEY est défini (facturé sur le forfait Cursor du propriétaire de la clé).
@@ -9,7 +10,9 @@ import { buildCardPrompt, cardSchema, finalizeAnalysis, jsonShape, type SubjectK
 
 // Le prompt, le schéma de sortie et le passage au format du jeu vivent dans src/cardgen.
 // Le modèle décrit la scène et écrit les textes ; les chiffres sont calculés par finalizeAnalysis.
-const schema = cardSchema;
+// Les collections partagées (src/collections) ajoutent deux champs : tags et look.
+const schema = cardSchema.extend({ tags: tagsField, look: lookField });
+const jsonShape = jsonShapeWith(TAGS_JSON_SHAPE.replace(/^,/, ""));
 
 export type AnalyzeResult = { analysis: Analysis; source: "cursor" | "gateway" | "secours"; model?: string };
 
@@ -66,7 +69,7 @@ async function pickCursorModel(Cursor: any, apiKey: string): Promise<string> {
 }
 
 async function viaCursor(base64: string, mimeType: string, tone: Tone, subject: SubjectKind): Promise<AnalyzeResult> {
-  const PROMPT = buildCardPrompt(tone, subject);
+  const PROMPT = buildCardPrompt(tone, subject, [TAGS_PROMPT]);
   const { Agent, Cursor } = await import("@cursor/sdk");
   const apiKey = process.env.CURSOR_API_KEY!;
   const model = await pickCursorModel(Cursor, apiKey);
@@ -95,7 +98,7 @@ async function viaCursor(base64: string, mimeType: string, tone: Tone, subject: 
 // --- Vercel AI Gateway -----------------------------------------------------
 
 async function viaGateway(base64: string, mimeType: string, tone: Tone, subject: SubjectKind): Promise<AnalyzeResult> {
-  const PROMPT = buildCardPrompt(tone, subject);
+  const PROMPT = buildCardPrompt(tone, subject, [TAGS_PROMPT]);
   const { generateText, Output } = await import("ai");
   const model = process.env.GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
   const { output } = await withTimeout(

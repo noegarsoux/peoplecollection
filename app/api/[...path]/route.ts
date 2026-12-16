@@ -5,6 +5,7 @@ import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
 import { deletePhoto, readPhoto, savePhoto } from "@/lib/photos";
 import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type SubjectKind, type Tone } from "@/src/cardgen/index";
+import { collections, normalizeTags, type CollectionsNote } from "@/src/collections";
 import {
   type Card,
   BOT_LEVELS,
@@ -464,7 +465,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     } catch (e) {
       console.error("upload photo", e);
     }
-    const card: Card = {
+    let card: Card = {
       id: cid,
       groupId: gid,
       ownerId: user.id,
@@ -492,7 +493,13 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       reported: false,
       aiSource: source,
       createdAt: Date.now(),
+      tags: normalizeTags(analysis.tags),
+      look: analysis.look ?? "",
     };
+    // Collections partagées : anti-doublon avant l'enregistrement, progression et récompenses après.
+    // Protégé : un souci dans le module ne doit jamais faire échouer une capture.
+    const col = await collections().catch(() => null);
+    if (col) card = await col.prepareCard(gid, card).catch(() => card);
     await db().set(K.card(cid), card);
     await db().zadd(K.cards(gid), { score: card.createdAt, member: cid });
     const films = useBonusFilm ? member.films : member.films - 1;
@@ -502,11 +509,20 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const eco = await economy().onCapture(gid, user.id, card, { useBonusFilm, username: user.username }).catch(ecoSafe);
     // Couche d'engagement (Potédex, primes, séries…) : ne doit jamais casser la capture.
     const hunt = await engagement().onCapture(gid, user.id, user.username, card).catch((e) => (console.error("engagement", e), null));
+    let collectionNotes: CollectionsNote[] = [];
+    if (col) {
+      try {
+        collectionNotes = (await col.sync(gid, card)).notes;
+      } catch (e) {
+        console.error("[collections] capture", e);
+      }
+    }
     return {
       card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null },
       model,
       progression: { notifications: [...rarityNotes, ...(eco?.notifications ?? [])], coins: eco?.coinsPaid ?? 0 },
       engagement: hunt,
+      collections: collectionNotes,
     };
   },
 

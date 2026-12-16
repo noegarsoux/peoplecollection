@@ -27,6 +27,7 @@ import ProgressionSheet from "@/src/economy/ui/ProgressionSheet";
 import HuntSheet from "@/src/engagement/ui/HuntSheet";
 import VoteBar from "@/src/engagement/ui/VoteBar";
 import huntCss from "@/src/engagement/ui/hunt.module.css";
+import { SharedCollections } from "@/src/collections/ui/SharedCollections";
 
 type Me = { user: { id: string; username: string; roast: Tone | null; toneAccepted: boolean }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
@@ -340,6 +341,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ClientCard | null>(null);
   const [hunt, setHunt] = useState<string[]>([]);
+  const [colNotes, setColNotes] = useState<{ kind: string; text: string }[]>([]);
   const m = state.member;
   const nextFilm = m.films < FILM_MAX ? Math.max(0, Math.ceil((m.filmsAt + FILM_REGEN_MS - Date.now()) / 60000)) : 0;
 
@@ -365,9 +367,10 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       form.set("consent", kind === "pote" && consent ? "oui" : "non");
       form.set("charter", kind === "inconnu" && consent ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
-      const { card, engagement } = await api<{ card: ClientCard; engagement?: { notifications: string[] } | null }>("capture", { form });
+      const { card, engagement, collections } = await api<{ card: ClientCard; engagement?: { notifications: string[] } | null; collections?: { kind: string; text: string }[] }>("capture", { form });
       setResult(card);
       setHunt(engagement?.notifications ?? []);
+      setColNotes(collections ?? []);
       setFile(null);
       setPreview("");
       setNickname("");
@@ -443,6 +446,9 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
         <>
           <CardReveal key={result.id} card={toCardView(result)} width={260} backdrop />
           {hunt.length > 0 && <ul className={huntCss.toastList} style={{ padding: 0, margin: 0 }}>{hunt.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+          {colNotes.map((n, i) => (
+            <p key={i} className={n.kind === "doublon" || n.kind === "limite" ? "muted small" : "small"}><b>{n.kind === "naissance" || n.kind === "objectif" || n.kind === "complete" ? "Collections : " : ""}</b>{n.text}</p>
+          ))}
         </>
       )}
       <p className="muted small">L'IA se moque de la tenue, de la pose, de l'attitude et du décor, jamais du corps ni du visage. Seules les photos prises ici, en direct, comptent. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
@@ -470,6 +476,7 @@ function Collection({ state, open, go }: { state: State; open: (id: string) => v
         <div className="kpi"><b>{typesOwned.size}/{TYPES.length}</b><span className="small muted">types</span></div>
       </div>
       {m.lastDaily !== new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Brussels" }) && <DailyBonus gid={state.group.id} />}
+      <SharedCollections gid={state.group.id} cards={state.cards} open={open} />
       <div className="section-head">
         <h2>{scope === "mine" ? "Ma collection" : "Tout le groupe"}</h2>
         <select value={sort} onChange={(e) => setSort(e.target.value as any)} style={{ width: "auto" }} aria-label="Trier">
