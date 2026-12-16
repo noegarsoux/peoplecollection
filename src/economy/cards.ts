@@ -19,6 +19,12 @@ const scale = (s: Stats, m: number): Stats => ({
   vit: Math.round(s.vit * m),
 });
 
+/** Ce qui doit être identique pour fusionner : la personne (pote) ou le type (inconnu). */
+export function fusionKey(c: EcoCard): string {
+  const person = personKeyOf(c as EcoCard & { subjectKind?: string });
+  return person ?? `inconnu:${c.type}`;
+}
+
 export interface FusionPlan {
   result: EcoCard;
   consumed: EcoCard[];
@@ -31,8 +37,9 @@ export function planFusion(cards: EcoCard[], ownerId: string, rand: () => number
   if (cards.length !== F.copies || new Set(cards.map((c) => c.id)).size !== F.copies)
     throw new EconomyError(400, `Il faut exactement ${F.copies} cartes différentes.`);
   if (cards.some((c) => c.ownerId !== ownerId)) throw new EconomyError(403, 'Tu ne peux fusionner que tes cartes.');
-  const person = personKeyOf(cards[0]);
-  if (cards.some((c) => personKeyOf(c) !== person)) throw new EconomyError(400, 'Les 3 cartes doivent représenter la même personne.');
+  const key = fusionKey(cards[0]);
+  if (cards.some((c) => fusionKey(c) !== key))
+    throw new EconomyError(400, 'Il faut 3 cartes de la même personne, ou 3 inconnus du même type.');
   const rarity = cards[0].rarity as Rarity;
   if (cards.some((c) => c.rarity !== rarity)) throw new EconomyError(400, 'Les 3 cartes doivent avoir la même rareté.');
   if (rarityIndex(rarity) >= rarityIndex(F.maxResult)) throw new EconomyError(400, `Impossible de fusionner des cartes ${rarityOf(rarity).label}.`);

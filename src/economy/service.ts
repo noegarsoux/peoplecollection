@@ -102,7 +102,7 @@ export class EconomyService {
   // ---- crochets de capture --------------------------------------------------------
 
   /** Avant l'appel IA : limites personnelles. Lève une EconomyError si la capture est refusée. */
-  async precheckCapture(gid: string, uid: string, input: { personKey: string; nickname: string; baseFilms: number }) {
+  async precheckCapture(gid: string, uid: string, input: { personKey: string | null; nickname: string; baseFilms: number }) {
     const p = (await this.store.loadProfile(gid, uid)) ?? E.newProfile(gid, uid, this.clock());
     const res = E.checkCapture(p, input.personKey, input.nickname, input.baseFilms, this.clock());
     if (res.ok === false) throw new E.EconomyError(res.status, res.reason);
@@ -132,7 +132,7 @@ export class EconomyService {
 
   /** Après l'enregistrement de la carte. */
   async onCapture(gid: string, uid: string, card: Card, opts: { useBonusFilm?: boolean; username?: string } = {}): Promise<Outcome> {
-    const personKey = E.personKeyOf(card);
+    const personKey = E.personKeyOf(card as Card & { subjectKind?: string });
     const res = await this.event(
       gid,
       uid,
@@ -142,7 +142,7 @@ export class EconomyService {
     if (card.subjectUserId && card.subjectUserId !== uid) {
       await this.event(gid, card.subjectUserId, { type: 'player.captured', id: `capd:${card.id}`, at: this.clock(), byPlayerId: uid }).catch(() => null);
     }
-    if (card.rarity === 'mythique') await this.store.feed(gid, 'mythique', `✨ ${opts.username ?? 'Quelqu’un'} a capturé LE Mythique de la saison : ${card.nickname} !`, card.id);
+    if (card.rarity === 'mythique') await this.store.feed(gid, 'mythique', `✨ ${opts.username ?? 'Quelqu’un'} a capturé LE Mythique de la saison : ${personKey ? card.nickname : 'un·e inconnu·e'} !`, card.id);
     await this.announce(gid, uid, res.notifications, opts.username);
     return res;
   }

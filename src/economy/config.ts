@@ -37,6 +37,8 @@ export const ECONOMY = {
     captureRarityBonus: r({ commune: 0, 'peu-commune': 10, rare: 30, epique: 75, legendaire: 150, mythique: 300 }),
     holoBonus: 40,
     newPerson: 40,
+    /** Bonus pour un·e inconnu·e croisé·e dans la rue : le cœur du jeu. */
+    stranger: 50,
     beingCaptured: 20,
     battlePlayed: 15,
     battleWon: 30,
@@ -46,7 +48,7 @@ export const ECONOMY = {
     evolution: 80,
     recycle: 5,
     checkin: 10,
-    external: { 'bounty.won': 60, 'vote.received': 15, 'potedex.completed': 200 } as Record<string, number>,
+    external: { 'bounty.won': 60, 'vote.received': 15, 'potedex.completed': 200, 'collection.tier': 50, 'goal.completed': 40 } as Record<string, number>,
   },
 
   captures: {
@@ -108,7 +110,10 @@ export const ECONOMY = {
       { minLevel: 10, eclats: 60, coins: 250, statMultiplier: 1.12 },
       { minLevel: 20, eclats: 200, coins: 800, statMultiplier: 1.18 },
     ],
-    /** Fusion : 3 cartes de la même personne et de même rareté -> 1 carte de la rareté suivante. */
+    /**
+     * Fusion : 3 cartes de même rareté -> 1 carte de la rareté suivante.
+     * Potes : la même personne. Inconnus : le même type (Chaos, Nocturne...).
+     */
     fusion: {
       copies: 3,
       maxResult: 'legendaire' as Rarity,
@@ -123,24 +128,25 @@ export const ECONOMY = {
     /** Lundi 30 novembre 2026, 6h à Paris (5h UTC) : début de la saison 1. */
     epochUtc: Date.UTC(2026, 10, 30, 5, 0, 0),
     lengthDays: 42,
-    pointsPerTier: 300,
+    pointsPerTier: 400,
     tiers: 40,
     themes: [
       { name: 'Nuits Blanches', boost: 'soiree', blurb: 'Les captures en mode soirée rapportent double.' },
       { name: 'Carnaval', boost: 'trade', blurb: 'Les échanges rapportent double.' },
       { name: 'Grand Tournoi', boost: 'battle', blurb: 'Les combats rapportent double.' },
-      { name: 'Tous Différents', boost: 'newPerson', blurb: 'Les nouvelles têtes rapportent double.' },
+      { name: 'Tous Différents', boost: 'newPerson', blurb: 'Les inconnus et les nouvelles têtes rapportent double.' },
     ],
     points: {
       capture: 10,
       newPerson: 10,
+      stranger: 15,
       battlePlayed: 5,
       battleWon: 10,
       trade: 10,
       fusion: 20,
       evolution: 30,
       checkin: 5,
-      external: { 'bounty.won': 15, 'vote.received': 5, 'potedex.completed': 50 } as Record<string, number>,
+      external: { 'bounty.won': 15, 'vote.received': 5, 'potedex.completed': 50, 'collection.tier': 20, 'goal.completed': 25 } as Record<string, number>,
     },
     themeBoost: 2,
   },

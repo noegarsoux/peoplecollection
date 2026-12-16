@@ -32,7 +32,7 @@ function card(over: Partial<Card> = {}): Card {
     subjectUserId: null,
     nickname: `Perso${serial}`,
     title: 'Le Test',
-    type: 'Feu' as Card['type'],
+    type: 'Ambianceur' as Card['type'],
     rarity: 'commune',
     holo: false,
     stats: { pv: 100, atk: 50, def: 30, vit: 20 },
@@ -133,6 +133,16 @@ describe('captures', () => {
     }
     now += 7 * HOUR;
     await assert.rejects(capture(card({ nickname: 'Léo' })), /cette semaine/);
+  });
+
+  it('inconnus : pas de limite « même personne », bonus d’XP et quête dédiée', async () => {
+    const stranger = () => card({ nickname: '', subjectKind: 'inconnu' } as Partial<Card>);
+    await capture(stranger());
+    await capture(stranger());
+    const s = await eco.state(G, ALICE);
+    assert.equal(s.captures.today, 2);
+    assert.equal(s.level.xp >= 2 * (ECONOMY.xp.capture + ECONOMY.xp.stranger), true);
+    assert.equal((await store.loadProfile(G, ALICE))!.counters.strangersCaptured, 2);
   });
 
   it('plafond quotidien personnel', async () => {
@@ -284,10 +294,19 @@ describe('cartes', () => {
     assert.equal(p.counters.fusions, 1);
   });
 
+  it('fusion de 3 inconnus du même type', async () => {
+    const cs = await seed(3, { nickname: '', subjectKind: 'inconnu' } as Partial<Card>);
+    const out = await eco.fuse(G, ALICE, cs.map((c) => c.id));
+    assert.equal(out.data.card.rarity, 'peu-commune');
+    const mixed = await seed(2, { subjectKind: 'inconnu' } as Partial<Card>);
+    const [other] = await seed(1, { subjectKind: 'inconnu', type: 'Chaos' } as Partial<Card>);
+    await assert.rejects(eco.fuse(G, ALICE, [...mixed, other].map((c) => c.id)), /même type/);
+  });
+
   it('fusion refusée si personnes ou raretés différentes', async () => {
     const a = await seed(2, { nickname: 'Inès' });
     const [b] = await seed(1, { nickname: 'Hugo' });
-    await assert.rejects(eco.fuse(G, ALICE, [...a, b].map((c) => c.id)), /même personne/);
+    await assert.rejects(eco.fuse(G, ALICE, [...a, b].map((c) => c.id)), /même personne, ou 3 inconnus/);
     const [c] = await seed(1, { nickname: 'Inès', rarity: 'rare' });
     await assert.rejects(eco.fuse(G, ALICE, [...a, c].map((x) => x.id)), /même rareté/);
     assert.equal(store.coins.get(`${G}:${ALICE}`), 100);

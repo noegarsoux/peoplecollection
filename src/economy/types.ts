@@ -16,6 +16,7 @@ export type CounterKey =
   | 'capturesSoiree'
   | 'capturesAfterHours'
   | 'uniquePeople'
+  | 'strangersCaptured'
   | 'selfCaptures'
   | 'timesCaptured'
   | 'battlesPlayed'
@@ -37,6 +38,8 @@ export type CounterKey =
   | 'bountiesWon'
   | 'funnyVotes'
   | 'potedexCompleted'
+  | 'collectionTiers'
+  | 'groupGoals'
   | 'coinsEarned';
 
 export interface LedgerEntry {
@@ -147,7 +150,8 @@ export type GameEvent =
       id: string;
       at: number;
       cardId: string;
-      personKey: string;
+      /** null pour un·e inconnu·e. */
+      personKey: string | null;
       rarity: Rarity;
       holo?: boolean;
       /** Le joueur s'est pris lui-même en photo. */
@@ -163,7 +167,7 @@ export type GameEvent =
   /** Événements du module engagement (src/engagement). */
   | { type: 'external'; id: string; at: number; kind: ExternalKind };
 
-export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed';
+export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed' | 'collection.tier' | 'goal.completed';
 
 export type Notification =
   | { kind: 'level_up'; level: number; reward: Reward }

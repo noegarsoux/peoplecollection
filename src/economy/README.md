@@ -15,11 +15,12 @@ Tous les chiffres sont dans [`config.ts`](config.ts). `npm run sim:economy` simu
 | **Succès** | 16 succès à paliers (Bronze, Argent, Or, Platine) + 6 secrets (Narcisse, Paparazzi, Fermeture des lumières…). Les paliers Or et Platine s'annoncent dans le fil du groupe. |
 | **Saisons** | 42 jours, à partir du 30 novembre 2026. Thème tournant (Nuits Blanches, Carnaval, Grand Tournoi, Tous Différents) qui double les points d'une action. Pass gratuit de 40 paliers (jetons, éclats, pellicules, cadres et dos de carte exclusifs, titres). Classement de saison du groupe. |
 | **Série de connexion** | Branchée sur le bonus quotidien existant. Jour 7 et jour 30 spéciaux. |
-| **Quotas de capture** | 12 captures max par journée de jeu, 6 h avant de recapturer la même personne, 4 copies max d'une personne par semaine. Vérifiés **avant** l'appel IA. |
+| **Chasse aux inconnus** | Cœur du jeu : une capture d'inconnu (`card.subjectKind = "inconnu"`) rapporte +50 XP et des points de saison en plus, a ses quêtes (du jour, de la semaine) et son succès « Chasseur de rue ». Aucune limite « même personne » pour les inconnus. |
+| **Quotas de capture** | 12 captures max par journée de jeu. Pour les potes : 6 h avant de recapturer la même personne, 4 copies max d'une personne par semaine. Vérifiés **avant** l'appel IA. |
 | **Pellicule bonus** | Achetable 60 jetons (3 par jour), gagnée en récompense. Utilisée quand la pellicule normale est vide. |
 | **Rareté réelle** | Par groupe et par saison : 5 Légendaires max et **un seul Mythique**. Au-delà, la carte est rétrogradée d'un cran. |
 | **Garantie anti-malchance** | Épique garantie au plus tard à la 20e capture sans Épique, Légendaire à la 60e (si le groupe a encore des Légendaires dispo). |
-| **Fusion** | 3 cartes de la même personne, même rareté → la meilleure monte d'une rareté (stats remises à l'échelle du budget de la rareté), 15 % de chance de devenir holo. Jusqu'à Légendaire. |
+| **Fusion** | 3 cartes de même rareté, soit du même pote, soit 3 inconnus du même type → la meilleure monte d'une rareté (stats remises à l'échelle du budget de la rareté), 15 % de chance de devenir holo. Jusqu'à Légendaire. |
 | **Évolution** | Carte niveau 10 → Éveillée (stats ×1,12), niveau 20 → Ultime (×1,18). Coûte jetons + éclats. Champ `stage` ajouté à la carte. |
 | **Libérer une carte** | Supprime la carte contre des éclats et des jetons (double si holo). |
 
@@ -44,7 +45,7 @@ Routes propres au module (`app/api/economy/[...path]/route.ts`) :
 | `POST economy/cards/evolve` · `cards/recycle` | `{groupId, cardId}` |
 | `POST economy/title` | `{groupId, title}` |
 
-Module engagement : `economy().onExternal(gid, uid, { kind: "bounty.won" | "vote.received" | "potedex.completed", id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès.
+Module engagement : `economy().onExternal(gid, uid, { kind: "bounty.won" | "vote.received" | "potedex.completed" | "collection.tier" | "goal.completed", id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès.
 
 Écran : `src/economy/ui/ProgressionSheet.tsx`, ouvert par le bouton « ★ Progression » de l'en-tête.
 

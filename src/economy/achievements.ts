@@ -19,7 +19,8 @@ export const TIER_NAMES = ['', 'Bronze', 'Argent', 'Or', 'Platine'] as const;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'collector', name: 'Collectionneur', description: 'Capture {n} cartes', counter: 'captures', tiers: [10, 50, 150, 500], title: 'Le Collectionneur' },
-  { id: 'social', name: 'Carnet d’adresses', description: 'Capture {n} personnes différentes', counter: 'uniquePeople', tiers: [5, 15, 40, 100], title: 'Connaît tout le monde' },
+  { id: 'street', name: 'Chasseur de rue', description: 'Capture {n} inconnus', counter: 'strangersCaptured', tiers: [5, 30, 100, 400], title: 'Photographe de rue' },
+  { id: 'social', name: 'Carnet d’adresses', description: 'Capture {n} potes différents', counter: 'uniquePeople', tiers: [3, 8, 15, 30], title: 'Connaît tout le monde' },
   { id: 'night_owl', name: 'Oiseau de nuit', description: 'Capture {n} cartes en mode soirée', counter: 'capturesSoiree', tiers: [5, 25, 100, 300], title: 'Roi·Reine de la nuit' },
   { id: 'fighter', name: 'Bagarreur', description: 'Gagne {n} combats', counter: 'battlesWon', tiers: [5, 30, 100, 300], title: 'Invaincu·e' },
   { id: 'streaker', name: 'Inarrêtable', description: 'Enchaîne {n} victoires', counter: 'bestWinStreak', tiers: [3, 5, 10, 20] },
@@ -35,6 +36,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'level', name: 'Expérience', description: 'Atteins le niveau {n}', counter: 'level', tiers: [5, 15, 30, 60] },
   { id: 'bounty', name: 'Chasseur de primes', description: 'Gagne {n} primes', counter: 'bountiesWon', tiers: [1, 5, 15, 40], title: 'Chasseur·se de primes' },
   { id: 'funny', name: 'Boute-en-train', description: 'Reçois {n} votes « la plus drôle »', counter: 'funnyVotes', tiers: [3, 15, 50, 150], title: 'Clown officiel' },
+  { id: 'curator', name: 'Conservateur', description: 'Atteins {n} paliers de collections partagées', counter: 'collectionTiers', tiers: [1, 5, 15, 40], title: 'Conservateur·rice du musée' },
+  { id: 'team', name: 'Esprit d’équipe', description: 'Réussis {n} objectifs de groupe', counter: 'groupGoals', tiers: [1, 4, 12, 30] },
   // ---- secrets ----
   { id: 'mythic', name: '???', description: 'Capture une carte Mythique', counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
   { id: 'paparazzi', name: 'Paparazzi', description: 'Capture {n} personnes en une seule nuit', counter: 'bestNightCaptures', tiers: [5, 8], secret: true, title: 'Paparazzi' },

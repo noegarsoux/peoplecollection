@@ -26,9 +26,16 @@ const maxc = (p: PlayerProgress, k: keyof PlayerProgress['counters'], v: number)
   p.counters[k] = Math.max(p.counters[k] ?? 0, v);
 };
 
-/** Identifie la personne photographiée : le joueur si c'est un membre, sinon le surnom normalisé. */
-export function personKeyOf(card: { subjectUserId?: string | null; nickname: string }): string {
+export type SubjectKind = 'pote' | 'inconnu';
+
+/**
+ * Identifie la personne photographiée : le joueur si c'est un membre, sinon le surnom normalisé.
+ * `null` pour un·e inconnu·e : chaque inconnu est unique, pas de limite « même personne ».
+ */
+export function personKeyOf(card: { subjectUserId?: string | null; nickname?: string | null; subjectKind?: SubjectKind | string | null }): string | null {
+  if (card.subjectKind === 'inconnu') return null;
   if (card.subjectUserId) return `u:${card.subjectUserId}`;
+  if (!card.nickname) return null;
   return `n:${card.nickname.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
 }
 
@@ -166,16 +173,16 @@ const fmtDelay = (ms: number) => {
 };
 
 /** Vérifie les limites personnelles avant de lancer l'IA (pour ne pas la payer pour rien). */
-export function checkCapture(p: PlayerProgress, personKey: string, nickname: string, baseFilms: number, now: number): CaptureCheck {
+export function checkCapture(p: PlayerProgress, personKey: string | null, nickname: string, baseFilms: number, now: number): CaptureCheck {
   refresh(p, now);
   const c = p.captures;
   if (c.capturesToday >= C.captures.dailyCap)
     return { ok: false, status: 429, reason: `Tu as fait tes ${C.captures.dailyCap} captures du jour. La journée de jeu repart à 6h !` };
-  const last = c.lastCaptureOf[personKey];
+  const last = personKey ? c.lastCaptureOf[personKey] : undefined;
   const cd = C.captures.samePersonCooldownMinutes * MINUTE;
-  if (last && now - last < cd)
+  if (personKey && last && now - last < cd)
     return { ok: false, status: 429, reason: `Tu viens déjà de capturer ${nickname}. Réessaie dans ${fmtDelay(cd - (now - last))}.` };
-  if ((c.week.perPerson[personKey] ?? 0) >= C.captures.samePersonWeeklyCap)
+  if (personKey && (c.week.perPerson[personKey] ?? 0) >= C.captures.samePersonWeeklyCap)
     return { ok: false, status: 429, reason: `Tu as déjà ${C.captures.samePersonWeeklyCap} cartes de ${nickname} cette semaine. Va chasser d'autres têtes !` };
   if (baseFilms > 0) return { ok: true, useBonusFilm: false };
   if (c.bonusFilms > 0) return { ok: true, useBonusFilm: true };
@@ -219,7 +226,7 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
   const notes = refresh(p, at);
   const boost = seasonAt(at).boost;
   const soiree = isSoiree(at);
-  const ctx: EventContext = { soiree, afterHours: isAfterHours(at), newPerson: false };
+  const ctx: EventContext = { soiree, afterHours: isAfterHours(at), newPerson: false, stranger: false };
   const reward: Reward = {};
   const X = C.xp;
   const SP = C.seasons.points;
@@ -227,15 +234,21 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
   switch (e.type) {
     case 'card.captured': {
       const c = p.captures;
-      ctx.newPerson = !p.people[e.personKey];
-      p.people[e.personKey] = (p.people[e.personKey] ?? 0) + 1;
+      const pk = e.personKey;
+      ctx.stranger = !pk;
+      ctx.newPerson = !!pk && !p.people[pk];
+      if (pk) {
+        p.people[pk] = (p.people[pk] ?? 0) + 1;
+        maxc(p, 'maxCopiesOfOnePerson', p.people[pk]);
+        c.lastCaptureOf[pk] = at;
+        c.week.perPerson[pk] = (c.week.perPerson[pk] ?? 0) + 1;
+      } else inc(p, 'strangersCaptured');
       inc(p, 'captures');
       if (soiree) inc(p, 'capturesSoiree');
       if (ctx.afterHours) inc(p, 'capturesAfterHours');
       if (e.isSelf) inc(p, 'selfCaptures');
       if (e.holo) inc(p, 'holosCaptured');
       p.counters.uniquePeople = Object.keys(p.people).length;
-      maxc(p, 'maxCopiesOfOnePerson', p.people[e.personKey]);
       const ri = rarityIndex(e.rarity);
       if (ri === rarityIndex('epique')) inc(p, 'epicsCaptured');
       if (ri === rarityIndex('legendaire')) inc(p, 'legendariesCaptured');
@@ -244,18 +257,16 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
       c.pity.sinceEpic = ri >= rarityIndex('epique') ? 0 : c.pity.sinceEpic + step;
       c.pity.sinceLegendary = ri >= rarityIndex('legendaire') ? 0 : c.pity.sinceLegendary + step;
       c.capturesToday++;
-      c.lastCaptureOf[e.personKey] = at;
-      c.week.perPerson[e.personKey] = (c.week.perPerson[e.personKey] ?? 0) + 1;
       c.night.count++;
       maxc(p, 'bestNightCaptures', c.night.count);
-      let xp = X.capture + X.captureRarityBonus[e.rarity] + (e.holo ? X.holoBonus : 0) + (ctx.newPerson ? X.newPerson : 0);
+      let xp = X.capture + X.captureRarityBonus[e.rarity] + (e.holo ? X.holoBonus : 0) + (ctx.newPerson ? X.newPerson : 0) + (ctx.stranger ? X.stranger : 0);
       if (soiree) {
         xp *= C.soiree.xpMultiplier;
         notes.push({ kind: 'soiree', multiplier: C.soiree.xpMultiplier });
       }
       reward.xp = xp;
       reward.seasonPoints =
-        seasonPoints(p, SP.capture, boost === 'soiree' && soiree) + (ctx.newPerson ? seasonPoints(p, SP.newPerson, boost === 'newPerson') : 0);
+        seasonPoints(p, SP.capture, boost === 'soiree' && soiree) + (ctx.stranger ? seasonPoints(p, SP.stranger, boost === 'newPerson') : 0) + (ctx.newPerson ? seasonPoints(p, SP.newPerson, boost === 'newPerson') : 0);
       break;
     }
     case 'player.captured':
@@ -292,7 +303,7 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
       reward.xp = X.recycle;
       break;
     case 'external': {
-      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted' } as const)[e.kind];
+      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted', 'collection.tier': 'collectionTiers', 'goal.completed': 'groupGoals' } as const)[e.kind];
       if (!counter) break;
       inc(p, counter);
       reward.xp = X.external[e.kind] ?? 0;
@@ -336,7 +347,7 @@ function eventReason(e: GameEvent): string {
     case 'card.evolved': return 'Évolution';
     case 'card.recycled': return 'Carte libérée';
     case 'player.checkin': return 'Connexion du jour';
-    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : 'Potédex complété';
+    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : e.kind === 'potedex.completed' ? 'Potédex complété' : e.kind === 'collection.tier' ? 'Palier de collection' : 'Objectif de groupe';
   }
 }
 

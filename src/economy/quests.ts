@@ -8,6 +8,7 @@ export interface EventContext {
   soiree: boolean;
   afterHours: boolean;
   newPerson: boolean;
+  stranger: boolean;
 }
 
 export interface QuestTemplate {
@@ -29,12 +30,17 @@ const daily = (coins: number, xp: number, sp = 25): Reward => ({ coins, xp, seas
 export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
   // ---------- Quotidiennes ----------
   {
+    id: 'd_strangers', kind: 'daily', label: 'Capture {n} inconnus dans la rue', targets: [2, 3], weight: 14,
+    reward: (n) => daily(25 * n, 40 * n, 30),
+    progress: (e, c) => (e.type === 'card.captured' && c.stranger ? 1 : 0),
+  },
+  {
     id: 'd_capture', kind: 'daily', label: 'Capture {n} personnes', targets: [2, 3], weight: 10,
     reward: (n) => daily(20 * n, 30 * n),
     progress: (e) => (e.type === 'card.captured' ? 1 : 0),
   },
   {
-    id: 'd_new_face', kind: 'daily', label: 'Capture une personne jamais vue dans ta collection', targets: [1], weight: 6,
+    id: 'd_new_face', kind: 'daily', label: 'Capture un pote pas encore dans ta collection', targets: [1], weight: 3,
     reward: () => daily(60, 80, 30),
     progress: (e, c) => (e.type === 'card.captured' && c.newPerson ? 1 : 0),
   },
@@ -77,6 +83,11 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
 
   // ---------- Hebdomadaires ----------
   {
+    id: 'w_strangers', kind: 'weekly', label: 'Capture {n} inconnus', targets: [10, 15], weight: 14,
+    reward: (n) => ({ coins: 15 * n, xp: 30 * n, eclats: 3 * n, seasonPoints: 150 }),
+    progress: (e, c) => (e.type === 'card.captured' && c.stranger ? 1 : 0),
+  },
+  {
     id: 'w_bounty', kind: 'weekly', label: 'Gagne {n} primes', targets: [1, 2], weight: 5,
     reward: (n) => ({ coins: 100 * n, xp: 80 * n, eclats: 15 * n, seasonPoints: 130 }),
     progress: (e) => (e.type === 'external' && e.kind === 'bounty.won' ? 1 : 0),
@@ -87,7 +98,7 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     progress: (e) => (e.type === 'card.captured' ? 1 : 0),
   },
   {
-    id: 'w_new_faces', kind: 'weekly', label: 'Capture {n} personnes différentes jamais vues', targets: [4, 6], weight: 8,
+    id: 'w_new_faces', kind: 'weekly', label: 'Capture {n} potes pas encore dans ta collection', targets: [2, 3], weight: 3,
     reward: (n) => ({ coins: 40 * n, xp: 60 * n, eclats: 10 * n, seasonPoints: 150 }),
     progress: (e, c) => (e.type === 'card.captured' && c.newPerson ? 1 : 0),
   },
