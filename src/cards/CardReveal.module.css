@@ -1,0 +1,120 @@
+/* La révélation : aura qui grimpe les raretés, flash, retournement, éclats. */
+.stage {
+  --w: 300px;
+  --aura: #ff3b2f;
+  --step: 0;
+  position: relative;
+  display: grid; justify-items: center; gap: 22px;
+  padding: calc(var(--w) * 0.22) 0 8px;
+  width: 100%;
+  font-family: var(--pc-font-display), "Archivo", "Archivo Black", system-ui, sans-serif;
+  isolation: isolate;
+}
+/* overflow: clip et non hidden : le flash, en position fixe, doit pouvoir sortir de la scène. */
+.stage[data-backdrop] {
+  border-radius: 28px; overflow: clip; padding-bottom: 28px;
+  background: radial-gradient(circle at 50% 40%, #1a0f10, #070405 70%);
+}
+.holder {
+  position: relative; z-index: 2; width: var(--w); cursor: pointer; outline: none;
+  animation: float 3.6s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+.holder:focus-visible { outline: 3px solid #ffd400; outline-offset: 8px; border-radius: 18px; }
+.stage[data-stage="revealed"] .holder { cursor: default; animation: land 0.9s cubic-bezier(0.2, 0.9, 0.2, 1.25) both; }
+.stage[data-stage="charging"] .holder { animation: none; }
+.stage[data-stage="charging"] .shaker { animation: shake 0.34s cubic-bezier(0.3, 0, 0.2, 1) both; }
+
+/* Aura : un halo qui prend la couleur du palier en cours. */
+.aura, .ring, .rays {
+  position: absolute; left: 50%; top: calc(var(--w) * 0.22 + var(--w) * 0.7);
+  width: calc(var(--w) * 1.9); aspect-ratio: 1; translate: -50% -50%;
+  border-radius: 50%; pointer-events: none; z-index: 0;
+}
+.aura {
+  background: radial-gradient(circle, var(--aura) 0%, color-mix(in oklab, var(--aura) 40%, transparent) 34%, transparent 66%);
+  opacity: 0.38; filter: blur(calc(var(--w) * 0.06));
+  animation: breathe 3.6s ease-in-out infinite;
+}
+.stage[data-stage="charging"] .aura { animation: pulse 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; opacity: calc(0.5 + var(--step) * 0.09); }
+.stage[data-stage="revealed"] .aura { animation: bloom 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ring { display: none; border: 3px solid var(--aura); width: calc(var(--w) * 0.9); }
+.stage[data-stage="charging"] .ring { display: block; animation: ring 0.6s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+
+/* Rayons : réservés aux Légendes et aux Mythes. */
+.rays {
+  display: none; width: calc(var(--w) * 2.6);
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--aura) 70%, transparent) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 66%);
+  mask-image: radial-gradient(circle, #000 12%, transparent 66%);
+  opacity: 0.4;
+}
+.stage[data-stage="revealed"][data-rank="4"] .rays,
+.stage[data-stage="revealed"][data-rank="5"] .rays { display: block; animation: spin 26s linear infinite, fadeIn 1.2s ease both; }
+.stage[data-rank="5"] .rays {
+  background: repeating-conic-gradient(from 0deg, #ff5fa8 0deg 4deg, transparent 4deg 12deg, #ffd84d 12deg 16deg, transparent 16deg 24deg, #5fffc2 24deg 28deg, transparent 28deg 36deg, #59b4ff 36deg 40deg, transparent 40deg 48deg);
+}
+
+.canvas { position: absolute; inset: calc(var(--w) * -0.5) calc(50% - var(--w) * 1.25) auto; width: calc(var(--w) * 2.5); height: calc(var(--w) * 2.6); pointer-events: none; z-index: 3; }
+
+.caption { position: relative; z-index: 2; min-height: 84px; text-align: center; color: #fff4ee; display: grid; align-content: start; }
+.caption p { margin: 0; }
+.hint {
+  font: 600 13px/1 var(--pc-font-data), ui-monospace, monospace; letter-spacing: 0.22em; text-transform: uppercase;
+  opacity: 0.75; animation: blink 1.8s ease-in-out infinite;
+}
+.climb {
+  font-size: 30px; font-weight: 900; font-stretch: 62%; font-variation-settings: "wdth" 62;
+  text-transform: uppercase; color: var(--aura); animation: pop 0.3s cubic-bezier(0.2, 0.9, 0.2, 1.4) both;
+  text-shadow: 0 0 24px color-mix(in oklab, var(--aura) 60%, transparent);
+}
+.tier {
+  font-size: clamp(40px, calc(var(--w) * 0.2), 72px); font-weight: 900; font-stretch: 62%; font-variation-settings: "wdth" 62;
+  text-transform: uppercase; line-height: 0.9; color: var(--aura);
+  text-shadow: 0 0 34px color-mix(in oklab, var(--aura) 55%, transparent);
+}
+.tier span { display: inline-block; animation: letter 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.5) both; }
+.stage[data-rank="5"] .tier { text-shadow: none; }
+.stage[data-rank="5"] .tier span {
+  background: linear-gradient(100deg, #ff5fa8, #ffd84d, #5fffc2, #59b4ff, #c770ff, #ff5fa8); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: letter 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.5) both, slide 3s linear infinite;
+}
+.sub {
+  margin-top: 10px !important;
+  font: 600 12px/1.3 var(--pc-font-data), ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgb(255 244 238 / 0.62); animation: fadeIn 0.6s 0.7s ease both;
+}
+
+/* Le flash : plein écran, comme si on venait de te prendre en photo. */
+.flash {
+  position: fixed; inset: 0; z-index: 999; pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, #fff 0%, #fffbe6 40%, rgb(255 255 255 / 0.85) 100%);
+  animation: flash 0.75s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-10px) rotate(1.2deg); } }
+@keyframes breathe { 0%, 100% { transform: scale(0.92); opacity: 0.3; } 50% { transform: scale(1.04); opacity: 0.45; } }
+@keyframes pulse { 0% { transform: scale(0.7); } 60% { transform: scale(calc(1.06 + var(--step) * 0.05)); } 100% { transform: scale(calc(1 + var(--step) * 0.04)); } }
+@keyframes ring { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(calc(1.9 + var(--step) * 0.15)); opacity: 0; } }
+@keyframes shake {
+  0% { transform: translate(0, 0) rotate(0) scale(1); }
+  20% { transform: translate(calc(-2px - var(--step) * 1.4px), 1px) rotate(calc(-0.6deg - var(--step) * 0.35deg)) scale(calc(1.02 + var(--step) * 0.008)); }
+  45% { transform: translate(calc(2px + var(--step) * 1.4px), -1px) rotate(calc(0.6deg + var(--step) * 0.35deg)); }
+  70% { transform: translate(calc(-1px - var(--step) * 0.7px), 0) rotate(calc(-0.3deg - var(--step) * 0.15deg)); }
+  100% { transform: translate(0, 0) rotate(0) scale(1); }
+}
+@keyframes land { 0% { transform: scale(0.82) translateY(14px); } 55% { transform: scale(1.07) translateY(-8px); } 100% { transform: scale(1) translateY(0); } }
+@keyframes bloom { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.12); opacity: 0.5; } }
+@keyframes flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes letter { from { transform: translateY(0.5em) scale(0.5) rotate(8deg); opacity: 0; } }
+@keyframes slide { to { background-position: -300% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .holder, .aura, .rays, .hint, .tier, .tier span { animation: none !important; }
+  .flash { animation-duration: 0.3s; }
+}

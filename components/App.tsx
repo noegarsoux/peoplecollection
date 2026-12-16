@@ -17,6 +17,8 @@ import {
   simulateBattle,
   type BattleResult,
 } from "@/lib/game";
+import { CardReveal } from "@/src/cards/CardReveal";
+import { toCardView } from "@/src/cards/adapter";
 import { LiveCamera, type Shot } from "./LiveCamera";
 import { ToneOnboarding, ToneSetting, type Tone } from "./ToneChoice";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
@@ -371,10 +373,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       )}
       {!preview && err && <div className="error">{err}</div>}
       {result && (
-        <div className="panel stack reveal" style={{ textAlign: "center" }}>
-          <h2>{rarityOf(result.rarity).label}{result.holo ? " holo" : ""} !</h2>
-          <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
-        </div>
+        <CardReveal key={result.id} card={toCardView(result)} width={260} backdrop />
       )}
       <p className="muted small">L'IA se moque de la tenue, de la pose, de l'attitude et du décor, jamais du corps ni du visage. Seules les photos prises ici, en direct, comptent. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
     </div>

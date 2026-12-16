@@ -110,58 +110,27 @@ main { max-width: 980px; margin: 0 auto; padding: 20px 16px calc(110px + var(--s
 
 /* --- Cartes ---------------------------------------------------------------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr)); gap: 14px; }
+/* Le rendu des cartes vit dans src/cards (PersonCard). Ici, seulement l'enveloppe cliquable. */
 .tcard {
-  --frame: #b9aaa6;
-  --type: #888;
   position: relative;
-  aspect-ratio: 63 / 88;
-  border-radius: 16px;
-  padding: 7px;
-  background: var(--frame);
-  color: #1a0d0d;
-  cursor: pointer;
-  border: 0;
-  text-align: left;
   display: block;
   width: 100%;
-  box-shadow: 0 4px 0 rgba(0,0,0,.18);
-  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
 }
-.tcard[data-r="peu-commune"] { --frame: #7fc8a9; }
-.tcard[data-r="rare"] { --frame: #4f8cff; }
-.tcard[data-r="epique"] { --frame: #b46bff; }
-.tcard[data-r="legendaire"] { --frame: linear-gradient(135deg, #ffd400, #ff8a00 50%, #ffd400); }
-.tcard[data-r="mythique"] { --frame: linear-gradient(135deg, #ff3b2f, #ffd400, #2fb8a6, #3d6bff, #ff2f8a); }
-.tcard .inner { position: relative; height: 100%; border-radius: 11px; background: #fff8f3; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
-.tcard .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px 4px; }
-.tcard .name { font-family: "Archivo Black", sans-serif; font-size: 14px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tcard .pv { font-weight: 700; font-size: 12px; white-space: nowrap; color: var(--red-deep); }
-.tcard .photo { position: relative; margin: 0 6px; border-radius: 8px; background: #2a1a18 center / cover no-repeat; overflow: hidden; }
-.tcard .photo.hidden { background: repeating-linear-gradient(45deg, #2a1a18 0 10px, #3a2321 10px 20px); }
-.tcard .photo .badge { position: absolute; left: 6px; bottom: 6px; background: var(--type); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-.tcard .photo .lvl { position: absolute; right: 6px; top: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
-.tcard .foot { padding: 5px 8px 7px; display: grid; gap: 2px; }
-.tcard .title { font-size: 11.5px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tcard .mini-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); font-size: 11px; font-weight: 700; color: #6e5551; }
-.tcard .rarity { font-size: 10.5px; font-weight: 700; text-transform: none; color: #6e5551; display: flex; justify-content: space-between; }
-.tcard.holo::after, .tcard[data-r="mythique"]::after, .tcard[data-r="legendaire"]::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .45;
-  background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.9) 35%, rgba(255,0,180,.5) 42%, rgba(0,220,255,.5) 50%, transparent 62%);
-  background-size: 250% 250%;
-  animation: shine 4s linear infinite;
-}
-@keyframes shine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-@media (prefers-reduced-motion: reduce) { .tcard::after { animation: none !important; } .reveal { animation: none !important; } }
+.tcard:not([tabindex="0"]) { cursor: default; }
 .tcard.selected { outline: 4px solid var(--yellow); outline-offset: 2px; }
-.tcard .check { position: absolute; top: 10px; left: 10px; z-index: 2; background: var(--yellow); color: #1a0d0d; border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 800; }
+.tcard .check { position: absolute; top: -8px; left: -8px; z-index: 5; background: var(--yellow); color: #1a0d0d; border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 800; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none !important; } }
 
-/* Grande carte (détail) */
+/* --- Fiche ----------------------------------------------------------------- */
 .big { max-width: 360px; margin: 0 auto; }
-.big .tcard { cursor: default; }
-.big .tcard .name { font-size: 22px; }
-.big .tcard .pv { font-size: 16px; }
-.big .tcard .title { font-size: 15px; white-space: normal; }
-.big .tcard .rarity { font-size: 13px; }
+.big .tcard { cursor: default; border-radius: 18px; }
 .stat-bars { display: grid; gap: 8px; }
 .stat-bars .bar { display: grid; grid-template-columns: 44px minmax(0,1fr) 40px; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }
 .stat-bars .track { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }

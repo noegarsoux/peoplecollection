@@ -38,12 +38,12 @@ export const TYPE_INFO: Record<CardType, { color: string; blurb: string }> = {
 // Budgets et power volontairement resserrés : un cran de rareté d'écart donne environ
 // deux victoires sur trois à l'équipe la plus rare, pas neuf sur dix (mesuré par npm run bench:cardgen).
 export const RARITIES = [
-  { id: "commune", label: "Commune", weight: 50, budget: 200, power: 1.0 },
-  { id: "peu-commune", label: "Peu commune", weight: 27, budget: 208, power: 1.03 },
-  { id: "rare", label: "Rare", weight: 14, budget: 216, power: 1.06 },
-  { id: "epique", label: "Épique", weight: 6.5, budget: 226, power: 1.1 },
-  { id: "legendaire", label: "Légendaire", weight: 2.2, budget: 238, power: 1.14 },
-  { id: "mythique", label: "Mythique", weight: 0.3, budget: 252, power: 1.2 },
+  { id: "commune", label: "Quidam", weight: 50, budget: 200, power: 1.0 },
+  { id: "peu-commune", label: "Habitué", weight: 27, budget: 208, power: 1.03 },
+  { id: "rare", label: "Tête d'affiche", weight: 14, budget: 216, power: 1.06 },
+  { id: "epique", label: "Icône", weight: 6.5, budget: 226, power: 1.1 },
+  { id: "legendaire", label: "Légende", weight: 2.2, budget: 238, power: 1.14 },
+  { id: "mythique", label: "Mythe", weight: 0.3, budget: 252, power: 1.2 },
 ] as const;
 export type RarityId = (typeof RARITIES)[number]["id"];
 export const rarityOf = (id: string) => RARITIES.find((r) => r.id === id) ?? RARITIES[0];
