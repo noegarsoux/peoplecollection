@@ -309,7 +309,9 @@ export class EngagementService {
       toast.push(say(COPY.seriePalier, `${gid}:${uid}:${day}`, { n: st.milestone.days, c: st.milestone.coins }));
       await log(gid, { at: now, kind: "serie", uid, n: st.milestone.days });
     }
-    const rf = updateRafale(player.rafale, now, key);
+    // Les captures d'inconnu·es ne nourrissent pas la rafale : aucune prime à photographier des gens au hasard.
+    const stranger = card.subjectKind === "inconnu";
+    const rf = stranger ? { rafale: player.rafale, combo: 0, bonus: 0 } : updateRafale(player.rafale, now, key);
     player.rafale = rf.rafale;
     if (rf.bonus) {
       coins += rf.bonus;

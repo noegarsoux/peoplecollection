@@ -31,6 +31,8 @@ export type CardLite = {
   holo: boolean;
   createdAt: number;
   reported?: boolean;
+  /** « inconnu » (PR #7 de la base) : ne rapporte aucun bonus de chasse, pour ne pas pousser à photographier des inconnus. */
+  subjectKind?: string;
 };
 
 export type Streak = { count: number; best: number; lastDay: string | null };
