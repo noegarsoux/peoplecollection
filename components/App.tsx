@@ -18,6 +18,9 @@ import {
   type BattleResult,
 } from "@/lib/game";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
+import HuntSheet from "@/src/engagement/ui/HuntSheet";
+import VoteBar from "@/src/engagement/ui/VoteBar";
+import huntCss from "@/src/engagement/ui/hunt.module.css";
 
 type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
@@ -49,6 +52,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("collection");
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [toast, setToast] = useState<string>("");
+  const [showHunt, setShowHunt] = useState(false);
+  const [badge, setBadge] = useState<{ unread: number; streak: number; streakDanger: boolean; wantedMe: boolean } | null>(null);
 
   const loadMe = useCallback(async () => {
     try {
@@ -82,6 +87,24 @@ export default function App() {
     const t = setInterval(refresh, 20000);
     return () => clearInterval(t);
   }, [gid, refresh]);
+  const loadBadge = useCallback(() => {
+    if (gid) api(`engagement/badge?g=${gid}`).then(setBadge, () => {});
+  }, [gid]);
+  useEffect(() => {
+    loadBadge();
+    const t = setInterval(loadBadge, 30000);
+    return () => clearInterval(t);
+  }, [loadBadge]);
+  // Lien d'une notification push : /?g=<groupe>&hunt=1
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.get("hunt") && me) {
+      const g = q.get("g");
+      if (g && me.groups.some((x) => x.id === g)) setGid(g);
+      setShowHunt(true);
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  }, [me]);
   useEffect(() => {
     const fromHash = () => {
       const h = location.hash.slice(1) as Tab;
@@ -130,6 +153,10 @@ export default function App() {
             <div className="pills">
               <span className="pill" title="Jetons">{state.member.coins} jetons</span>
               <span className="pill" title="Pellicule">{state.member.films}/{FILM_MAX} photos</span>
+              <button className="pill" style={{ border: 0, color: "inherit", font: "inherit", cursor: "pointer", position: "relative" }} onClick={() => setShowHunt(true)} aria-label="Chasse : Potédex, avis de recherche, récap">
+                {badge?.streakDanger ? "⏳" : badge?.wantedMe ? "🎯" : "🔥"} {badge?.streak ?? 0}
+                {badge?.unread ? <span className={huntCss.dot}>{badge.unread}</span> : null}
+              </button>
             </div>
           )}
         </div>
@@ -139,7 +166,7 @@ export default function App() {
         {!state ? (
           <div className="loader"><div className="spin" /><p className="muted">Chargement du groupe…</p></div>
         ) : tab === "capturer" ? (
-          <Capture state={state} onCreated={(c) => { refresh(); setOpenCard(c.id); }} />
+          <Capture state={state} onCreated={(c) => { refresh(); loadBadge(); setOpenCard(c.id); }} />
         ) : tab === "collection" ? (
           <Collection state={state} open={setOpenCard} go={go} />
         ) : tab === "combat" ? (
@@ -158,6 +185,19 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {showHunt && state && (
+        <HuntSheet
+          gid={gid}
+          meId={state.me.id}
+          cards={state.cards}
+          members={state.members}
+          coins={state.member.coins}
+          onClose={() => { setShowHunt(false); loadBadge(); }}
+          openCard={setOpenCard}
+          refresh={refresh}
+          notify={notify}
+        />
+      )}
       {card && state && <CardSheet card={card} state={state} onClose={() => setOpenCard(null)} refresh={refresh} notify={notify} />}
     </>
   );
@@ -267,6 +307,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ClientCard | null>(null);
+  const [hunt, setHunt] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const m = state.member;
   const nextFilm = m.films < FILM_MAX ? Math.max(0, Math.ceil((m.filmsAt + FILM_REGEN_MS - Date.now()) / 60000)) : 0;
@@ -289,8 +330,9 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       form.set("nickname", nickname);
       form.set("consent", consent ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
-      const { card } = await api<{ card: ClientCard }>("capture", { form });
+      const { card, engagement } = await api<{ card: ClientCard; engagement?: { notifications: string[] } | null }>("capture", { form });
       setResult(card);
+      setHunt(engagement?.notifications ?? []);
       setFile(null);
       setPreview("");
       setNickname("");
@@ -350,7 +392,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
               <option value="">Non, ou je ne sais pas</option>
               {state.members.map((p) => <option key={p.userId} value={p.userId}>{p.username}</option>)}
             </select>
-            <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment.</span>
+            <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment. C'est aussi ce qui fait compter le Potédex et les primes.</span>
           </label>
           <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
@@ -368,6 +410,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
         <div className="panel stack reveal" style={{ textAlign: "center" }}>
           <h2>{rarityOf(result.rarity).label}{result.holo ? " holo" : ""} !</h2>
           <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
+          {hunt.length > 0 && <ul className={huntCss.toastList} style={{ padding: 0, margin: 0 }}>{hunt.map((h, i) => <li key={i}>{h}</li>)}</ul>}
         </div>
       )}
       <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Une photo par personne suffit : la photo originale n'est visible que par les membres du groupe et disparaît quand la carte est supprimée.</p>
@@ -473,6 +516,7 @@ function CardSheet({ card, state, onClose, refresh, notify }: { card: ClientCard
           <p className="muted">{card.title} · {card.type} · bat les {beats(card.type)}</p>
         </div>
         {card.flavor && <p style={{ fontStyle: "italic" }}>« {card.flavor} »</p>}
+        <VoteBar gid={state.group.id} cardId={card.id} meId={me} creatorId={card.creatorId} subjectUserId={card.subjectUserId} reported={card.reported} />
         <StatBars card={card} />
         <Abilities card={card} />
         <div className="row small muted">
