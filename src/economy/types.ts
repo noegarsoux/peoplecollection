@@ -34,6 +34,9 @@ export type CounterKey =
   | 'maxCopiesOfOnePerson'
   | 'bestNightCaptures'
   | 'bestLoginStreak'
+  | 'bountiesWon'
+  | 'funnyVotes'
+  | 'potedexCompleted'
   | 'coinsEarned';
 
 export interface LedgerEntry {
@@ -156,7 +159,11 @@ export type GameEvent =
   | { type: 'card.fused'; id: string; at: number; cardId: string; newRarity: Rarity }
   | { type: 'card.evolved'; id: string; at: number; cardId: string; newStage: number }
   | { type: 'card.recycled'; id: string; at: number; cardId: string; rarity: Rarity }
-  | { type: 'player.checkin'; id: string; at: number };
+  | { type: 'player.checkin'; id: string; at: number }
+  /** Événements du module engagement (src/engagement). */
+  | { type: 'external'; id: string; at: number; kind: ExternalKind };
+
+export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed';
 
 export type Notification =
   | { kind: 'level_up'; level: number; reward: Reward }

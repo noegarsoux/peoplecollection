@@ -46,6 +46,7 @@ export const ECONOMY = {
     evolution: 80,
     recycle: 5,
     checkin: 10,
+    external: { 'bounty.won': 60, 'vote.received': 15, 'potedex.completed': 200 } as Record<string, number>,
   },
 
   captures: {
@@ -139,6 +140,7 @@ export const ECONOMY = {
       fusion: 20,
       evolution: 30,
       checkin: 5,
+      external: { 'bounty.won': 15, 'vote.received': 5, 'potedex.completed': 50 } as Record<string, number>,
     },
     themeBoost: 2,
   },

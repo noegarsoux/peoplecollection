@@ -69,7 +69,18 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     progress: (e) => (e.type === 'card.captured' && atLeast(e.rarity, 'rare') ? 1 : 0),
   },
 
+  {
+    id: 'd_funny', kind: 'daily', label: 'Reçois un vote « la plus drôle »', targets: [1], weight: 3,
+    reward: () => daily(40, 50, 25),
+    progress: (e) => (e.type === 'external' && e.kind === 'vote.received' ? 1 : 0),
+  },
+
   // ---------- Hebdomadaires ----------
+  {
+    id: 'w_bounty', kind: 'weekly', label: 'Gagne {n} primes', targets: [1, 2], weight: 5,
+    reward: (n) => ({ coins: 100 * n, xp: 80 * n, eclats: 15 * n, seasonPoints: 130 }),
+    progress: (e) => (e.type === 'external' && e.kind === 'bounty.won' ? 1 : 0),
+  },
   {
     id: 'w_capture', kind: 'weekly', label: 'Capture {n} personnes', targets: [12, 18], weight: 10,
     reward: (n) => ({ coins: 15 * n, xp: 25 * n, eclats: 2 * n, seasonPoints: 120 }),

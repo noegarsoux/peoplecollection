@@ -233,6 +233,13 @@ describe('progression', () => {
     assert.equal(p.counters.battlesWon, 5);
   });
 
+  it('événements engagement : idempotents, comptés dans les succès', async () => {
+    const out = await eco.onExternal(G, ALICE, { kind: 'bounty.won', id: 'prime1' });
+    await eco.onExternal(G, ALICE, { kind: 'bounty.won', id: 'prime1' });
+    assert.ok(out.notifications.some((n) => n.kind === 'achievement' && n.achievementId === 'bounty'));
+    assert.equal((await store.loadProfile(G, ALICE))!.counters.bountiesWon, 1);
+  });
+
   it('nouvelle saison : archive et remet le pass à zéro', async () => {
     for (let i = 0; i < 3; i++) await eco.onBattle(G, ALICE, `s${i}`, true, true);
     now = seasonAt(T0).endsAt + HOUR;

@@ -33,12 +33,15 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'legend_hunter', name: 'Chasseur de légendes', description: 'Obtiens {n} cartes Légendaires', counter: 'legendariesCaptured', tiers: [1, 3, 8, 20] },
   { id: 'shiny', name: 'Ça brille', description: 'Obtiens {n} cartes holo', counter: 'holosCaptured', tiers: [1, 5, 15, 40] },
   { id: 'level', name: 'Expérience', description: 'Atteins le niveau {n}', counter: 'level', tiers: [5, 15, 30, 60] },
+  { id: 'bounty', name: 'Chasseur de primes', description: 'Gagne {n} primes', counter: 'bountiesWon', tiers: [1, 5, 15, 40], title: 'Chasseur·se de primes' },
+  { id: 'funny', name: 'Boute-en-train', description: 'Reçois {n} votes « la plus drôle »', counter: 'funnyVotes', tiers: [3, 15, 50, 150], title: 'Clown officiel' },
   // ---- secrets ----
   { id: 'mythic', name: '???', description: 'Capture une carte Mythique', counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
   { id: 'paparazzi', name: 'Paparazzi', description: 'Capture {n} personnes en une seule nuit', counter: 'bestNightCaptures', tiers: [5, 8], secret: true, title: 'Paparazzi' },
   { id: 'after', name: 'Fermeture des lumières', description: 'Capture quelqu’un entre 5h et 6h du matin', counter: 'capturesAfterHours', tiers: [1], secret: true, title: 'Dernier·e debout' },
   { id: 'narcissus', name: 'Narcisse', description: 'Capture-toi toi-même', counter: 'selfCaptures', tiers: [1], secret: true, title: 'Narcisse' },
   { id: 'obsessed', name: 'Obsession', description: 'Capture {n} fois la même personne', counter: 'maxCopiesOfOnePerson', tiers: [10], secret: true, title: 'Fan n°1' },
+  { id: 'potedex', name: 'Potédex', description: 'Complète le Potédex du groupe', counter: 'potedexCompleted', tiers: [1], secret: true, title: 'Maître du Potédex' },
   { id: 'recycler', name: 'Écolo', description: 'Libère {n} cartes', counter: 'recycled', tiers: [10, 50], secret: true },
 ];
 

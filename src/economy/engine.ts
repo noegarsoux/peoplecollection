@@ -291,6 +291,14 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
       inc(p, 'recycled');
       reward.xp = X.recycle;
       break;
+    case 'external': {
+      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted' } as const)[e.kind];
+      if (!counter) break;
+      inc(p, counter);
+      reward.xp = X.external[e.kind] ?? 0;
+      reward.seasonPoints = SP.external[e.kind] ?? 0;
+      break;
+    }
     case 'player.checkin': {
       const day = gameDayKey(at);
       const s = p.streak;
@@ -328,6 +336,7 @@ function eventReason(e: GameEvent): string {
     case 'card.evolved': return 'Évolution';
     case 'card.recycled': return 'Carte libérée';
     case 'player.checkin': return 'Connexion du jour';
+    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : 'Potédex complété';
   }
 }
 

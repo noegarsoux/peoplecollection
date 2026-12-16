@@ -9,7 +9,7 @@ import * as E from './engine';
 import { seasonAt } from './seasons';
 import { gameDayKey } from './time';
 import type { EconomyStore } from './store';
-import type { GameEvent, Notification, PlayerProgress, Rarity, Reward } from './types';
+import type { ExternalKind, GameEvent, Notification, PlayerProgress, Rarity, Reward } from './types';
 import { buildView } from './view';
 
 export interface Outcome<T = {}> {
@@ -153,6 +153,14 @@ export class EconomyService {
 
   async onTrade(gid: string, uid: string, tradeId: string) {
     return this.event(gid, uid, { type: 'trade.completed', id: `trd:${tradeId}:${uid}`, at: this.clock() });
+  }
+
+  /**
+   * Événements du module engagement (prime gagnée, vote reçu, Potédex complété).
+   * `id` doit être unique et stable : l'appel est idempotent.
+   */
+  async onExternal(gid: string, uid: string, ev: { kind: ExternalKind; id: string }) {
+    return this.event(gid, uid, { type: 'external', id: `ext:${ev.kind}:${ev.id}`, at: this.clock(), kind: ev.kind });
   }
 
   // ---- actions du joueur -----------------------------------------------------------
