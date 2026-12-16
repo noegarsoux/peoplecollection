@@ -8,7 +8,16 @@
     "test:minigames": "node --experimental-strip-types --test \"src/minigames/__tests__/*.test.ts\"",
     "build": "next build",
     "start": "next start",
-    "test:battle": "node --experimental-strip-types scripts/battle-test.ts"
+    "test:battle": "tsx --test src/battle/engine.test.ts src/battle/server/matches.test.ts",
+    "sim:battle": "tsx scripts/battle-sim.ts",
+    "test:cardgen": "node --experimental-strip-types --test \"src/cardgen/__tests__/*.test.ts\"",
+    "bench:cardgen": "node --experimental-strip-types scripts/cardgen-bench.ts",
+    "test:economy": "tsx --test src/economy/__tests__/*.test.ts",
+    "sim:economy": "tsx scripts/economy-sim.ts",
+    "test:engagement": "tsx --test src/engagement/__tests__/*.test.ts",
+    "test:social": "tsx --test src/social/tests/social.test.ts",
+    "test:collections": "tsx --test src/collections/__tests__/*.test.ts",
+    "dev:redis": "node scripts/dev-redis.mjs"
   },
   "engines": {
     "node": ">=22.13"
@@ -23,12 +32,15 @@
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }

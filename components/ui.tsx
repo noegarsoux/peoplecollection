@@ -1,6 +1,8 @@
 "use client";
-import { useEffect } from "react";
-import { type Card, KIND_LABEL, TYPE_INFO, levelFromXp, rarityOf, scaledStats } from "@/lib/game";
+import { useEffect, useMemo } from "react";
+import { type Card, KIND_LABEL, scaledStats } from "@/lib/game";
+import { PersonCard } from "@/src/cards/PersonCard";
+import { toCardView } from "@/src/cards/adapter";
 
 export type ClientCard = Card & { photo: string | null };
 
@@ -22,49 +24,19 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 }
 
 export function TCard({ card, onClick, selected, size }: { card: ClientCard; onClick?: () => void; selected?: boolean; size?: "big" }) {
-  const s = scaledStats(card);
-  const lvl = levelFromXp(card.xp);
-  const hidden = card.photo === "hidden";
+  const view = useMemo(() => toCardView(card), [card]);
   return (
     <button
       type="button"
-      className={`tcard${card.holo ? " holo" : ""}${selected ? " selected" : ""}`}
-      data-r={card.rarity}
-      style={{ ["--type" as any]: TYPE_INFO[card.type]?.color }}
+      className={`tcard${selected ? " selected" : ""}`}
       onClick={onClick}
       aria-label={`${card.nickname}, ${card.title}`}
+      aria-pressed={selected}
       tabIndex={onClick ? 0 : -1}
     >
       {selected && <span className="check">✓</span>}
-      <div className="inner">
-        <div className="head">
-          <span className="name">{card.nickname}</span>
-          <span className="pv">{s.pv * 3} PV</span>
-        </div>
-        <div
-          className={`photo${hidden ? " hidden" : ""}`}
-          style={card.photo && !hidden ? { backgroundImage: `url("${card.photo}")` } : undefined}
-        >
-          <span className="badge">{card.type}</span>
-          <span className="lvl">Niv. {lvl}</span>
-        </div>
-        <div className="foot">
-          <span className="title">{card.title}</span>
-          <span className="mini-stats">
-            <span>ATQ {s.atk}</span>
-            <span>DEF {s.def}</span>
-            <span>VIT {s.vit}</span>
-          </span>
-          <span className="rarity">
-            <span>
-              {rarityOf(card.rarity).label}
-              {card.holo ? " · Holo" : ""}
-            </span>
-            <span>#{String(card.serial).padStart(3, "0")}</span>
-          </span>
-        </div>
-      </div>
-      {size === "big" && null}
+      {/* En grand : la carte suit le doigt et le gyroscope. En grille : seulement la souris. */}
+      <PersonCard card={view} tilt={size === "big" ? "full" : "hover"} />
     </button>
   );
 }
@@ -162,6 +134,35 @@ export const Icon = {
       <path d="M2.5 20c1-4 3.5-6 6.5-6s5.5 2 6.5 6" />
       <circle cx="17" cy="7" r="2.5" />
       <path d="M17 12.5c2.5 0 4 1.8 4.5 4.5" />
+    </svg>
+  ),
+  quest: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  ),
+  coin: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v9M9.5 9.5h4a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5h4" strokeWidth="1.9" />
+    </svg>
+  ),
+  film: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+      <path d="M8 3.5v17M16 3.5v17M4 9h4M4 15h4M16 9h4M16 15h4" strokeWidth="1.9" />
+    </svg>
+  ),
+  flame: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-2.6 1.5-4.3 3-5.8.3 1.6 1 2.5 2 3C10.2 8.5 11 5.5 14 3c0 3 4.5 5.5 4.5 11.2C18.5 18.2 15.9 21 12 21z" />
+    </svg>
+  ),
+  chevron: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5l7 7-7 7" />
     </svg>
   ),
 };

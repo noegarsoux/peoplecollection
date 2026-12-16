@@ -23,6 +23,7 @@ lib/
   db.ts                    client Redis partagé `redis()` + clés `K.*`
   auth.ts                  sessions : `currentUserId()`
 src/                       modules des fils parallèles (src/battle, src/cardgen, src/social…)
+  economy/                 progression : niveaux, éclats, quêtes, succès, saisons, fusion/évolution (voir src/economy/README.md)
 ```
 
 Alias d'import : `@/` = racine du repo (`@/lib/game`, `@/src/battle/...`).
@@ -43,6 +44,17 @@ Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `ap
 | `group:{gid}:feed` | liste d'événements (150 max) |
 | `group:{gid}:trades` | hash tradeId → Trade |
 | `group:{gid}:battles` | liste des combats (200 max) |
+| `eng:*` | couche d'engagement : Potédex, primes, drôlerie, alertes (voir `src/engagement/README.md`) |
+| `col:{gid}:paid:*` | récompenses des collections partagées et objectifs déjà versées (voir `src/collections/README.md`) |
+
+## Combat « Baston » (`src/battle/`)
+
+Combat 3 contre 3 au tour par tour, tours simultanés (capacité, garde ou changement choisis en secret). Moteur pur TypeScript et déterministe (`engine.ts`) : un combat se rejoue à partir de (cartes, seed, actions). Données dans `data/` (47 capacités, 12 statuts, 8 lieux, talents de type), IA à 3 niveaux (`ai.ts`), serveur de matchs (`server/`, clés Redis `baston:*`), routes `app/api/baston/*`, interface `ui/` (hub + arène). Modes : bots, défi fantôme (équipe de défense d'un pote pilotée par l'IA, classé), duel en direct ou par correspondance (classé). Démo sans compte : `/baston/demo`.
+
+```
+npm run test:battle   # moteur + serveur
+npm run sim:battle    # banc d'équilibrage (taux de victoire par type, rareté, IA)
+```
 
 ## Lancer en local
 
@@ -51,6 +63,23 @@ npm install
 cp .env.example .env.local   # remplir KV_REST_API_URL / KV_REST_API_TOKEN au minimum
 npm run dev
 ```
+
+### Tout faire tourner sans Vercel ni Upstash
+
+Pour tester le jeu complet sur sa machine (ou dans une CI), sans aucun compte :
+
+```
+npm run dev:redis            # redis-server local + passerelle REST compatible Upstash sur :8079
+# .env.local
+KV_REST_API_URL=http://127.0.0.1:8079
+KV_REST_API_TOKEN=local
+SESSION_SECRET=nimporte-quoi
+PHOTOS_DIR=.data/photos      # photos sur disque au lieu de Vercel Blob
+AI_PROVIDER=cursor-only      # sans CURSOR_API_KEY : carte de secours immédiate, sans appel réseau
+npm run dev
+```
+
+`scripts/dev-redis.mjs` demande seulement que `redis-server` soit installé. Le stockage des photos passe partout par `lib/photos.ts` (`savePhoto`, `readPhoto`, `deletePhoto`) : c'est le seul endroit qui connaît Vercel Blob.
 
 ## Vie privée
 
