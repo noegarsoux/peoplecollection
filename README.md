@@ -1,0 +1,57 @@
+# People Collection
+
+Jeu de cartes à collectionner entre potes : on prend un ami en photo (avec son accord), une IA analyse la photo et génère sa carte (type, rareté, stats, capacités). Collection, combats 3 contre 3, échanges, classement, groupes privés.
+
+## Stack
+
+- Next.js 16 (App Router) sur Vercel, app web mobile installable (PWA).
+- Upstash Redis pour les données, Vercel Blob **privé** pour les photos (servies via `/api/photo/:id` après contrôle d'appartenance au groupe).
+- IA : SDK Cursor (`CURSOR_API_KEY`, facturé sur le forfait Cursor) puis Vercel AI Gateway en secours, puis une carte de secours tirée au hasard.
+
+## Arborescence
+
+```
+app/
+  api/[...path]/route.ts   toutes les routes de la base (auth, groupes, capture, cartes, combat, échanges)
+  page.tsx, layout.tsx, globals.css, manifest.ts
+components/
+  App.tsx                  l'interface (onglets Collection, Combat, Photo, Échanges, Groupe)
+  ui.tsx                   composant carte TCard, helpers client (api(), shrinkImage…)
+lib/
+  game.ts                  CONTRAT PARTAGÉ : types Card, raretés, types, capacités, progression, moteur de combat
+  ai.ts                    analyse photo (Cursor → Gateway → secours)
+  db.ts                    client Redis partagé `redis()` + clés `K.*`
+  auth.ts                  sessions : `currentUserId()`
+src/                       modules des fils parallèles (src/battle, src/cardgen, src/social…)
+```
+
+Alias d'import : `@/` = racine du repo (`@/lib/game`, `@/src/battle/...`).
+Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `app/api/[...path]`.
+
+## Clés Redis
+
+| Clé | Contenu |
+|---|---|
+| `user:{id}` | `{id, username, passHash, createdAt}` |
+| `username:{pseudo en minuscules}` | id utilisateur |
+| `user:{id}:groups` | set des groupes |
+| `group:{gid}` | `{id, name, code, ownerId, createdAt}` |
+| `groupcode:{CODE}` | gid |
+| `group:{gid}:members` | hash userId → Member `{coins, elo, films, filmsAt, lastDaily, team[], wins, losses, captures, trades, joinedAt}` |
+| `group:{gid}:cards` | zset des ids de cartes (score = createdAt) |
+| `card:{cid}` | Card (voir `lib/game.ts`) |
+| `group:{gid}:feed` | liste d'événements (150 max) |
+| `group:{gid}:trades` | hash tradeId → Trade |
+| `group:{gid}:battles` | liste des combats (200 max) |
+
+## Lancer en local
+
+```
+npm install
+cp .env.example .env.local   # remplir KV_REST_API_URL / KV_REST_API_TOKEN au minimum
+npm run dev
+```
+
+## Vie privée
+
+Accord obligatoire à la capture, groupes privés, photos privées, suppression par la personne photographiée (si elle est membre), le créateur, le propriétaire ou l'admin ; signalement qui masque la photo immédiatement ; suppression de compte qui efface toutes les cartes où l'on apparaît.
