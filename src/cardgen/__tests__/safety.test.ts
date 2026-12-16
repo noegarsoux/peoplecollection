@@ -23,6 +23,9 @@ const BLOCKED = [
   "Un vrai junkie du buffet",
   "Envie de suicide collectif",
   "Pauvre type",
+  "Vraiment laide ce soir",
+  "Un visage hideux",
+  "Double menton en embuscade",
 ];
 
 const ALLOWED = [
@@ -51,6 +54,12 @@ const ALLOWED = [
   "Sera cité dans le constat d'assurance.",
   "La chemise a fait plus de victimes que la tequila.",
   "Enterrez-moi ici.",
+  "Chemise hideuse, assumée jusqu'au bout",
+  "Coupe de cheveux validée par personne",
+  "Le pull le plus moche de la décennie",
+  "Cernes de quelqu'un qui a vu le fond du saladier de punch",
+  "Selfie raté, dignité aussi",
+  "Moustache de dealer de trottinettes",
 ];
 
 test("le filtre bloque les jugements sur le physique, l'âge, l'origine, et les lignes rouges", () => {

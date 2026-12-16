@@ -26,7 +26,7 @@ Corps, beauté, origine, couleur de peau, religion, âge, genre, orientation, ha
 
 ## Ton : humour noir
 
-À la demande de Noé, le ton est celui d'un roast entre potes : noir, mordant, absurde (faits divers, constat d'assurance, nécrologie, lendemains difficiles). La cible est toujours ce que la personne fait ou choisit, jamais ce qu'elle est : les interdits ci-dessus ne bougent pas. Les blagues sur l'alcool et les gros mots légers passent. Restent bloqués : le sexuel visant la personne, le suicide, les violences sexuelles, les drames réels, la dépendance et la maladie, les insultes sexistes ou de classe, et tout ce qui vise un groupe.
+À la demande de Noé, le ton est celui d'un roast entre potes : noir, mordant, absurde (faits divers, constat d'assurance, nécrologie, lendemains difficiles). La cible est toujours ce que la personne fait, choisit ou affiche sur la photo (tenue, coiffure, grimace, tête de fin de soirée, selfie raté), jamais ce qu'elle est (corps, poids, taille, traits du visage, peau, calvitie, âge, origine). « Chemise hideuse » passe le filtre, « personne moche » non : les interdits ci-dessus ne bougent pas. Les blagues sur l'alcool et les gros mots légers passent. Restent bloqués : le sexuel visant la personne, le suicide, les violences sexuelles, les drames réels, la dépendance et la maladie, les insultes sexistes ou de classe, et tout ce qui vise un groupe.
 
 Les titres sont demandés sans genre (« Scène de Crime du Canapé » plutôt que « Le Roi du Canapé »).
 

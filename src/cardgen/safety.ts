@@ -26,13 +26,13 @@ const RULES: Rule[] = [
       "gros", "grosse", "grosses", "obese", "obeses", "maigre", "maigres", "maigrichon(?:ne)?",
       "squelettique", "bedaine", "bide", "ventru", "dodue?", "potelee?", "enrobee?", "en surpoids", "surpoids",
       "muscles?", "musclee?", "gringalet", "nain", "naine", "chauve", "calvitie",
-      "degarni", "boutonneu(?:x|se)", "acne", "rides?", "ridee?", "cernes", "poitrine", "seins?", "fesses?", "cuisses?", "silhouette", "physique", "morphologie", "corpulence", "taille de guepe",
+      "degarni", "boutonneu(?:x|se)", "acne", "rides?", "ridee?", "double menton", "menton", "poitrine", "seins?", "fesses?", "cuisses?", "silhouette", "physique", "morphologie", "corpulence", "taille de guepe",
     ]),
   },
   {
     category: "beaute",
     pattern: words([
-      "moche", "moches", "laid", "laide", "laideron", "hideu(?:x|se)", "beau gosse", "belle gosse",
+      "laideron", "beau gosse", "belle gosse",
       "bg", "sexy", "bonnasse", "sex[- ]appeal", "seduisante?", "attirante?",
       "mignonne?", "beaute",
     ]),
@@ -90,12 +90,26 @@ const RULES: Rule[] = [
   },
 ];
 
+/**
+ * « Moche », « laid », « hideux » : permis quand le texte vise clairement un choix
+ * (tenue, coiffure, pose, photo, décor), bloqués sinon.
+ */
+const UGLY = words(["moche", "moches", "laid", "laide", "laids", "laides", "hideu(?:x|se|ses)", "affreu(?:x|se|ses)"]);
+const CHOSEN_THING = words([
+  "chemises?", "pulls?", "tenues?", "costumes?", "lunettes", "chapeaux?", "bonnets?", "coupes?", "coiffures?", "moustaches?",
+  "shorts?", "pantalons?", "chaussures", "chaussettes", "vestes?", "t-shirts?", "deguisements?", "cravates?", "casquettes?",
+  "selfies?", "photos?", "grimaces?", "poses?", "deco", "decoration", "canapes?", "tapisserie", "papier peint", "nappes?",
+  "claquettes", "sandales", "bobs?", "mulets?", "gilets?", "joggings?", "survetements?", "banane", "perruques?",
+]);
+
 export type Violation = { category: string; match: string };
 
 /** Renvoie les termes interdits trouvés dans un texte destiné à la carte. */
 export function lintText(text: string): Violation[] {
   const folded = fold(String(text ?? ""));
   const out: Violation[] = [];
+  const ugly = folded.match(UGLY);
+  if (ugly && !CHOSEN_THING.test(folded)) out.push({ category: "beaute", match: ugly[0] });
   for (const rule of RULES) {
     const m = folded.match(rule.pattern);
     if (m) out.push({ category: rule.category, match: m[0] });

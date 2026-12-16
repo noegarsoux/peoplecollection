@@ -134,7 +134,7 @@ test("refus sensibles : le message vient toujours de nous, jamais du modèle", (
 });
 
 test("un message de refus insultant est remplacé", () => {
-  const a = finalizeAnalysis({ ...grillePain, refusalReason: "Photo trop moche, recommence." });
+  const a = finalizeAnalysis({ ...grillePain, refusalReason: "Trop moche pour une carte, recommence." });
   assert.equal(a.refusalReason, REFUSAL_MESSAGE.pas_d_humain);
 });
 
