@@ -44,6 +44,7 @@ Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `ap
 | `group:{gid}:feed` | liste d'événements (150 max) |
 | `group:{gid}:trades` | hash tradeId → Trade |
 | `group:{gid}:battles` | liste des combats (200 max) |
+| `eng:*` | couche d'engagement : Potédex, primes, drôlerie, alertes (voir `src/engagement/README.md`) |
 
 ## Lancer en local
 

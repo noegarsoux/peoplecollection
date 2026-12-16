@@ -24,6 +24,7 @@ import {
   rarityOf,
 } from "@/lib/game";
 import { economy, EconomyError, personKeyOf } from "@/src/economy";
+import { engagement } from "@/src/engagement";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -189,6 +190,7 @@ async function deleteCard(gid: string, card: Card) {
   }
   await db().del(K.card(card.id));
   await db().zrem(K.cards(gid), card.id);
+  await engagement().onCardDeleted(gid, card.id).catch((e) => console.error("engagement", e));
   // retire la carte des équipes et des échanges en attente
   const members = await allMembers(gid);
   for (const m of members) {
@@ -497,7 +499,14 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const rar = rarityOf(rarity).label;
     await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${subjectKind === "inconnu" ? "un·e inconnu·e" : nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
     const eco = await economy().onCapture(gid, user.id, card, { useBonusFilm, username: user.username }).catch(ecoSafe);
-    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model, progression: { notifications: [...rarityNotes, ...(eco?.notifications ?? [])], coins: eco?.coinsPaid ?? 0 } };
+    // Couche d'engagement (Potédex, primes, séries…) : ne doit jamais casser la capture.
+    const hunt = await engagement().onCapture(gid, user.id, user.username, card).catch((e) => (console.error("engagement", e), null));
+    return {
+      card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null },
+      model,
+      progression: { notifications: [...rarityNotes, ...(eco?.notifications ?? [])], coins: eco?.coinsPaid ?? 0 },
+      engagement: hunt,
+    };
   },
 
   // --- photo privée ----------------------------------------------------------
