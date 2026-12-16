@@ -4,7 +4,7 @@
  */
 import { K, newId } from "@/lib/db";
 import { FILM_MAX, currentFilms } from "@/lib/game";
-import type { SocialCtx } from "./ctx";
+import { type SocialCtx, runHook } from "./ctx";
 import { fail } from "./errors";
 import { S } from "./keys";
 import type { BaseBattle, BaseFeedEvent, BaseGroup, BaseMember, BaseTrade, BaseUser, Card, Viewer } from "./types";
@@ -140,6 +140,7 @@ export async function purgeCard(ctx: SocialCtx, gid: string, card: Card) {
   await ctx.kv.del(S.cardClaim(card.id), ...(token ? [S.claim(token)] : []));
   await ctx.kv.hdel(S.editions(gid), card.id);
   await ctx.kv.hdel(S.pending(gid), card.id);
+  await runHook(() => ctx.hooks?.cardPurged?.(gid, card));
 }
 
 /** Verrou court (SET NX PX) pour sérialiser une opération sensible. */

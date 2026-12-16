@@ -22,6 +22,7 @@ import {
 } from '../protocol';
 import { hashString } from '../rng';
 import type { Action, BattleCardInput, SideId } from '../types';
+import { emitChallenge } from '../bridges';
 import { finalizeMatch } from './finalize';
 import {
   type Card,
@@ -329,6 +330,8 @@ export async function createMatch(
   await saveMatch(db, m);
   await indexForUser(db, userId, gid, id);
   if (mode !== 'bot') await indexForUser(db, m.players.b.userId, gid, id);
+  // Prévient le reste du jeu (alerte au joueur défié). Sans abonné, ne fait rien.
+  if (mode !== 'bot') await emitChallenge({ groupId: gid, matchId: id, mode, pace: m.pace, from: m.players.a, to: m.players.b });
   return { match: toView(m, userId, 0, now) };
 }
 

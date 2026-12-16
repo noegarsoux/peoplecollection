@@ -2,6 +2,7 @@
  * Moteur pur de la couche d'engagement : aucune I/O, tout est testable.
  * Le service (service.ts) lit Redis, appelle ces fonctions, puis écrit.
  */
+import { RARITIES } from "../../lib/game";
 import { ENGAGEMENT as C, type NotifKind } from "./config";
 import { COPY, hashStr, pick, say } from "./copy";
 import { daysBetween, DAY, inSoireeOf, localTime, MINUTE } from "./time";
@@ -10,14 +11,8 @@ import { daysBetween, DAY, inSoireeOf, localTime, MINUTE } from "./time";
 
 export type RarityId = "commune" | "peu-commune" | "rare" | "epique" | "legendaire" | "mythique";
 export const RARITY_ORDER: RarityId[] = ["commune", "peu-commune", "rare", "epique", "legendaire", "mythique"];
-export const RARITY_LABEL: Record<RarityId, string> = {
-  commune: "Commune",
-  "peu-commune": "Peu commune",
-  rare: "Rare",
-  epique: "Épique",
-  legendaire: "Légendaire",
-  mythique: "Mythique",
-};
+// Les noms affichés viennent de lib/game.ts, source unique pour tout le jeu.
+export const RARITY_LABEL = Object.fromEntries(RARITIES.map((r) => [r.id, r.label])) as Record<RarityId, string>;
 
 /** Ce dont on a besoin d'une carte (sous-ensemble de `Card` de lib/game.ts). */
 export type CardLite = {

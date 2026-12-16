@@ -142,7 +142,7 @@ export class EconomyService {
     if (card.subjectUserId && card.subjectUserId !== uid) {
       await this.event(gid, card.subjectUserId, { type: 'player.captured', id: `capd:${card.id}`, at: this.clock(), byPlayerId: uid }).catch(() => null);
     }
-    if (card.rarity === 'mythique') await this.store.feed(gid, 'mythique', `✨ ${opts.username ?? 'Quelqu’un'} a capturé LE Mythique de la saison : ${personKey ? card.nickname : 'un·e inconnu·e'} !`, card.id);
+    if (card.rarity === 'mythique') await this.store.feed(gid, 'mythique', `✨ ${opts.username ?? 'Quelqu’un'} a capturé ${rarityOf('mythique').the.toUpperCase()} de la saison : ${personKey ? card.nickname : 'un·e inconnu·e'} !`, card.id);
     await this.announce(gid, uid, res.notifications, opts.username);
     return res;
   }

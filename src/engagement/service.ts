@@ -138,7 +138,7 @@ async function refusesWanted(gid: string, uid: string): Promise<boolean> {
 // ---------------------------------------------------------------------------
 // Notifications (boîte de réception + push). Exporté pour les autres modules.
 
-export async function notify(gid: string, uid: string, kind: NotifKind, text: string, opts: { cardId?: string; push?: boolean } = {}) {
+export async function notify(gid: string, uid: string, kind: NotifKind, text: string, opts: { cardId?: string; push?: boolean; url?: string } = {}) {
   const n: Notif = { id: newId("n"), at: Date.now(), kind, text, ...(opts.cardId ? { cardId: opts.cardId } : {}) };
   await db().lpush(EK.inbox(gid, uid), n);
   await db().ltrim(EK.inbox(gid, uid), 0, C.inboxSize - 1);
@@ -155,7 +155,7 @@ export async function notify(gid: string, uid: string, kind: NotifKind, text: st
     if (count > C.push.maxPerDay) return;
     const group = (await db().get(K.group(gid))) as { name?: string } | null;
     for (const [hash, sub] of Object.entries(subs)) {
-      const res = await sendPush(sub, { title: group?.name ? `People · ${group.name}` : "People", body: text, url: `/?g=${gid}&hunt=1`, tag: kind });
+      const res = await sendPush(sub, { title: group?.name ? `People · ${group.name}` : "People", body: text, url: opts.url ?? `/?g=${gid}&hunt=1`, tag: kind });
       if (res === "gone") await db().hdel(EK.push(uid), hash);
     }
   } catch (e) {

@@ -9,7 +9,7 @@
 import { K } from "@/lib/db";
 import { type RarityId, rarityIndex, rarityOf } from "@/lib/game";
 import { getCard, getMember, newId, requireMember, tradesOf, usernames } from "./base";
-import type { SocialCtx } from "./ctx";
+import { type SocialCtx, runHook } from "./ctx";
 import { assert, fail } from "./errors";
 import { S } from "./keys";
 import { pendingCardIds } from "./privacy";
@@ -90,6 +90,13 @@ async function saveTrade(ctx: SocialCtx, gid: string, t: BaseTrade) {
   return t;
 }
 
+/** Enregistre une nouvelle proposition et prévient le reste du jeu (alerte au destinataire). */
+async function proposed(ctx: SocialCtx, gid: string, viewer: Viewer, t: BaseTrade) {
+  await saveTrade(ctx, gid, t);
+  await runHook(() => ctx.hooks?.tradeProposed?.(gid, t, viewer.username));
+  return t;
+}
+
 /** Répondre à une annonce : je donne des cartes et/ou des jetons, je prends la carte annoncée. */
 export async function offerOnListing(
   ctx: SocialCtx,
@@ -120,7 +127,7 @@ export async function offerOnListing(
       : `Il faut au moins ${listing.wantCoins} jetons.`);
   const already = (await tradesOf(ctx, gid)).find((t) => t.status === "pending" && t.from === viewer.id && t.listingId === listing.id);
   assert(!already, "conflict", "Tu as déjà une offre en cours sur cette annonce.");
-  return saveTrade(ctx, gid, {
+  return proposed(ctx, gid, viewer, {
     id: newId("t"),
     from: viewer.id,
     to: listing.sellerId,
@@ -158,7 +165,7 @@ export async function counterTrade(
   assert(giveIds.length + takeIds.length > 0, "invalid", "Un échange doit contenir au moins une carte.");
   assert(coinsGive <= member.coins, "invalid", "Tu n'as pas assez de jetons.");
   await saveTrade(ctx, gid, { ...orig!, status: "declined", resolvedAt: ctx.now() });
-  return saveTrade(ctx, gid, {
+  return proposed(ctx, gid, viewer, {
     id: newId("t"),
     from: viewer.id,
     to: orig!.from,

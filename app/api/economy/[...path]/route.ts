@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { wireModules } from "@/lib/wiring";
 import { currentUserId } from "@/lib/auth";
 import { K, redis } from "@/lib/db";
 import { economy, EconomyError } from "@/src/economy";
@@ -7,6 +8,9 @@ import { economy, EconomyError } from "@/src/economy";
 // Plus spécifique que app/api/[...path], donc prioritaire pour /api/economy/*.
 
 export const runtime = "nodejs";
+
+// Relie les modules entre eux (voir lib/wiring.ts).
+wireModules();
 
 type Ctx = { uid: string; gid: string; username: string; body: any };
 

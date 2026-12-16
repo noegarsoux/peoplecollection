@@ -1,4 +1,4 @@
-import { deletePhoto } from '@/lib/photos';
+import { removeCard } from '@/lib/cards';
 import { K, newId, redis } from '@/lib/db';
 import type { EcoCard } from './cards';
 import type { EconomyStore } from './store';
@@ -25,7 +25,6 @@ redis.call('SET', KEYS[1], ARGV[2])
 return 1`;
 
 type Member = { userId: string; coins: number; team: string[]; [k: string]: unknown };
-type Trade = { id: string; status: string; give: string[]; take: string[]; [k: string]: unknown };
 
 export class RedisEconomyStore implements EconomyStore {
   private db = () => redis();
@@ -90,27 +89,9 @@ export class RedisEconomyStore implements EconomyStore {
     await this.db().set(K.card(card.id), card);
   }
 
-  /** Même nettoyage que `deleteCard` de la base. */
+  /** Suppression complète (photo, équipes, échanges, marché, Potédex…) : voir lib/cards.ts. */
   async retireCard(card: EcoCard) {
-    const gid = card.groupId;
-    if (card.photo) {
-      try {
-        await deletePhoto(card.photo);
-      } catch (e) {
-        console.error('économie : suppression photo', e);
-      }
-    }
-    await this.db().del(K.card(card.id));
-    await this.db().zrem(K.cards(gid), card.id);
-    const members = ((await this.db().hgetall(K.members(gid))) as Record<string, Member> | null) ?? {};
-    for (const m of Object.values(members)) {
-      if (m.team?.includes(card.id)) await this.db().hset(K.members(gid), { [m.userId]: { ...m, team: m.team.filter((x) => x !== card.id) } });
-    }
-    const trades = ((await this.db().hgetall(K.trades(gid))) as Record<string, Trade> | null) ?? {};
-    for (const t of Object.values(trades)) {
-      if (t.status === 'pending' && (t.give.includes(card.id) || t.take.includes(card.id)))
-        await this.db().hset(K.trades(gid), { [t.id]: { ...t, status: 'failed', resolvedAt: Date.now() } });
-    }
+    await removeCard(card.groupId, card);
   }
 
   async feed(gid: string, kind: string, text: string, cardId?: string) {

@@ -1,3 +1,4 @@
+import { rarityOf } from '@/lib/game';
 import type { CounterKey, PlayerProgress, Reward } from './types';
 
 /**
@@ -30,8 +31,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'star', name: 'Star de la soirée', description: 'Fais-toi capturer {n} fois', counter: 'timesCaptured', tiers: [3, 10, 30, 100], title: 'Célébrité locale' },
   { id: 'loyal', name: 'Fidèle', description: 'Passe {n} jours d’affilée dans le jeu', counter: 'bestLoginStreak', tiers: [7, 30, 100, 365], title: 'Fidèle au poste' },
   { id: 'questor', name: 'Aventurier', description: 'Termine {n} quêtes', counter: 'questsCompleted', tiers: [5, 30, 100, 365] },
-  { id: 'epic_hunter', name: 'Chasseur d’épiques', description: 'Obtiens {n} cartes Épiques', counter: 'epicsCaptured', tiers: [1, 5, 15, 40] },
-  { id: 'legend_hunter', name: 'Chasseur de légendes', description: 'Obtiens {n} cartes Légendaires', counter: 'legendariesCaptured', tiers: [1, 3, 8, 20] },
+  { id: 'epic_hunter', name: `Chasseur d’${rarityOf('epique').plural}`, description: `Obtiens {n} ${rarityOf('epique').plural}`, counter: 'epicsCaptured', tiers: [1, 5, 15, 40] },
+  { id: 'legend_hunter', name: 'Chasseur de légendes', description: `Obtiens {n} ${rarityOf('legendaire').plural}`, counter: 'legendariesCaptured', tiers: [1, 3, 8, 20] },
   { id: 'shiny', name: 'Ça brille', description: 'Obtiens {n} cartes holo', counter: 'holosCaptured', tiers: [1, 5, 15, 40] },
   { id: 'level', name: 'Expérience', description: 'Atteins le niveau {n}', counter: 'level', tiers: [5, 15, 30, 60] },
   { id: 'bounty', name: 'Chasseur de primes', description: 'Gagne {n} primes', counter: 'bountiesWon', tiers: [1, 5, 15, 40], title: 'Chasseur·se de primes' },
@@ -39,7 +40,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'curator', name: 'Conservateur', description: 'Atteins {n} paliers de collections partagées', counter: 'collectionTiers', tiers: [1, 5, 15, 40], title: 'Conservateur·rice du musée' },
   { id: 'team', name: 'Esprit d’équipe', description: 'Réussis {n} objectifs de groupe', counter: 'groupGoals', tiers: [1, 4, 12, 30] },
   // ---- secrets ----
-  { id: 'mythic', name: '???', description: 'Capture une carte Mythique', counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
+  { id: 'mythic', name: '???', description: `Capture ${rarityOf('mythique').a}`, counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
   { id: 'paparazzi', name: 'Paparazzi', description: 'Capture {n} personnes en une seule nuit', counter: 'bestNightCaptures', tiers: [5, 8], secret: true, title: 'Paparazzi' },
   { id: 'after', name: 'Fermeture des lumières', description: 'Capture quelqu’un entre 5h et 6h du matin', counter: 'capturesAfterHours', tiers: [1], secret: true, title: 'Dernier·e debout' },
   { id: 'narcissus', name: 'Narcisse', description: 'Capture-toi toi-même', counter: 'selfCaptures', tiers: [1], secret: true, title: 'Narcisse' },

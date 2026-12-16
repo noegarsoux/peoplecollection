@@ -499,7 +499,7 @@ function SocCounterSheet({ trade, name, onClose, onDone }: { trade: BaseTrade; n
         </div>
         <label>
           Message (facultatif)
-          <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} placeholder="Presque ! Mais ajoute ta Légendaire 😏" />
+          <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} placeholder={`Presque ! Mais ajoute ${rarityOf("legendaire").a} 😏`} />
         </label>
         {tooPoor && <p className="soc-inline-error" role="alert">Tu n&apos;as pas assez de jetons.</p>}
         {error && <SocError message={error} />}

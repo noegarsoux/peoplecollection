@@ -11,11 +11,13 @@ export type CardLike = Pick<Card, 'id' | 'nickname' | 'title' | 'type' | 'stats'
 };
 
 /**
- * Les raretés vont de 200 à 380 points de stats. En combat on resserre cet écart
- * (exposant 0,6) : une Mythique reste nettement plus forte qu'une Commune, mais un bon
- * choix de type et de capacités peut renverser le match.
+ * Exposant appliqué à l'écart de budget entre raretés (1 = aucun resserrement).
+ * Les budgets de lib/game.ts sont déjà resserrés (200 à 252 points) : on les prend tels quels.
+ * Mesuré avec `npm run sim:battle` : un cran de rareté d'écart donne 55 à 64 % de victoires,
+ * Mythe contre Quidam 83 %. Avec l'ancien exposant 0,6 la rareté ne comptait presque plus (50 à 55 %).
+ * À rebaisser seulement si les budgets de RARITIES sont un jour rélargis.
  */
-export const RARITY_COMPRESSION = 0.6;
+export const RARITY_COMPRESSION = 1;
 const REFERENCE_BUDGET = 230;
 
 export function toBattleCard(card: CardLike): BattleCardInput {

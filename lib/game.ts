@@ -37,13 +37,17 @@ export const TYPE_INFO: Record<CardType, { color: string; blurb: string }> = {
 
 // Budgets et power volontairement resserrés : un cran de rareté d'écart donne environ
 // deux victoires sur trois à l'équipe la plus rare, pas neuf sur dix (mesuré par npm run bench:cardgen).
+//
+// Noms des raretés : SOURCE UNIQUE pour tout le jeu (cartes, quêtes, succès, classements, fil).
+// `label` s'imprime sur la carte ; `plural`, `a` (« une Légende ») et `the` servent aux phrases.
+// Pour revenir aux noms classiques (Commune, Rare, Épique…), il suffit de changer ces six lignes.
 export const RARITIES = [
-  { id: "commune", label: "Quidam", weight: 50, budget: 200, power: 1.0 },
-  { id: "peu-commune", label: "Habitué", weight: 27, budget: 208, power: 1.03 },
-  { id: "rare", label: "Tête d'affiche", weight: 14, budget: 216, power: 1.06 },
-  { id: "epique", label: "Icône", weight: 6.5, budget: 226, power: 1.1 },
-  { id: "legendaire", label: "Légende", weight: 2.2, budget: 238, power: 1.14 },
-  { id: "mythique", label: "Mythe", weight: 0.3, budget: 252, power: 1.2 },
+  { id: "commune", label: "Quidam", plural: "Quidams", a: "un Quidam", the: "le Quidam", weight: 50, budget: 200, power: 1.0 },
+  { id: "peu-commune", label: "Habitué", plural: "Habitués", a: "un Habitué", the: "l'Habitué", weight: 27, budget: 208, power: 1.03 },
+  { id: "rare", label: "Tête d'affiche", plural: "Têtes d'affiche", a: "une Tête d'affiche", the: "la Tête d'affiche", weight: 14, budget: 216, power: 1.06 },
+  { id: "epique", label: "Icône", plural: "Icônes", a: "une Icône", the: "l'Icône", weight: 6.5, budget: 226, power: 1.1 },
+  { id: "legendaire", label: "Légende", plural: "Légendes", a: "une Légende", the: "la Légende", weight: 2.2, budget: 238, power: 1.14 },
+  { id: "mythique", label: "Mythe", plural: "Mythes", a: "un Mythe", the: "le Mythe", weight: 0.3, budget: 252, power: 1.2 },
 ] as const;
 export type RarityId = (typeof RARITIES)[number]["id"];
 export const rarityOf = (id: string) => RARITIES.find((r) => r.id === id) ?? RARITIES[0];

@@ -8,5 +8,7 @@
  *   cards = await visibleCards(socialCtx(), gid, user.id, cards)
  */
 export { afterCapture, assertCaptureAllowed, visibleCards } from "./privacy";
-export { socialCtx } from "./server";
+export { setSocialHooks, socialCtx } from "./server";
+export { purgeCard } from "./base";
+export { pendingCardIds } from "./privacy";
 export type * from "./types";

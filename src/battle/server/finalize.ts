@@ -4,6 +4,7 @@
  * avant tout crédit, pour ne jamais payer deux fois.
  */
 import { BOT_LEVELS, eloUpdate } from '../../../lib/game';
+import { emitMatchFinalized } from '../bridges';
 import type { MatchResult } from '../protocol';
 import type { SideId } from '../types';
 import {
@@ -131,4 +132,7 @@ export async function finalizeMatch(db: RedisLike, m: StoredMatch, now: number):
   const entry: HistoryEntry = { id: m.id, mode: m.mode, pace: m.pace, players: m.players, result: r, endedAt: now };
   await db.lpush(K.history(gid), entry);
   await db.ltrim(K.history(gid), 0, HISTORY_MAX - 1);
+
+  // Prévient le reste du jeu (économie, défis de soirée). Sans abonné, ne fait rien.
+  await emitMatchFinalized({ ...entry, groupId: gid, difficulty: m.difficulty });
 }

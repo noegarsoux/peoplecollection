@@ -37,7 +37,7 @@ export async function analyzePhoto(base64: string, mimeType: string, tone: Tone 
     }
   }
   console.error("[ai] carte de secours", errors);
-  return { analysis: fallbackAnalysis(), source: "secours" };
+  return { analysis: fallbackAnalysis(subject), source: "secours" };
 }
 
 function normalize(raw: unknown, tone: Tone, subject: SubjectKind): Analysis {
@@ -123,21 +123,31 @@ async function viaGateway(base64: string, mimeType: string, tone: Tone, subject:
 
 // --- Secours ----------------------------------------------------------------
 
-function fallbackAnalysis(): Analysis {
-  const r = () => 2 + Math.random() * 7;
+// Aucune IA n'a répondu : on tire un type et des signaux au hasard, et on laisse src/cardgen
+// habiller la carte avec ses textes de secours (un jeu de textes par type, version sans moquerie
+// pour une personne inconnue). Résultat : huit cartes de secours différentes au lieu d'une seule.
+function fallbackAnalysis(subject: SubjectKind = "pote"): Analysis {
   const type = TYPES[Math.floor(Math.random() * TYPES.length)];
-  return {
-    title: "Mystère de la soirée",
-    type,
-    aura: 3 + Math.random() * 4,
-    bias: { pv: r(), atk: r(), def: r(), vit: r() },
-    abilities: [
-      { name: "Apparition soudaine", description: "Personne ne sait d'où sort cette carte.", kind: "frappe" },
-      { name: "Énigme totale", description: "L'IA n'a rien compris, l'adversaire non plus.", kind: "etourdir" },
-    ],
-    flavor: "L'IA dormait au moment de la photo. Cette carte garde tout son mystère.",
-    traits: ["inconnu", "imprévisible", "flou artistique"],
-  };
+  const note = () => Math.round(2 + Math.random() * 6);
+  const signals = Object.fromEntries(["energy", "confidence", "style", "chaos", "party", "chill", "social", "mystery", "novelty", "framing"].map((k) => [k, note()]));
+  try {
+    return finalizeAnalysis({ type, signals, peopleCount: 1, refused: false }, "noir", subject);
+  } catch (e) {
+    console.error("[ai] carte de secours minimale", e);
+    const r = () => 2 + Math.random() * 7;
+    return {
+      title: "Mystère de la soirée",
+      type,
+      aura: 3 + Math.random() * 4,
+      bias: { pv: r(), atk: r(), def: r(), vit: r() },
+      abilities: [
+        { name: "Apparition soudaine", description: "Personne ne sait d'où sort cette carte.", kind: "frappe" },
+        { name: "Énigme totale", description: "L'IA n'a rien compris, l'adversaire non plus.", kind: "etourdir" },
+      ],
+      flavor: "L'IA dormait au moment de la photo. Cette carte garde tout son mystère.",
+      traits: ["inconnu", "imprévisible", "flou artistique"],
+    };
+  }
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {

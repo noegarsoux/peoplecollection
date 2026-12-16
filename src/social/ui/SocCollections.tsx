@@ -324,7 +324,7 @@ function Players() {
           </li>
         ))}
       </ol>
-      <p className="muted small">« Rares » = cartes Épiques, Légendaires ou Mythiques. La miniature, c&apos;est la carte joyau du joueur.</p>
+      <p className="muted small">« Rares » = cartes {rarityOf("epique").label}, {rarityOf("legendaire").label} ou {rarityOf("mythique").label}. La miniature, c&apos;est la carte joyau du joueur.</p>
     </div>
   );
 }

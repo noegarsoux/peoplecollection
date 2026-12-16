@@ -8,6 +8,7 @@
  * `{a}`, `{b}`, `{n}`… sont remplacés par `fill()`. Plusieurs variantes par message : `pick()` en tire
  * une de façon déterministe pour qu'une même notification ne change pas d'un rechargement à l'autre.
  */
+import { RARITIES } from "../../lib/game";
 
 export const COPY = {
   // --- Captures -----------------------------------------------------------------
@@ -36,7 +37,7 @@ export const COPY = {
     "{b} ajouté·e au dex de la rue. +{c} jetons. Encore {n} cases avant de pouvoir dire que tu as tout vu.",
   ],
   rueLigne: [
-    "Tous les {b} du dex de la rue, de la Commune au Mythique. +{c} jetons. Darwin aurait pleuré.",
+    `Tous les {b} du dex de la rue, de « ${RARITIES[0].label} » à « ${RARITIES[RARITIES.length - 1].label} ». +{c} jetons. Darwin aurait pleuré.`,
   ],
   rueRien:
     "Carte enregistrée, mais une tête d'inconnu·e gardée sans son accord ne rapporte rien à la chasse. Demande-lui, ou garde la carte anonyme.",

@@ -1,4 +1,4 @@
-import { RARITIES, collectionScore, rarityIndex } from "@/lib/game";
+import { RARITIES, collectionScore, rarityIndex, rarityOf } from "@/lib/game";
 import { allMembers, cardsOf, tradesOf, usernames } from "./base";
 import type { SocialCtx } from "./ctx";
 import { fail } from "./errors";
@@ -10,7 +10,7 @@ import { DAY } from "./util";
 export const METRICS: Record<LeaderboardMetric, { title: string; unit: string; periods: LeaderboardPeriod[] }> = {
   collection: { title: "Collectionneur·ses", unit: "pts", periods: ["all"] },
   size: { title: "Plus grosses collections", unit: "cartes", periods: ["all"] },
-  rare: { title: "Chasseurs de raretés", unit: "cartes Épique+", periods: ["all"] },
+  rare: { title: "Chasseurs de raretés", unit: `cartes ${rarityOf("epique").label} et plus`, periods: ["all"] },
   captures: { title: "Paparazzi", unit: "captures", periods: ["all", "week"] },
   trades: { title: "Rois du troc", unit: "échanges", periods: ["all", "week"] },
   elo: { title: "Arène", unit: "ELO", periods: ["all"] },

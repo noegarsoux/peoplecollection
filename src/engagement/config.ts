@@ -117,7 +117,13 @@ export type NotifKind =
   | "serie"
   | "serie-danger"
   | "rafale"
-  | "recap";
+  | "recap"
+  // Alertes envoyées par les autres modules, via notify() (branchées dans lib/wiring.ts).
+  | "collection"
+  | "objectif"
+  | "accord"
+  | "echange"
+  | "duel";
 
 /** Types de notifications qu'on peut couper une par une. */
 export const NOTIF_LABELS: Record<NotifKind, string> = {
@@ -135,4 +141,9 @@ export const NOTIF_LABELS: Record<NotifKind, string> = {
   "serie-danger": "Série en danger",
   rafale: "Rafales",
   recap: "Récap de soirée",
+  collection: "Collections partagées",
+  objectif: "Objectifs du groupe",
+  accord: "Cartes qui attendent ton accord",
+  echange: "Propositions d'échange",
+  duel: "Défis en combat",
 };

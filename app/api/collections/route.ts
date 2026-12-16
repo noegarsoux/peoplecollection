@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { wireModules } from "@/lib/wiring";
 import { currentUserId } from "@/lib/auth";
 import { redis, K } from "@/lib/db";
 import { collections } from "@/src/collections";
 import { collectionView, goalView, RULES } from "@/src/collections/view";
 
 export const runtime = "nodejs";
+
+// Relie les modules entre eux (voir lib/wiring.ts).
+wireModules();
 
 // GET /api/collections?g={groupId} : collections partagées + objectifs de la semaine.
 // Verse au passage les récompenses dues (idempotent), ce qui rattrape aussi les anciennes cartes.

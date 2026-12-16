@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { wireModules } from "@/lib/wiring";
 import { currentUserId } from "@/lib/auth";
 import { K, redis } from "@/lib/db";
 import { engagement, EngagementError } from "@/src/engagement";
@@ -7,6 +8,9 @@ import { engagement, EngagementError } from "@/src/engagement";
 // Plus spécifique que app/api/[...path], donc prioritaire pour /api/engagement/*.
 
 export const runtime = "nodejs";
+
+// Relie les modules entre eux (voir lib/wiring.ts).
+wireModules();
 
 type Ctx = { uid: string; gid: string; username: string; body: any; q: URLSearchParams; path: string[] };
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { wireModules } from "@/lib/wiring";
 import { currentUserId } from "@/lib/auth";
 import { readPhoto } from "@/lib/photos";
 import { getViewer, requireMember } from "@/src/social/base";
@@ -37,6 +38,9 @@ import { socialCtx } from "@/src/social/server";
 import type { LeaderboardMetric, LeaderboardPeriod } from "@/src/social/types";
 
 export const runtime = "nodejs";
+
+// Relie les modules entre eux (voir lib/wiring.ts).
+wireModules();
 export const maxDuration = 30;
 
 type Ctx = { req: NextRequest; path: string[]; body: any; ctx: SocialCtx; q: URLSearchParams };

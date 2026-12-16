@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { K } from "@/lib/db";
+import { rarityOf } from "@/lib/game";
 import { allMembers, newMember } from "../base";
 import type { SocialCtx } from "../ctx";
 import { SocialError } from "../errors";
@@ -237,7 +238,7 @@ describe("mode soirée", () => {
     assert.equal(warmup.done, true);
     assert.equal(warmup.winners[0].username, "Bob");
     assert.ok(s.scoreboard.find((e) => e.userId === bob.id)!.score >= 4 * 2 + 10, "captures + échauffement");
-    assert.ok(s.moments.some((x) => x.text.includes("Légendaire")));
+    assert.ok(s.moments.some((x) => x.text.includes(rarityOf("legendaire").label)));
 
     // défi flash
     const fl = await addFlashChallenge(ctx, alice, party.id, { title: "Quelqu'un avec un chapeau", points: 40, durationMin: 10 });
@@ -313,7 +314,7 @@ describe("collections", () => {
     const size = await leaderboard(ctx, GID, bob.id, "size");
     assert.equal(size.entries[0].score, 3);
     const rare = await leaderboard(ctx, GID, bob.id, "rare");
-    assert.equal(rare.entries.find((e) => e.userId === bob.id)!.detail, "meilleure : Mythique");
+    assert.equal(rare.entries.find((e) => e.userId === bob.id)!.detail, `meilleure : ${rarityOf("mythique").label}`);
     assert.equal(rare.entries.find((e) => e.userId === alice.id)!.score, 1, "la carte en attente ne compte pas");
   });
 });

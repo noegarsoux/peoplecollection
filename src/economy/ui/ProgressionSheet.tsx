@@ -179,8 +179,8 @@ export default function ProgressionSheet({ gid, meId, cards, names, onClose, ref
           </div>
           {claimable.length > 1 && <p className="muted small" style={{ margin: 0 }}>{claimable.length} paliers à récupérer.</p>}
           <div className="row small">
-            <span className="pill eco-rare">Légendaires du groupe {s.scarcity.legendaire.used}/{s.scarcity.legendaire.cap}</span>
-            <span className="pill eco-rare">Mythique {s.scarcity.mythique.used}/{s.scarcity.mythique.cap}</span>
+            <span className="pill eco-rare">{rarityOf("legendaire").plural} du groupe {s.scarcity.legendaire.used}/{s.scarcity.legendaire.cap}</span>
+            <span className="pill eco-rare">{rarityOf("mythique").label} {s.scarcity.mythique.used}/{s.scarcity.mythique.cap}</span>
           </div>
           {s.leaderboard.length > 0 && (
             <ol className="eco-board">
@@ -230,7 +230,7 @@ export default function ProgressionSheet({ gid, meId, cards, names, onClose, ref
             {v.captures.today}/{v.captures.dailyCap} captures aujourd'hui (la journée repart à 6h) · {v.captures.bonusFilms} pellicule{v.captures.bonusFilms > 1 ? "s" : ""} bonus
           </p>
           <p className="muted small" style={{ margin: 0 }}>
-            Épique garantie dans {v.captures.pity.epicIn} capture{v.captures.pity.epicIn > 1 ? "s" : ""} au plus, Légendaire dans {v.captures.pity.legendaryIn}.
+            Anti-malchance : {rarityOf("epique").a} dans {v.captures.pity.epicIn} capture{v.captures.pity.epicIn > 1 ? "s" : ""} au plus, {rarityOf("legendaire").a} dans {v.captures.pity.legendaryIn}.
           </p>
           <button
             className="btn ghost small"

@@ -1,6 +1,6 @@
 import { ECONOMY as C } from './config';
 import { pickWeighted, seededRandom } from './rng';
-import { rarityIndex } from '@/lib/game';
+import { rarityIndex, rarityOf } from '@/lib/game';
 import type { GameEvent, QuestInstance, QuestKind, Rarity, Reward } from './types';
 
 /** Contexte calculé par le moteur pour chaque événement. */
@@ -118,7 +118,7 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     progress: (e) => (e.type === 'card.fused' || e.type === 'card.evolved' ? 1 : 0),
   },
   {
-    id: 'w_epic', kind: 'weekly', label: 'Obtiens une carte Épique ou mieux', targets: [1], weight: 5,
+    id: 'w_epic', kind: 'weekly', label: `Obtiens ${rarityOf('epique').a} ou mieux`, targets: [1], weight: 5,
     reward: () => ({ coins: 200, xp: 200, eclats: 40, seasonPoints: 150 }),
     progress: (e) => (e.type === 'card.captured' && atLeast(e.rarity, 'epique') ? 1 : 0),
   },

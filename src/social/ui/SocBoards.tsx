@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/components/ui";
+import { rarityOf } from "@/lib/game";
 import type { Leaderboard, LeaderboardEntry, LeaderboardMetric, LeaderboardPeriod } from "@/src/social/types";
 import { SocEmpty, SocError, SocLoading, useHub } from "./SocShared";
 
@@ -20,7 +21,7 @@ const METRIC_EMOJI: Record<LeaderboardMetric, string> = {
 const METRIC_BLURB: Record<LeaderboardMetric, string> = {
   collection: "La valeur totale de ta collection (rareté, niveau, holo).",
   size: "Le nombre de cartes possédées.",
-  rare: "Le nombre de cartes Épiques, Légendaires ou Mythiques possédées.",
+  rare: `Le nombre de cartes ${rarityOf("epique").label}, ${rarityOf("legendaire").label} ou ${rarityOf("mythique").label} possédées.`,
   captures: "Le nombre de cartes capturées.",
   trades: "Le nombre d'échanges conclus.",
   elo: "Le classement des combats.",

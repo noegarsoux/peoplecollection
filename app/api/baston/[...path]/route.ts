@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { wireModules } from "@/lib/wiring";
 import { redis } from "@/lib/db";
 import { currentUserId } from "@/lib/auth";
 import { BattleError } from "@/src/battle/engine";
@@ -15,6 +16,9 @@ import {
 } from "@/src/battle/server/matches";
 
 export const runtime = "nodejs";
+
+// Relie les modules entre eux (voir lib/wiring.ts).
+wireModules();
 export const dynamic = "force-dynamic";
 
 type Handler = (ctx: { db: RedisLike; uid: string; body: any; query: URLSearchParams }) => Promise<unknown>;
