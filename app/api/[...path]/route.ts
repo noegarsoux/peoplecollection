@@ -579,6 +579,11 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       return { ok: true };
     }
     if (action !== "accept") fail(400, "Action inconnue.");
+    // verrou : un échange ne peut être accepté qu'une fois, même en cas de double-clic ou de deux appareils
+    const lockKey = `lock:trade:${tid}`;
+    if (!(await db().set(lockKey, user.id, { nx: true, ex: 30 }))) fail(409, "Cet échange est déjà en cours de traitement.");
+    const fresh = (await db().hget(K.trades(group.id), tid)) as Trade | null;
+    if (!fresh || fresh.status !== "pending") fail(409, "Échange déjà traité.");
     // tout revérifier au moment d'accepter
     const fromRaw = (await db().hget(K.members(group.id), trade!.from)) as Member | null;
     if (!fromRaw) {
