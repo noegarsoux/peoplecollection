@@ -4,6 +4,7 @@ import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
+import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type Tone } from "@/src/cardgen/index";
 import {
   type Card,
   BOT_LEVELS,
@@ -29,7 +30,16 @@ export const maxDuration = 60;
 // ---------------------------------------------------------------------------
 // Types stockés
 
-type User = { id: string; username: string; passHash: string; createdAt: number };
+type User = {
+  id: string;
+  username: string;
+  passHash: string;
+  createdAt: number;
+  // Ton choisi pour SES cartes (celles où cette personne est photographiée). Absent tant que l'accueil n'est pas validé.
+  roast?: Tone;
+  // Date où la personne a accepté l'avertissement sur le ton du jeu.
+  toneAcceptedAt?: number;
+};
 type Group = { id: string; name: string; code: string; ownerId: string; createdAt: number };
 type Member = {
   userId: string;
@@ -224,7 +234,17 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const user = await requireUser();
     const gids = (await db().smembers(K.userGroups(user.id))) as string[];
     const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
-    return { user: { id: user.id, username: user.username }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+    return { user: { id: user.id, username: user.username, roast: user.roast ?? null, toneAccepted: !!user.toneAcceptedAt }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+  },
+
+  // Ton des cartes où cette personne apparaît. Le premier appel doit aussi accepter l'avertissement.
+  "POST me/roast": async ({ body }) => {
+    const user = await requireUser();
+    if (!isTone(body.mode)) fail(400, "Ton inconnu.");
+    if (!user.toneAcceptedAt && body.accept !== true) fail(400, "Il faut accepter le ton du jeu pour continuer.");
+    const next: User = { ...user, roast: body.mode, toneAcceptedAt: user.toneAcceptedAt ?? Date.now() };
+    await db().set(K.user(user.id), next);
+    return { ok: true, roast: next.roast };
   },
 
   // Supprime le compte, toutes ses cartes et toutes les cartes où il apparaît.
@@ -364,6 +384,17 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
   },
 
   // --- capture -------------------------------------------------------------
+  // Ouverture de l'appareil photo : délivre un jeton à usage unique que l'envoi devra présenter.
+  "POST capture/start": async ({ body }) => {
+    const user = await requireUser();
+    const gid = String(body.groupId ?? "");
+    await requireMember(user, gid);
+    const ticket = newId("t") + Math.random().toString(36).slice(2, 12);
+    const data: CaptureTicket = { uid: user.id, gid, at: Date.now() };
+    await db().set(`capture:${ticket}`, data, { ex: Math.ceil(CAPTURE_MAX_AGE_MS / 1000) + 30 });
+    return { ticket };
+  },
+
   "POST capture": async ({ req }) => {
     const user = await requireUser();
     const form = await req.formData();
@@ -380,15 +411,30 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
     if (member.films <= 0) fail(429, "Plus de pellicule ! Une photo revient toutes les 2 heures.");
+    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
+    // Anti-triche, avant de consommer quoi que ce soit : jeton de capture à usage unique, puis format du fichier.
+    if (process.env.CAPTURE_STRICT !== "off") {
+      const ticketId = String(form.get("ticket") ?? "");
+      const ticket = ticketId ? ((await db().getdel(`capture:${ticketId}`)) as CaptureTicket | null) : null;
+      const t = checkTicket(ticket, user.id, gid, Date.now());
+      if ("message" in t) fail(400, t.message);
+      const check = inspectLivePhoto(bytes);
+      if ("reason" in check) {
+        console.warn("[capture] fichier refusé", user.id, check.reason, check.detail);
+        fail(422, PHOTO_CHECK_MESSAGE);
+      }
+    }
     const cap = Number(process.env.MAX_CARDS_PER_GROUP_PER_DAY || 60);
     const dayKey = K.daily(gid, today());
     const used = await db().incr(dayKey);
     await db().expire(dayKey, 60 * 60 * 30);
     if (used > cap) fail(429, `Le groupe a atteint sa limite de ${cap} cartes aujourd'hui.`);
 
-    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
     const mimeType = (file as Blob).type || "image/jpeg";
-    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType);
+    // Le ton suit le choix de la personne photographiée. Sans compte identifié : ton par défaut.
+    const subject = subjectUserId ? await getJSON<User>(K.user(subjectUserId)) : null;
+    const tone: Tone = subject?.roast === "sans_pitie" ? "sans_pitie" : "noir";
+    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType, tone);
     if (analysis.refused) {
       await db().decr(dayKey);
       fail(422, `Pas de carte pour cette photo : ${analysis.refusalReason || "elle ne respecte pas les règles du jeu."}`);
@@ -423,6 +469,10 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       abilities: buildAbilities(analysis, rarity),
       flavor: analysis.flavor,
       traits: analysis.traits,
+      lore: analysis.lore,
+      quote: analysis.quote,
+      weakness: analysis.weakness,
+      momentTags: analysis.momentTags,
       serial: await db().incr(K.serial(gid)),
       xp: 0,
       wins: 0,

@@ -17,9 +17,11 @@ import {
   simulateBattle,
   type BattleResult,
 } from "@/lib/game";
+import { LiveCamera, type Shot } from "./LiveCamera";
+import { ToneOnboarding, ToneSetting, type Tone } from "./ToneChoice";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
 
-type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
+type Me = { user: { id: string; username: string; roast: Tone | null; toneAccepted: boolean }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
 type State = {
   me: { id: string; username: string; isAdmin: boolean };
@@ -110,6 +112,7 @@ export default function App() {
       </main>
     );
   if (boot === "anon" || !me) return <Landing onDone={loadMe} />;
+  if (!me.user.toneAccepted) return <ToneOnboarding onDone={loadMe} />;
   if (!me.groups.length || !gid) return <GroupGate me={me} onDone={(id) => { setGid(id); loadMe(); }} />;
 
   const card = state?.cards.find((c) => c.id === openCard);
@@ -259,8 +262,9 @@ function GroupGate({ me, onDone }: { me: Me; onDone: (gid: string) => void }) {
 // ---------------------------------------------------------------------------
 
 function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard) => void }) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string>("");
+  const [ticket, setTicket] = useState("");
   const [nickname, setNickname] = useState("");
   const [subject, setSubject] = useState("");
   const [consent, setConsent] = useState(false);
@@ -268,14 +272,14 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ClientCard | null>(null);
-  const input = useRef<HTMLInputElement>(null);
   const m = state.member;
   const nextFilm = m.films < FILM_MAX ? Math.max(0, Math.ceil((m.filmsAt + FILM_REGEN_MS - Date.now()) / 60000)) : 0;
 
-  const pick = (f: File | undefined) => {
-    if (!f) return;
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+  // La photo vient uniquement de l'appareil photo en direct (voir LiveCamera).
+  const pick = (shot: Shot) => {
+    setFile(shot.blob);
+    setPreview(shot.preview);
+    setTicket(shot.ticket);
     setResult(null);
     setErr("");
   };
@@ -285,7 +289,8 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
     setErr("");
     try {
       const form = new FormData();
-      form.set("photo", await shrinkImage(file), "photo.jpg");
+      form.set("photo", file, "photo.jpg");
+      form.set("ticket", ticket);
       form.set("groupId", state.group.id);
       form.set("nickname", nickname);
       form.set("subjectKind", kind);
@@ -301,7 +306,11 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       setConsent(false);
       onCreated(card);
     } catch (e: any) {
+      // Le jeton de capture ne sert qu'une fois : après un refus, il faut reprendre la photo.
       setErr(e.message);
+      setFile(null);
+      setPreview("");
+      setConsent(false);
     } finally {
       setBusy(false);
     }
@@ -327,23 +336,11 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
           <span className="small">{m.films < FILM_MAX ? `+1 photo dans ${nextFilm >= 60 ? `${Math.floor(nextFilm / 60)} h ${nextFilm % 60}` : nextFilm} min` : "Pellicule pleine"}</span>
         </div>
       </section>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <div
-        className={`drop${preview ? " has" : ""}`}
-        style={preview ? { backgroundImage: `url(${preview})`, minHeight: 340 } : undefined}
-        onClick={() => input.current?.click()}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && input.current?.click()}
-      >
-        {!preview && (
-          <div className="stack" style={{ justifyItems: "center" }}>
-            <span style={{ width: 56, height: 56, color: "var(--red)" }}>{Icon.camera}</span>
-            <b>Prendre une photo ou en choisir une</b>
-            <span className="muted small">Une seule personne bien visible, c'est l'idéal.</span>
-          </div>
-        )}
-      </div>
+      {preview ? (
+        <div className="drop has" style={{ backgroundImage: `url(${preview})`, minHeight: 340 }} />
+      ) : (
+        <LiveCamera groupId={state.group.id} onShot={pick} />
+      )}
       {preview && (
         <div className="panel stack">
           <div className="chips" role="radiogroup" aria-label="Qui est sur la photo">
@@ -369,7 +366,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
           <button className="btn block" disabled={(kind === "pote" && !nickname.trim()) || !consent || m.films <= 0} onClick={submit}>
             {m.films <= 0 ? "Plus de pellicule pour l'instant" : "Générer la carte"}
           </button>
-          <button className="btn ghost block" onClick={() => { setFile(null); setPreview(""); }}>Changer de photo</button>
+          <button className="btn ghost block" onClick={() => { setFile(null); setPreview(""); }}>Reprendre la photo</button>
         </div>
       )}
       {!preview && err && <div className="error">{err}</div>}
@@ -379,7 +376,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
           <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
         </div>
       )}
-      <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
+      <p className="muted small">L'IA se moque de la tenue, de la pose, de l'attitude et du décor, jamais du corps ni du visage. Seules les photos prises ici, en direct, comptent. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
     </div>
   );
 }
@@ -895,6 +892,9 @@ function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: Stat
       </div>
 
       {state.me.isAdmin && <RemovalRequests notify={notify} />}
+
+      <ToneSetting value={me.user.roast} onSaved={reloadMe} notify={notify} />
+
 
       <div className="section-head"><h2>Compte</h2></div>
       <div className="stack">

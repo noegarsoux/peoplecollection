@@ -35,13 +35,15 @@ export const TYPE_INFO: Record<CardType, { color: string; blurb: string }> = {
   Nocturne: { color: "#5b5f8f", blurb: "S'éveille quand les autres dorment." },
 };
 
+// Budgets et power volontairement resserrés : un cran de rareté d'écart donne environ
+// deux victoires sur trois à l'équipe la plus rare, pas neuf sur dix (mesuré par npm run bench:cardgen).
 export const RARITIES = [
   { id: "commune", label: "Commune", weight: 50, budget: 200, power: 1.0 },
-  { id: "peu-commune", label: "Peu commune", weight: 27, budget: 228, power: 1.08 },
-  { id: "rare", label: "Rare", weight: 14, budget: 258, power: 1.16 },
-  { id: "epique", label: "Épique", weight: 6.5, budget: 292, power: 1.26 },
-  { id: "legendaire", label: "Légendaire", weight: 2.2, budget: 332, power: 1.38 },
-  { id: "mythique", label: "Mythique", weight: 0.3, budget: 380, power: 1.52 },
+  { id: "peu-commune", label: "Peu commune", weight: 27, budget: 208, power: 1.03 },
+  { id: "rare", label: "Rare", weight: 14, budget: 216, power: 1.06 },
+  { id: "epique", label: "Épique", weight: 6.5, budget: 226, power: 1.1 },
+  { id: "legendaire", label: "Légendaire", weight: 2.2, budget: 238, power: 1.14 },
+  { id: "mythique", label: "Mythique", weight: 0.3, budget: 252, power: 1.2 },
 ] as const;
 export type RarityId = (typeof RARITIES)[number]["id"];
 export const rarityOf = (id: string) => RARITIES.find((r) => r.id === id) ?? RARITIES[0];
@@ -78,6 +80,10 @@ export type Card = {
   abilities: Ability[];
   flavor: string;
   traits: string[];
+  lore?: string; // petite légende inventée par l'IA
+  quote?: string; // réplique de combat
+  weakness?: string; // point faible comique
+  momentTags?: string[]; // ce qui a fait monter les chances de rareté
   serial: number;
   xp: number;
   wins: number;
@@ -146,6 +152,10 @@ export type Analysis = {
   abilities: { name: string; description: string; kind: AbilityKind }[];
   flavor: string;
   traits: string[];
+  lore?: string;
+  quote?: string;
+  weakness?: string;
+  momentTags?: string[];
 };
 
 export function rollRarity(aura: number, rand: () => number): RarityId {
