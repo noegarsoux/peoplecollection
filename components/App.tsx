@@ -1,10 +1,10 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BattleHub from "@/src/battle/ui/BattleHub";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FILM_MAX,
   FILM_REGEN_MS,
   MAX_LEVEL,
-  RARITIES,
   TRAIN_COST,
   TYPES,
   TYPE_INFO,
@@ -13,50 +13,57 @@ import {
   collectionScore,
   levelFromXp,
   rarityIndex,
-  rarityOf,
-  simulateBattle,
-  type BattleResult,
 } from "@/lib/game";
-import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
+import type { HomeSummary } from "@/lib/home";
+import { CaptureResult, type CaptureOutcome } from "./CaptureResult";
+import { HQ } from "./HQ";
+import { LiveCamera, type Shot } from "./LiveCamera";
+import { Quests } from "./Quests";
+import { ToneOnboarding } from "./ToneChoice";
+import { type HqSection, type Route, type Tab, parseHash, routeHash, todayKey } from "./nav";
+import type { AppCard, Me, State } from "./types";
+import { Abilities, Icon, Sheet, StatBars, TCard, api, timeAgo, type ClientCard } from "./ui";
+import ProgressionSheet from "@/src/economy/ui/ProgressionSheet";
+import HuntSheet from "@/src/engagement/ui/HuntSheet";
+import VoteBar from "@/src/engagement/ui/VoteBar";
+import { ENGAGEMENT } from "@/src/engagement/config";
+import { SharedCollections } from "@/src/collections/ui/SharedCollections";
 
-type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
-type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
-type State = {
-  me: { id: string; username: string; isAdmin: boolean };
-  group: { id: string; name: string; code: string; ownerId: string };
-  member: Member;
-  members: Member[];
-  cards: ClientCard[];
-  feed: { id: string; at: number; kind: string; text: string; cardId?: string }[];
-  trades: any[];
-  battles: any[];
-  bots: { id: string; label: string; reward: number }[];
-};
-type Tab = "capturer" | "collection" | "combat" | "echanges" | "groupe";
+// La carte des écrans est dans components/nav.ts : cinq onglets, et le QG a ses sections.
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "collection", label: "Collection", icon: Icon.cards },
   { id: "combat", label: "Combat", icon: Icon.fight },
   { id: "capturer", label: "Photo", icon: Icon.camera },
-  { id: "echanges", label: "Échanges", icon: Icon.trade },
-  { id: "groupe", label: "Groupe", icon: Icon.group },
+  { id: "quetes", label: "Quêtes", icon: Icon.quest },
+  { id: "qg", label: "QG", icon: Icon.group },
 ];
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [boot, setBoot] = useState<"loading" | "anon" | "ready" | "nodb">("loading");
   const [gid, setGid] = useState<string>("");
+  const [adding, setAdding] = useState(false);
   const [state, setState] = useState<State | null>(null);
-  const [tab, setTab] = useState<Tab>("collection");
+  const [home, setHome] = useState<HomeSummary | null>(null);
+  const [route, setRoute] = useState<Route>({ tab: "collection" });
+  const [hqSection, setHqSection] = useState<HqSection>("fil");
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [toast, setToast] = useState<string>("");
+  const [sheet, setSheet] = useState<"" | "progression" | "hunt">("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gidRef = useRef(gid);
+  gidRef.current = gid;
+  const homeAt = useRef(0);
 
   const loadMe = useCallback(async () => {
     try {
       const m = await api<Me>("me");
       setMe(m);
       setBoot("ready");
-      const saved = localStorage.getItem("pc_group");
-      setGid((g) => (m.groups.some((x) => x.id === g) ? g : m.groups.find((x) => x.id === saved)?.id ?? m.groups[0]?.id ?? ""));
+      // Groupe courant : celui déjà ouvert, sinon celui de l'adresse (?g=, liens des alertes), sinon le dernier utilisé.
+      const has = (id: string | null | undefined) => (id && m.groups.some((x) => x.id === id) ? id : null);
+      const fromUrl = new URLSearchParams(location.search).get("g");
+      setGid((g) => has(g) ?? has(fromUrl) ?? has(localStorage.getItem("pc_group")) ?? m.groups[0]?.id ?? "");
     } catch (e: any) {
       setBoot(e.code === "DB_NOT_CONFIGURED" ? "nodb" : "anon");
     }
@@ -65,11 +72,31 @@ export default function App() {
   const refresh = useCallback(async () => {
     if (!gid) return;
     try {
-      setState(await api<State>(`state?g=${gid}`));
+      const s = await api<State>(`state?g=${gid}`);
+      if (gidRef.current === gid) setState(s);
     } catch (e: any) {
       if (e.status === 403) loadMe();
+      if (e.status === 401) setBoot("anon");
     }
   }, [gid, loadMe]);
+  // Résumé commun à tous les modules : pastilles des onglets et tuiles de l'onglet Quêtes.
+  const loadHome = useCallback(async () => {
+    if (!gid) return;
+    homeAt.current = Date.now();
+    try {
+      const h = await api<HomeSummary>(`home?g=${gid}`);
+      if (gidRef.current === gid) setHome(h);
+    } catch {
+      /* les pastilles attendront le prochain passage */
+    }
+  }, [gid]);
+  // En changeant d'écran, on rafraîchit le résumé s'il a plus de quelques secondes : les tuiles et pastilles suivent sans attendre la minute.
+  const freshenHome = useCallback(() => {
+    if (Date.now() - homeAt.current > 8000) loadHome();
+  }, [loadHome]);
+  const refreshAll = useCallback(async () => {
+    await Promise.all([refresh(), loadHome()]);
+  }, [refresh, loadHome]);
 
   useEffect(() => {
     loadMe();
@@ -77,29 +104,63 @@ export default function App() {
   useEffect(() => {
     if (!gid) return;
     localStorage.setItem("pc_group", gid);
+    // Le groupe courant vit aussi dans l'adresse, pour que les liens internes (#qg/echanges…) restent sur la même page.
+    const url = new URL(location.href);
+    if (url.searchParams.get("g") !== gid) {
+      url.searchParams.set("g", gid);
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
     setState(null);
-    refresh();
-    const t = setInterval(refresh, 20000);
-    return () => clearInterval(t);
-  }, [gid, refresh]);
+    setHome(null);
+    refreshAll();
+    // Rien ne tourne quand l'app est en arrière-plan : chaque passage coûte des commandes Redis.
+    const visible = () => document.visibilityState === "visible";
+    const t1 = setInterval(() => visible() && refresh(), 20000);
+    const t2 = setInterval(() => visible() && loadHome(), 60000);
+    const onVisible = () => visible() && refreshAll();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(t1);
+      clearInterval(t2);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [gid, refresh, loadHome, refreshAll]);
+  // Ancien lien des alertes push : /?g=<groupe>&hunt=1 ouvrait la chasse.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.get("hunt") && me) {
+      setSheet("hunt");
+      q.delete("hunt");
+      const rest = q.toString();
+      history.replaceState(null, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
+    }
+  }, [me]);
+  // L'écran courant vit dans le hash : #combat, #qg/echanges… (voir components/nav.ts).
   useEffect(() => {
     const fromHash = () => {
-      const h = location.hash.slice(1) as Tab;
-      if (TABS.some((t) => t.id === h)) setTab(h);
+      const r = parseHash(location.hash);
+      if (!r) return;
+      setRoute(r);
+      if (r.section) setHqSection(r.section);
+      freshenHome();
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
-  }, []);
-  const go = (t: Tab) => {
-    setTab(t);
-    history.replaceState(null, "", `#${t}`);
+  }, [freshenHome]);
+  const go = useCallback((r: Route) => {
+    setRoute(r);
+    if (r.section) setHqSection(r.section);
+    history.replaceState(null, "", location.pathname + location.search + routeHash(r));
     window.scrollTo({ top: 0 });
-  };
-  const notify = (msg: string) => {
+    freshenHome();
+  }, [freshenHome]);
+  const notify = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 3500);
-  };
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3800);
+  }, []);
+  const open = useCallback((id: string) => setOpenCard(id), []);
 
   if (boot === "loading") return <div className="loader" style={{ minHeight: "100dvh" }}><div className="spin" /></div>;
   if (boot === "nodb")
@@ -110,16 +171,28 @@ export default function App() {
       </main>
     );
   if (boot === "anon" || !me) return <Landing onDone={loadMe} />;
-  if (!me.groups.length || !gid) return <GroupGate me={me} onDone={(id) => { setGid(id); loadMe(); }} />;
+  if (!me.user.toneAccepted) return <ToneOnboarding onDone={loadMe} />;
+  if (!me.groups.length || !gid || adding)
+    return <GroupGate me={me} onDone={(id) => { setAdding(false); setGid(id); loadMe(); }} onBack={adding && gid ? () => setAdding(false) : undefined} />;
 
   const card = state?.cards.find((c) => c.id === openCard);
+  const tab = route.tab;
+  const section = route.section ?? hqSection;
+  const incomingTrades = state ? state.trades.filter((t) => t.to === state.me.id && t.status === "pending").length : 0;
+  // Pastilles : ce qui attend le joueur dans chaque onglet.
+  const badges: Partial<Record<Tab, number>> = {
+    combat: (home?.battle?.incoming ?? 0) + (home?.battle?.myTurn ?? 0),
+    quetes: (home?.progression?.questsReady ?? 0) + (home?.progression?.seasonReady ?? 0) + (home?.hunt?.unread ?? 0),
+    qg: incomingTrades + (home?.consent ?? 0),
+  };
+  const streak = home?.hunt?.streak ?? 0;
   return (
     <>
       <header className="top">
         <div className="top-inner">
-          <div className="row" style={{ gap: 12 }}>
+          <div className="row top-left">
             <span className="brand">People</span>
-            <select value={gid} onChange={(e) => (e.target.value === "+" ? (setGid(""), setMe({ ...me, groups: [] })) : setGid(e.target.value))} aria-label="Groupe">
+            <select value={gid} onChange={(e) => (e.target.value === "+" ? setAdding(true) : setGid(e.target.value))} aria-label="Groupe">
               {me.groups.map((g) => (
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
@@ -128,37 +201,93 @@ export default function App() {
           </div>
           {state && (
             <div className="pills">
-              <span className="pill" title="Jetons">{state.member.coins} jetons</span>
-              <span className="pill" title="Pellicule">{state.member.films}/{FILM_MAX} photos</span>
+              <button type="button" className="pill" onClick={() => setSheet("progression")} aria-label={`${state.member.coins} jetons. Ouvrir la progression`}>
+                {Icon.coin}{state.member.coins}
+              </button>
+              <button type="button" className="pill" onClick={() => go({ tab: "capturer" })} aria-label={`Pellicule : ${state.member.films} photos sur ${FILM_MAX}. Prendre une photo`}>
+                {Icon.film}{state.member.films}/{FILM_MAX}
+              </button>
+              <button type="button" className={`pill${home?.hunt?.streakDanger ? " warn" : ""}`} onClick={() => setSheet("hunt")} aria-label={`Série de ${streak} jour${streak > 1 ? "s" : ""}${home?.hunt?.streakDanger ? ", en danger aujourd'hui" : ""}. Ouvrir la chasse`}>
+                {Icon.flame}{streak}
+              </button>
             </div>
           )}
         </div>
       </header>
       <main>
-        {toast && <div className="ok" style={{ marginBottom: 14 }} role="status">{toast}</div>}
         {!state ? (
           <div className="loader"><div className="spin" /><p className="muted">Chargement du groupe…</p></div>
         ) : tab === "capturer" ? (
-          <Capture state={state} onCreated={(c) => { refresh(); setOpenCard(c.id); }} />
+          <Capture state={state} onCreated={refreshAll} open={open} go={go} />
         ) : tab === "collection" ? (
-          <Collection state={state} open={setOpenCard} go={go} />
+          <Collection state={state} open={open} go={go} />
         ) : tab === "combat" ? (
-          <Combat state={state} refresh={refresh} notify={notify} />
-        ) : tab === "echanges" ? (
-          <Trades state={state} refresh={refresh} notify={notify} open={setOpenCard} />
+          <BattleHub
+            groupId={state.group.id}
+            me={state.me}
+            members={state.members}
+            cards={state.cards.filter((c) => !c.pendingConsent)}
+            team={state.member.team}
+            bots={state.bots}
+            refresh={refreshAll}
+            notify={notify}
+            saveTeam={(cardIds) => api("team", { body: { groupId: state.group.id, cardIds } })}
+          />
+        ) : tab === "quetes" ? (
+          <Quests
+            gid={state.group.id}
+            home={home}
+            cards={state.cards}
+            open={open}
+            openProgression={() => setSheet("progression")}
+            openHunt={() => setSheet("hunt")}
+            goHq={(s) => go({ tab: "qg", section: s })}
+          />
         ) : (
-          <GroupView state={state} me={me} refresh={refresh} reloadMe={loadMe} notify={notify} open={setOpenCard} />
+          <HQ state={state} me={me} section={section} onSection={(s) => go({ tab: "qg", section: s })} home={home} refresh={refreshAll} reloadMe={loadMe} notify={notify} open={open} />
         )}
       </main>
       <nav className="tabs" aria-label="Navigation">
-        {TABS.map((t) => (
-          <button key={t.id} className={t.id === "capturer" ? "shoot" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => go(t.id)}>
-            {t.icon}
-            {t.label}
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const n = badges[t.id] ?? 0;
+          return (
+            <button key={t.id} className={t.id === "capturer" ? "shoot" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => go(t.id === "qg" ? { tab: "qg", section: hqSection } : { tab: t.id })}>
+              <span className="tab-icon">
+                {t.icon}
+                {n > 0 && <span className="tab-badge" aria-label={`${n} à voir`}>{n > 9 ? "9+" : n}</span>}
+              </span>
+              {t.label}
+            </button>
+          );
+        })}
       </nav>
-      {card && state && <CardSheet card={card} state={state} onClose={() => setOpenCard(null)} refresh={refresh} notify={notify} />}
+      {sheet === "progression" && state && (
+        <ProgressionSheet
+          gid={gid}
+          meId={state.me.id}
+          cards={state.cards}
+          names={Object.fromEntries(state.members.map((m) => [m.userId, m.username]))}
+          onClose={() => { setSheet(""); loadHome(); }}
+          refresh={refreshAll}
+          notify={notify}
+        />
+      )}
+      {sheet === "hunt" && state && (
+        <HuntSheet
+          gid={gid}
+          meId={state.me.id}
+          cards={state.cards}
+          members={state.members}
+          coins={state.member.coins}
+          onClose={() => { setSheet(""); loadHome(); }}
+          openCard={open}
+          refresh={refreshAll}
+          notify={notify}
+        />
+      )}
+      {card && state && <CardSheet card={card} state={state} onClose={() => setOpenCard(null)} refresh={refreshAll} notify={notify} />}
+      {/* Au-dessus de tout, fenêtres comprises : une récompense récupérée dans une fenêtre doit se voir. */}
+      <div className="toast-zone" role="status" aria-live="polite">{toast && <div className="toast" key={toast}>{toast}</div>}</div>
     </>
   );
 }
@@ -223,7 +352,7 @@ function Landing({ onDone }: { onDone: () => void }) {
   );
 }
 
-function GroupGate({ me, onDone }: { me: Me; onDone: (gid: string) => void }) {
+function GroupGate({ me, onDone, onBack }: { me: Me; onDone: (gid: string) => void; onBack?: () => void }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
@@ -250,7 +379,7 @@ function GroupGate({ me, onDone }: { me: Me; onDone: (gid: string) => void }) {
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. La bande du jeudi" maxLength={40} />
         <button className="btn dark">Créer</button>
       </form>
-      {me.groups.length > 0 && <button className="btn ghost" onClick={() => onDone(me.groups[0].id)}>Retour à mes groupes</button>}
+      {onBack && <button className="btn ghost" onClick={onBack}>Retour à mes groupes</button>}
       <button className="btn ghost" onClick={async () => { await api("auth/logout", { body: {} }); location.reload(); }}>Me déconnecter</button>
     </main>
   );
@@ -258,23 +387,26 @@ function GroupGate({ me, onDone }: { me: Me; onDone: (gid: string) => void }) {
 
 // ---------------------------------------------------------------------------
 
-function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard) => void }) {
-  const [file, setFile] = useState<File | null>(null);
+function Capture({ state, onCreated, open, go }: { state: State; onCreated: (c: ClientCard) => void; open: (id: string) => void; go: (r: Route) => void }) {
+  const [file, setFile] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string>("");
+  const [ticket, setTicket] = useState("");
   const [nickname, setNickname] = useState("");
   const [subject, setSubject] = useState("");
   const [consent, setConsent] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [kind, setKind] = useState<"inconnu" | "pote">("inconnu");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [result, setResult] = useState<ClientCard | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<CaptureOutcome | null>(null);
   const m = state.member;
   const nextFilm = m.films < FILM_MAX ? Math.max(0, Math.ceil((m.filmsAt + FILM_REGEN_MS - Date.now()) / 60000)) : 0;
 
-  const pick = (f: File | undefined) => {
-    if (!f) return;
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+  // La photo vient uniquement de l'appareil photo en direct (voir LiveCamera).
+  const pick = (shot: Shot) => {
+    setFile(shot.blob);
+    setPreview(shot.preview);
+    setTicket(shot.ticket);
     setResult(null);
     setErr("");
   };
@@ -284,21 +416,30 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
     setErr("");
     try {
       const form = new FormData();
-      form.set("photo", await shrinkImage(file), "photo.jpg");
+      form.set("photo", file, "photo.jpg");
+      form.set("ticket", ticket);
       form.set("groupId", state.group.id);
       form.set("nickname", nickname);
-      form.set("consent", consent ? "oui" : "non");
+      form.set("subjectKind", kind);
+      form.set("consent", kind === "pote" && consent ? "oui" : "non");
+      form.set("charter", kind === "inconnu" && consent ? "oui" : "non");
+      form.set("strangerConsent", kind === "inconnu" && asked ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
-      const { card } = await api<{ card: ClientCard }>("capture", { form });
-      setResult(card);
+      const outcome = await api<CaptureOutcome>("capture", { form });
+      setResult(outcome);
       setFile(null);
       setPreview("");
       setNickname("");
       setSubject("");
       setConsent(false);
-      onCreated(card);
+      setAsked(false);
+      onCreated(outcome.card);
     } catch (e: any) {
+      // Le jeton de capture ne sert qu'une fois : après un refus, il faut reprendre la photo.
       setErr(e.message);
+      setFile(null);
+      setPreview("");
+      setConsent(false);
     } finally {
       setBusy(false);
     }
@@ -313,6 +454,10 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       </div>
     );
 
+  // Après la capture, la carte a l'écran pour elle : révélation, butin, puis la suite.
+  if (result)
+    return <CaptureResult outcome={result} films={m.films} onOpen={() => open(result.card.id)} onAgain={() => setResult(null)} onDone={() => go({ tab: "collection" })} />;
+
   return (
     <div className="stack">
       <section className="capture-hero">
@@ -324,60 +469,52 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
           <span className="small">{m.films < FILM_MAX ? `+1 photo dans ${nextFilm >= 60 ? `${Math.floor(nextFilm / 60)} h ${nextFilm % 60}` : nextFilm} min` : "Pellicule pleine"}</span>
         </div>
       </section>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <div
-        className={`drop${preview ? " has" : ""}`}
-        style={preview ? { backgroundImage: `url(${preview})`, minHeight: 340 } : undefined}
-        onClick={() => input.current?.click()}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && input.current?.click()}
-      >
-        {!preview && (
-          <div className="stack" style={{ justifyItems: "center" }}>
-            <span style={{ width: 56, height: 56, color: "var(--red)" }}>{Icon.camera}</span>
-            <b>Prendre une photo ou en choisir une</b>
-            <span className="muted small">Une seule personne bien visible, c'est l'idéal.</span>
-          </div>
-        )}
-      </div>
+      {preview ? (
+        <div className="drop has" style={{ backgroundImage: `url(${preview})`, minHeight: 340 }} />
+      ) : (
+        <LiveCamera groupId={state.group.id} onShot={pick} />
+      )}
       {preview && (
         <div className="panel stack">
-          <label>Prénom ou surnom<input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Ex. Juju" /></label>
-          <label>
+          <div className="chips" role="radiogroup" aria-label="Qui est sur la photo">
+            <button type="button" className="chip" aria-pressed={kind === "inconnu"} onClick={() => { setKind("inconnu"); setConsent(false); setAsked(false); }}>Un·e inconnu·e</button>
+            <button type="button" className="chip" aria-pressed={kind === "pote"} onClick={() => { setKind("pote"); setConsent(false); setAsked(false); }}>Un pote</button>
+          </div>
+          <label>{kind === "pote" ? "Prénom ou surnom" : "Surnom (optionnel, sinon l'IA en invente un)"}<input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder={kind === "pote" ? "Ex. Juju" : "Ex. Le Monsieur au Chapeau"} /></label>
+          {kind === "pote" && <label>
             C'est un joueur du groupe ? (optionnel)
             <select value={subject} onChange={(e) => setSubject(e.target.value)}>
               <option value="">Non, ou je ne sais pas</option>
               {state.members.map((p) => <option key={p.userId} value={p.userId}>{p.username}</option>)}
             </select>
-            <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment.</span>
+            <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment. C'est aussi ce qui fait compter le Potédex et les primes.</span>
+          </label>}
+          <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", flexWrap: "nowrap", fontWeight: 400 }}>
+            <input type="checkbox" name={kind === "pote" ? "consent" : "charter"} checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>{kind === "pote"
+              ? "Mon pote est d'accord pour devenir une carte dans ce groupe privé."
+              : "Lieu public, pas d'enfant, pas de photo prise à travers une fenêtre ou dans un lieu privé, pas de personne en détresse. Si la personne me remarque et refuse, je ne génère pas la carte."}</span>
           </label>
-          <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
-            <span>La personne est d'accord pour devenir une carte dans ce groupe privé.</span>
-          </label>
+          {kind === "inconnu" && <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", flexWrap: "nowrap", fontWeight: 400 }}>
+            <input type="checkbox" name="strangerConsent" checked={asked} onChange={(e) => setAsked(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
+            <span style={{ flex: 1, minWidth: 0 }}><b>Je lui ai demandé, et c'est oui.</b> Bonus culot de {ENGAGEMENT.street.culotCoins} jetons, et la carte compte pour la chasse : dex de la rue, série, votes de drôlerie. Sans son accord, elle reste une carte comme les autres, mais ne rapporte rien à la chasse.</span>
+          </label>}
           {err && <div className="error">{err}</div>}
-          <button className="btn block" disabled={!nickname.trim() || !consent || m.films <= 0} onClick={submit}>
+          <button className="btn block" disabled={(kind === "pote" && !nickname.trim()) || !consent || m.films <= 0} onClick={submit}>
             {m.films <= 0 ? "Plus de pellicule pour l'instant" : "Générer la carte"}
           </button>
-          <button className="btn ghost block" onClick={() => { setFile(null); setPreview(""); }}>Changer de photo</button>
+          <button className="btn ghost block" onClick={() => { setFile(null); setPreview(""); }}>Reprendre la photo</button>
         </div>
       )}
       {!preview && err && <div className="error">{err}</div>}
-      {result && (
-        <div className="panel stack reveal" style={{ textAlign: "center" }}>
-          <h2>{rarityOf(result.rarity).label}{result.holo ? " holo" : ""} !</h2>
-          <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
-        </div>
-      )}
-      <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Une photo par personne suffit : la photo originale n'est visible que par les membres du groupe et disparaît quand la carte est supprimée.</p>
+      <p className="muted small">L'IA se moque de la tenue, de la pose, de l'attitude et du décor, jamais du corps ni du visage. Seules les photos prises ici, en direct, comptent. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function Collection({ state, open, go }: { state: State; open: (id: string) => void; go: (t: Tab) => void }) {
+function Collection({ state, open, go }: { state: State; open: (id: string) => void; go: (r: Route) => void }) {
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [type, setType] = useState<string>("");
   const [sort, setSort] = useState<"recent" | "rarete" | "puissance">("recent");
@@ -394,7 +531,8 @@ function Collection({ state, open, go }: { state: State; open: (id: string) => v
         <div className="kpi"><b>{collectionScore(mine)}</b><span className="small muted">score</span></div>
         <div className="kpi"><b>{typesOwned.size}/{TYPES.length}</b><span className="small muted">types</span></div>
       </div>
-      {m.lastDaily !== new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Brussels" }) && <DailyBonus gid={state.group.id} />}
+      {m.lastDaily !== todayKey() && <DailyBonus gid={state.group.id} />}
+      <SharedCollections gid={state.group.id} cards={state.cards} open={open} part="collections" />
       <div className="section-head">
         <h2>{scope === "mine" ? "Ma collection" : "Tout le groupe"}</h2>
         <select value={sort} onChange={(e) => setSort(e.target.value as any)} style={{ width: "auto" }} aria-label="Trier">
@@ -419,7 +557,7 @@ function Collection({ state, open, go }: { state: State; open: (id: string) => v
         <div className="panel stack" style={{ textAlign: "center" }}>
           <h3>{scope === "mine" ? "Ta collection est vide" : "Aucune carte ici"}</h3>
           <p className="muted">Ta première carte est à une photo d'ici.</p>
-          <button className="btn" onClick={() => go("capturer")}>Prendre une photo</button>
+          <button className="btn" onClick={() => go({ tab: "capturer" })}>Prendre une photo</button>
         </div>
       )}
     </div>
@@ -440,7 +578,7 @@ function DailyBonus({ gid }: { gid: string }) {
 
 // ---------------------------------------------------------------------------
 
-function CardSheet({ card, state, onClose, refresh, notify }: { card: ClientCard; state: State; onClose: () => void; refresh: () => Promise<void>; notify: (m: string) => void }) {
+function CardSheet({ card, state, onClose, refresh, notify }: { card: AppCard; state: State; onClose: () => void; refresh: () => Promise<void>; notify: (m: string) => void }) {
   const [err, setErr] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [rename, setRename] = useState<string | null>(null);
@@ -468,11 +606,16 @@ function CardSheet({ card, state, onClose, refresh, notify }: { card: ClientCard
     <Sheet onClose={onClose} label={`Carte de ${card.nickname}`}>
       <div className="big"><TCard card={card} size="big" /></div>
       <div className="stack">
+        {card.pendingConsent && <div className="ok">En attente d'accord : pour l'instant, seuls toi et la personne photographiée voyez cette carte.</div>}
         <div>
           <h2>{card.nickname}</h2>
           <p className="muted">{card.title} · {card.type} · bat les {beats(card.type)}</p>
         </div>
         {card.flavor && <p style={{ fontStyle: "italic" }}>« {card.flavor} »</p>}
+        {card.lore && <p>{card.lore}</p>}
+        {card.weakness && <p className="small"><b>Point faible :</b> {card.weakness}</p>}
+        {card.momentTags?.length ? <div className="row" style={{ gap: 6 }}>{card.momentTags.map((t) => <span key={t} className="tag">{t}</span>)}</div> : null}
+        <VoteBar gid={state.group.id} cardId={card.id} meId={me} creatorId={card.creatorId} subjectUserId={card.subjectUserId} reported={card.reported} />
         <StatBars card={card} />
         <Abilities card={card} />
         <div className="row small muted">
@@ -513,404 +656,5 @@ function CardSheet({ card, state, onClose, refresh, notify }: { card: ClientCard
         ))}
       </div>
     </Sheet>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function Combat({ state, refresh, notify }: { state: State; refresh: () => Promise<void>; notify: (m: string) => void }) {
-  const mine = state.cards.filter((c) => c.ownerId === state.me.id).sort((a, b) => cardPower(b) - cardPower(a));
-  const [team, setTeam] = useState<string[]>(() => state.member.team.filter((id) => mine.some((c) => c.id === id)));
-  const [replay, setReplay] = useState<{ record: any; result: BattleResult; coins: number } | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const names = Object.fromEntries(state.members.map((m) => [m.userId, m.username]));
-  const toggle = (id: string) => setTeam((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length >= 3 ? t : [...t, id]));
-  const saved = JSON.stringify(team) === JSON.stringify(state.member.team);
-  const fight = async (opponent: string) => {
-    setErr("");
-    setBusy(true);
-    try {
-      const { record, coins } = await api<any>("battle", { body: { groupId: state.group.id, opponent, cardIds: team } });
-      setReplay({ record, coins, result: simulateBattle(record.teamA, record.teamB, record.seed) });
-      refresh();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (replay) return <Replay data={replay} names={names} onClose={() => setReplay(null)} />;
-  const opponents = state.members.filter((m) => m.userId !== state.me.id && state.cards.some((c) => c.ownerId === m.userId));
-  return (
-    <div>
-      <div className="section-head">
-        <h2>Ton équipe</h2>
-        <span className="muted small">{team.length}/3</span>
-      </div>
-      {mine.length ? (
-        <>
-          <p className="muted small" style={{ marginBottom: 12 }}>Touche jusqu'à 3 cartes. Ton équipe enregistrée défend aussi quand un pote te défie.</p>
-          <div className="grid">{mine.map((c) => <TCard key={c.id} card={c} selected={team.includes(c.id)} onClick={() => toggle(c.id)} />)}</div>
-          {!saved && team.length > 0 && (
-            <button className="btn dark block" style={{ marginTop: 14 }} onClick={async () => { await api("team", { body: { groupId: state.group.id, cardIds: team } }); await refresh(); notify("Équipe de défense enregistrée."); }}>
-              Enregistrer comme équipe de défense
-            </button>
-          )}
-        </>
-      ) : (
-        <div className="panel"><p>Il te faut au moins une carte pour combattre. Va prendre une photo !</p></div>
-      )}
-      {err && <div className="error" style={{ marginTop: 14 }}>{err}</div>}
-      <div className="section-head"><h2>Défier un pote</h2></div>
-      <div className="list">
-        {opponents.length ? opponents.map((o) => (
-          <div className="item" key={o.userId}>
-            <span><b>{o.username}</b> <span className="muted small">· {o.elo} pts · {o.wins}V {o.losses}D</span></span>
-            <button className="btn small" disabled={!team.length || busy} onClick={() => fight(o.userId)}>Défier</button>
-          </div>
-        )) : <p className="muted">Personne d'autre n'a encore de carte dans ce groupe.</p>}
-      </div>
-      <div className="section-head"><h2>Entraînement</h2></div>
-      <div className="list">
-        {state.bots.map((b) => (
-          <div className="item" key={b.id}>
-            <span><b>{b.label}</b> <span className="muted small">· gagne {b.reward} jetons</span></span>
-            <button className="btn small dark" disabled={!team.length || busy} onClick={() => fight(`bot:${b.id}`)}>Jouer</button>
-          </div>
-        ))}
-      </div>
-      {state.battles.length > 0 && (
-        <>
-          <div className="section-head"><h2>Derniers combats</h2></div>
-          <div className="list">
-            {state.battles.map((b) => {
-              const iWasA = b.a === state.me.id;
-              const won = (b.winner === 0) === iWasA;
-              const other = iWasA ? (b.b.startsWith("bot:") ? "Entraînement" : names[b.b] ?? "?") : names[b.a] ?? "?";
-              return (
-                <button key={b.id} className="item" style={{ cursor: "pointer", textAlign: "left" }} onClick={() => setReplay({ record: b, coins: b.reward, result: simulateBattle(b.teamA, b.teamB, b.seed) })}>
-                  <span><b style={{ color: won ? "#2fb8a6" : "var(--red)" }}>{won ? "Victoire" : "Défaite"}</b> {iWasA ? "contre" : "défendu contre"} {other}</span>
-                  <span className="muted small">{timeAgo(b.at)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Replay({ data, names, onClose }: { data: { record: any; result: BattleResult; coins: number }; names: Record<string, string>; onClose: () => void }) {
-  const { result, record } = data;
-  const [step, setStep] = useState(0);
-  const logRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (step >= result.events.length) return;
-    const t = setTimeout(() => setStep((s) => s + 1), 650);
-    return () => clearTimeout(t);
-  }, [step, result.events.length]);
-  useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
-  }, [step]);
-  const done = step >= result.events.length;
-  const current = result.events[Math.max(0, step - 1)];
-  const hp = step === 0 ? Object.fromEntries(result.fighters.map((f) => [f.key, f.maxHp])) : current.hp;
-  const nameB = String(record.b).startsWith("bot:") ? "Entraînement" : names[record.b] ?? "Adversaire";
-  const side = (s: 0 | 1) => (
-    <div className="side">
-      {result.fighters.filter((f) => f.side === s).map((f) => (
-        <div key={f.key} className={`fighter${current && !done && current.actor === f.key ? " acting" : ""}${hp[f.key] <= 0 ? " ko" : ""}`}>
-          <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</div>
-          <div className="muted" style={{ fontSize: 11 }}>{f.type}</div>
-          <div className="hp"><i style={{ width: `${Math.max(0, (hp[f.key] / f.maxHp) * 100)}%` }} /></div>
-          <div style={{ fontSize: 11 }}>{hp[f.key]} / {f.maxHp}</div>
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <div className="arena">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2>{names[record.a] ?? "Toi"} contre {nameB}</h2>
-        {!done && <button className="btn ghost small" onClick={() => setStep(result.events.length)}>Passer</button>}
-      </div>
-      {side(1)}
-      <div className="vs">{done ? (result.winner === 0 ? `Victoire de ${names[record.a] ?? "l'attaquant"}` : `Victoire de ${nameB}`) : `Tour ${current?.round ?? 1}`}</div>
-      {side(0)}
-      <div className="log" ref={logRef} aria-live="polite">
-        {result.events.slice(0, step).map((e, i) => <p key={i}>{e.text}</p>)}
-        {step === 0 && <p className="muted">Le combat commence…</p>}
-      </div>
-      {done && (
-        <div className="panel stack">
-          <p>
-            <b>{data.coins} jetons gagnés</b>
-            {record.delta ? ` · ${record.delta > 0 ? "+" : ""}${record.delta} points de classement` : ""}. Les cartes engagées gagnent de l'expérience.
-          </p>
-          <button className="btn" onClick={onClose}>Retour</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function Trades({ state, refresh, notify, open }: { state: State; refresh: () => Promise<void>; notify: (m: string) => void; open: (id: string) => void }) {
-  const [builder, setBuilder] = useState(false);
-  const [err, setErr] = useState("");
-  const names = Object.fromEntries(state.members.map((m) => [m.userId, m.username]));
-  const byId = Object.fromEntries(state.cards.map((c) => [c.id, c]));
-  const act = async (id: string, action: string) => {
-    setErr("");
-    try {
-      await api(`trades/${id}`, { body: { groupId: state.group.id, action } });
-      await refresh();
-      notify(action === "accept" ? "Échange conclu !" : "C'est noté.");
-    } catch (e: any) {
-      setErr(e.message);
-      refresh();
-    }
-  };
-  if (builder) return <TradeBuilder state={state} onDone={() => { setBuilder(false); refresh(); notify("Proposition envoyée."); }} onCancel={() => setBuilder(false)} />;
-  const pending = state.trades.filter((t) => t.status === "pending");
-  const past = state.trades.filter((t) => t.status !== "pending").slice(0, 10);
-  const statusLabel: Record<string, string> = { accepted: "Accepté", declined: "Refusé", cancelled: "Annulé", failed: "Impossible" };
-  const cardsRow = (ids: string[]) => (
-    <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 }}>
-      {ids.map((id) => (byId[id] ? <TCard key={id} card={byId[id]} onClick={() => open(id)} /> : <span key={id} className="muted small">Carte disparue</span>))}
-    </div>
-  );
-  return (
-    <div>
-      <div className="section-head">
-        <h2>Échanges</h2>
-        <button className="btn small" onClick={() => setBuilder(true)}>Proposer</button>
-      </div>
-      {err && <div className="error" style={{ marginBottom: 12 }}>{err}</div>}
-      {pending.length === 0 && <p className="muted">Aucun échange en cours. Propose une carte contre une autre, avec ou sans jetons.</p>}
-      <div className="stack">
-        {pending.map((t) => {
-          const incoming = t.to === state.me.id;
-          return (
-            <div key={t.id} className="panel stack">
-              <b>{incoming ? `${names[t.from] ?? "?"} te propose :` : `Ta proposition à ${names[t.to] ?? "?"} :`}</b>
-              {t.message && <p style={{ fontStyle: "italic" }}>« {t.message} »</p>}
-              <span className="small muted">{incoming ? "Tu reçois" : "Tu donnes"}{t.coinsGive ? ` · ${t.coinsGive} jetons` : ""}</span>
-              {cardsRow(t.give)}
-              <span className="small muted">{incoming ? "Tu donnes" : "Tu reçois"}{t.coinsTake ? ` · ${t.coinsTake} jetons` : ""}</span>
-              {cardsRow(t.take)}
-              <div className="row">
-                {incoming ? (
-                  <>
-                    <button className="btn" onClick={() => act(t.id, "accept")}>Accepter</button>
-                    <button className="btn ghost" onClick={() => act(t.id, "decline")}>Refuser</button>
-                  </>
-                ) : (
-                  <button className="btn ghost" onClick={() => act(t.id, "cancel")}>Annuler</button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {past.length > 0 && (
-        <>
-          <div className="section-head"><h3>Historique</h3></div>
-          <div className="list">
-            {past.map((t) => (
-              <div className="item" key={t.id}>
-                <span className="small">{t.from === state.me.id ? `Vers ${names[t.to] ?? "?"}` : `De ${names[t.from] ?? "?"}`} · {t.give.length + t.take.length} carte(s)</span>
-                <span className="small"><b>{statusLabel[t.status]}</b></span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function TradeBuilder({ state, onDone, onCancel }: { state: State; onDone: () => void; onCancel: () => void }) {
-  const others = state.members.filter((m) => m.userId !== state.me.id);
-  const [to, setTo] = useState(others[0]?.userId ?? "");
-  const [give, setGive] = useState<string[]>([]);
-  const [take, setTake] = useState<string[]>([]);
-  const [coinsGive, setCG] = useState(0);
-  const [coinsTake, setCT] = useState(0);
-  const [message, setMessage] = useState("");
-  const [err, setErr] = useState("");
-  const mine = state.cards.filter((c) => c.ownerId === state.me.id);
-  const theirs = state.cards.filter((c) => c.ownerId === to);
-  const toggle = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : list.length >= 5 ? list : [...list, id]);
-  const send = async () => {
-    setErr("");
-    try {
-      await api("trades", { body: { groupId: state.group.id, to, give, take, coinsGive, coinsTake, message } });
-      onDone();
-    } catch (e: any) {
-      setErr(e.message);
-    }
-  };
-  if (!others.length) return <div className="panel stack"><p>Invite des potes dans le groupe pour pouvoir échanger.</p><button className="btn ghost" onClick={onCancel}>Retour</button></div>;
-  return (
-    <div className="stack">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2>Nouvel échange</h2>
-        <button className="btn ghost small" onClick={onCancel}>Annuler</button>
-      </div>
-      <label>Avec
-        <select value={to} onChange={(e) => { setTo(e.target.value); setTake([]); }}>
-          {others.map((o) => <option key={o.userId} value={o.userId}>{o.username}</option>)}
-        </select>
-      </label>
-      <h3>Tu donnes</h3>
-      {mine.length ? <div className="grid">{mine.map((c) => <TCard key={c.id} card={c} selected={give.includes(c.id)} onClick={() => toggle(give, setGive, c.id)} />)}</div> : <p className="muted">Tu n'as pas encore de carte.</p>}
-      <label>Et des jetons (tu en as {state.member.coins})<input type="number" min={0} max={state.member.coins} value={coinsGive} onChange={(e) => setCG(Math.max(0, +e.target.value))} /></label>
-      <h3>Tu demandes</h3>
-      {theirs.length ? <div className="grid">{theirs.map((c) => <TCard key={c.id} card={c} selected={take.includes(c.id)} onClick={() => toggle(take, setTake, c.id)} />)}</div> : <p className="muted">Ce joueur n'a pas de carte.</p>}
-      <label>Et des jetons<input type="number" min={0} value={coinsTake} onChange={(e) => setCT(Math.max(0, +e.target.value))} /></label>
-      <label>Un petit mot (optionnel)<input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} /></label>
-      {err && <div className="error">{err}</div>}
-      <button className="btn block" disabled={!give.length && !take.length} onClick={send}>Envoyer la proposition</button>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: State; me: Me; refresh: () => Promise<void>; reloadMe: () => Promise<void>; notify: (m: string) => void; open: (id: string) => void }) {
-  const [board, setBoard] = useState<"elo" | "collection" | "captures">("elo");
-  const [danger, setDanger] = useState<"" | "leave" | "delete-group" | "delete-account">("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
-  const ranking = useMemo(() => {
-    const score = (m: Member) => (board === "elo" ? m.elo : board === "collection" ? collectionScore(state.cards.filter((c) => c.ownerId === m.userId)) : m.captures);
-    return [...state.members].map((m) => ({ m, s: score(m) })).sort((a, b) => b.s - a.s);
-  }, [board, state]);
-  const badges = useMemo(() => {
-    const mine = state.cards.filter((c) => c.ownerId === state.me.id);
-    const m = state.member;
-    return [
-      { label: "Premier cliché", ok: m.captures >= 1 },
-      { label: "Paparazzi (10 captures)", ok: m.captures >= 10 },
-      { label: "Une Légendaire", ok: mine.some((c) => rarityIndex(c.rarity) >= 4) },
-      { label: "Holo en poche", ok: mine.some((c) => c.holo) },
-      { label: "Tous les types", ok: new Set(mine.map((c) => c.type)).size === TYPES.length },
-      { label: "Premier échange", ok: m.trades >= 1 },
-      { label: "Gladiateur (10 victoires)", ok: m.wins >= 10 },
-      { label: "Niveau 10", ok: mine.some((c) => levelFromXp(c.xp) >= 10) },
-    ];
-  }, [state]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(`Rejoins mon groupe « ${state.group.name} » sur People Collection : ${location.origin} · code ${state.group.code}`);
-      notify("Invitation copiée.");
-    } catch {
-      notify(`Code : ${state.group.code}`);
-    }
-  };
-  const doDanger = async () => {
-    setErr("");
-    try {
-      if (danger === "leave") await api("groups/leave", { body: { groupId: state.group.id } });
-      if (danger === "delete-group") await api("groups/delete", { body: { groupId: state.group.id } });
-      if (danger === "delete-account") {
-        await api("me/delete", { body: { password } });
-        location.reload();
-        return;
-      }
-      localStorage.removeItem("pc_group");
-      setDanger("");
-      await reloadMe();
-    } catch (e: any) {
-      setErr(e.message);
-    }
-  };
-  return (
-    <div>
-      <section className="capture-hero" style={{ marginBottom: 6 }}>
-        <h2>{state.group.name}</h2>
-        <p>{state.members.length} joueur{state.members.length > 1 ? "s" : ""} · {state.cards.length} cartes · code <b style={{ letterSpacing: ".08em" }}>{state.group.code}</b></p>
-        <button className="btn" onClick={copy}>Copier l'invitation</button>
-      </section>
-
-      <div className="section-head">
-        <h2>Classement</h2>
-      </div>
-      <div className="chips" style={{ marginBottom: 12 }}>
-        <button className="chip" aria-pressed={board === "elo"} onClick={() => setBoard("elo")}>Combat</button>
-        <button className="chip" aria-pressed={board === "collection"} onClick={() => setBoard("collection")}>Collection</button>
-        <button className="chip" aria-pressed={board === "captures"} onClick={() => setBoard("captures")}>Captures</button>
-      </div>
-      <div className="list">
-        {ranking.map(({ m, s }, i) => (
-          <div className="item" key={m.userId} style={m.userId === state.me.id ? { borderColor: "var(--red)" } : undefined}>
-            <span className="row" style={{ gap: 8 }}><span className="rank">{i + 1}</span><b>{m.username}</b>{m.userId === state.group.ownerId && <span className="tag">admin</span>}</span>
-            <b>{s}</b>
-          </div>
-        ))}
-      </div>
-
-      <div className="section-head"><h2>Succès</h2><span className="muted small">{badges.filter((b) => b.ok).length}/{badges.length}</span></div>
-      <div className="chips" style={{ flexWrap: "wrap" }}>
-        {badges.map((b) => <span key={b.label} className="chip" aria-pressed={b.ok} style={{ cursor: "default", opacity: b.ok ? 1 : 0.55 }}>{b.label}</span>)}
-      </div>
-
-      <div className="section-head"><h2>Fil de la soirée</h2></div>
-      <div className="list">
-        {state.feed.map((f) => (
-          <div className="item" key={f.id} onClick={f.cardId && state.cards.some((c) => c.id === f.cardId) ? () => open(f.cardId!) : undefined} style={f.cardId ? { cursor: "pointer" } : undefined}>
-            <span>{f.text}</span>
-            <span className="muted small" style={{ whiteSpace: "nowrap" }}>{timeAgo(f.at)}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="section-head"><h2>Règles du jeu</h2></div>
-      <div className="panel stack small">
-        <p><b>Raretés :</b> {RARITIES.map((r) => r.label).join(", ")}. L'aura de la photo (énergie, mise en scène) augmente les chances. 6 % des cartes sortent en holo (+5 % de stats).</p>
-        <p><b>Types :</b> chacun bat le suivant (dégâts ×1,5) : {TYPES.join(" › ")} › {TYPES[0]}.</p>
-        <p><b>Combats :</b> 3 contre 3, automatiques. Chaque carte utilise son attaque de base, puis sa capacité spéciale dès qu'elle a assez d'énergie. Les cartes gagnent de l'XP et montent jusqu'au niveau {MAX_LEVEL} (+4 % de stats par niveau).</p>
-        <p><b>Jetons :</b> bonus quotidien, captures, combats. Ils servent à entraîner les cartes et à pimenter les échanges.</p>
-        <p><b>Pellicule :</b> {FILM_MAX} photos max, une de plus toutes les 2 heures.</p>
-      </div>
-
-      <div className="section-head"><h2>Vie privée</h2></div>
-      <div className="panel stack small">
-        <p>On ne photographie que des personnes d'accord. Les photos ne sont visibles que par les membres du groupe, jamais publiques.</p>
-        <p>La personne photographiée (si elle est dans le groupe), le créateur, le propriétaire de la carte et l'admin peuvent supprimer une carte : la photo est effacée avec. N'importe qui peut signaler une photo pour la masquer immédiatement.</p>
-        <p>Quelqu'un hors du groupe veut retirer sa carte ? Demande à l'admin, {state.members.find((m) => m.userId === state.group.ownerId)?.username ?? "le créateur du groupe"}.</p>
-      </div>
-
-      <div className="section-head"><h2>Compte</h2></div>
-      <div className="stack">
-        <p className="muted small">Connecté·e en tant que {me.user.username}.</p>
-        <button className="btn ghost" onClick={async () => { await api("auth/logout", { body: {} }); location.reload(); }}>Me déconnecter</button>
-        {state.me.isAdmin ? (
-          <button className="btn ghost" onClick={() => setDanger("delete-group")}>Supprimer ce groupe</button>
-        ) : (
-          <button className="btn ghost" onClick={() => setDanger("leave")}>Quitter ce groupe</button>
-        )}
-        <button className="btn ghost" onClick={() => setDanger("delete-account")}>Supprimer mon compte</button>
-        {danger && (
-          <div className="panel stack">
-            <p><b>
-              {danger === "leave" && "Quitter le groupe ? Tes cartes et celles où tu apparais seront supprimées."}
-              {danger === "delete-group" && "Supprimer le groupe, toutes ses cartes et toutes ses photos ? C'est définitif."}
-              {danger === "delete-account" && "Supprimer ton compte, tes cartes et toutes les cartes où tu apparais, dans tous tes groupes ? C'est définitif."}
-            </b></p>
-            {danger === "delete-account" && <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
-            {err && <div className="error">{err}</div>}
-            <div className="row">
-              <button className="btn" onClick={doDanger}>Confirmer</button>
-              <button className="btn ghost" onClick={() => setDanger("")}>Annuler</button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
   );
 }

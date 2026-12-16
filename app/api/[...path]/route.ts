@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
+import { removeCard } from "@/lib/cards";
+import { forgetGroup, forgetMember, forgetUser } from "@/lib/cleanup";
+import { readPhoto, savePhoto } from "@/lib/photos";
+import { appLink, wireModules } from "@/lib/wiring";
+import { CAPTURE_MAX_AGE_MS, PHOTO_CHECK_MESSAGE, checkTicket, inspectLivePhoto, isTone, type CaptureTicket, type SubjectKind, type Tone } from "@/src/cardgen/index";
+import { collections, normalizeTags, type CollectionsNote } from "@/src/collections";
 import {
   type Card,
   BOT_LEVELS,
@@ -22,14 +27,30 @@ import {
   TRAIN_XP,
   rarityOf,
 } from "@/lib/game";
+import { economy, EconomyError, personKeyOf } from "@/src/economy";
+import { engagement, notify } from "@/src/engagement";
+import { afterCapture, assertCaptureAllowed, pendingCardIds, socialCtx, visibleCards } from "@/src/social";
+import { SocialError } from "@/src/social/errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Relie les modules entre eux (économie, chasse, social, collections, combat) : voir lib/wiring.ts.
+wireModules();
+
 // ---------------------------------------------------------------------------
 // Types stockés
 
-type User = { id: string; username: string; passHash: string; createdAt: number };
+type User = {
+  id: string;
+  username: string;
+  passHash: string;
+  createdAt: number;
+  // Ton choisi pour SES cartes (celles où cette personne est photographiée). Absent tant que l'accueil n'est pas validé.
+  roast?: Tone;
+  // Date où la personne a accepté l'avertissement sur le ton du jeu.
+  toneAcceptedAt?: number;
+};
 type Group = { id: string; name: string; code: string; ownerId: string; createdAt: number };
 type Member = {
   userId: string;
@@ -79,6 +100,11 @@ class HttpError extends Error {
 }
 const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
+};
+// L'économie ne doit jamais casser une action déjà faite : on journalise et on continue.
+const ecoSafe = (e: unknown) => {
+  console.error("économie", e);
+  return null;
 };
 
 // ---------------------------------------------------------------------------
@@ -163,28 +189,8 @@ function canDelete(card: Card, user: User, group: Group) {
   return [card.creatorId, card.ownerId, card.subjectUserId, group.ownerId].includes(user.id);
 }
 
-async function deleteCard(gid: string, card: Card) {
-  if (card.photo) {
-    try {
-      await blobDel(card.photo);
-    } catch (e) {
-      console.error("suppression photo", e);
-    }
-  }
-  await db().del(K.card(card.id));
-  await db().zrem(K.cards(gid), card.id);
-  // retire la carte des équipes et des échanges en attente
-  const members = await allMembers(gid);
-  for (const m of members) {
-    if (m.team.includes(card.id)) await saveMember(gid, { ...m, team: m.team.filter((x) => x !== card.id) });
-  }
-  const trades = (await db().hgetall(K.trades(gid))) as Record<string, Trade> | null;
-  for (const t of Object.values(trades ?? {})) {
-    if (t.status === "pending" && (t.give.includes(card.id) || t.take.includes(card.id))) {
-      await db().hset(K.trades(gid), { [t.id]: { ...t, status: "failed", resolvedAt: Date.now() } });
-    }
-  }
-}
+// Une carte supprimée disparaît de tous les modules d'un coup : voir lib/cards.ts.
+const deleteCard = (gid: string, card: Card) => removeCard(gid, card);
 
 // ---------------------------------------------------------------------------
 // Routes
@@ -224,7 +230,17 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const user = await requireUser();
     const gids = (await db().smembers(K.userGroups(user.id))) as string[];
     const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
-    return { user: { id: user.id, username: user.username }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+    return { user: { id: user.id, username: user.username, roast: user.roast ?? null, toneAccepted: !!user.toneAcceptedAt }, groups: groups.map((g) => ({ id: g.id, name: g.name, code: g.code, isOwner: g.ownerId === user.id })) };
+  },
+
+  // Ton des cartes où cette personne apparaît. Le premier appel doit aussi accepter l'avertissement.
+  "POST me/roast": async ({ body }) => {
+    const user = await requireUser();
+    if (!isTone(body.mode)) fail(400, "Ton inconnu.");
+    if (!user.toneAcceptedAt && body.accept !== true) fail(400, "Il faut accepter le ton du jeu pour continuer.");
+    const next: User = { ...user, roast: body.mode, toneAcceptedAt: user.toneAcceptedAt ?? Date.now() };
+    await db().set(K.user(user.id), next);
+    return { ok: true, roast: next.roast };
   },
 
   // Supprime le compte, toutes ses cartes et toutes les cartes où il apparaît.
@@ -237,9 +253,47 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
         if (c.ownerId === user.id || c.creatorId === user.id || c.subjectUserId === user.id) await deleteCard(gid, c);
       }
       await db().hdel(K.members(gid), user.id);
+      await forgetMember(gid, user.id);
     }
     await db().del(K.user(user.id), K.username(user.username), K.userGroups(user.id));
+    await forgetUser(user.id);
     await clearSession();
+    return { ok: true };
+  },
+
+  // --- demandes de retrait (page publique /retrait, sans compte) ------------------
+  "POST removals": async ({ req, body }) => {
+    const description = String(body.description ?? "").trim().slice(0, 800);
+    const where = String(body.where ?? "").trim().slice(0, 200);
+    const contact = String(body.contact ?? "").trim().slice(0, 200);
+    if (description.length < 10) fail(400, "Décris-toi ou décris la photo en quelques mots.");
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
+    const rate = await db().incr(`removals:rate:${ip}`);
+    await db().expire(`removals:rate:${ip}`, 3600);
+    if (rate > 5) fail(429, "Trop de demandes, réessaie dans une heure.");
+    await db().lpush("removals", { id: newId("r"), at: Date.now(), description, where, contact, status: "open" });
+    await db().ltrim("removals", 0, 499);
+    return { ok: true };
+  },
+
+  // visibles par les admins de groupe, qui suppriment les cartes concernées
+  "GET removals": async () => {
+    const user = await requireUser();
+    const gids = (await db().smembers(K.userGroups(user.id))) as string[];
+    const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
+    if (!groups.some((g) => g.ownerId === user.id)) fail(403, "Réservé aux admins de groupe.");
+    return { requests: ((await db().lrange("removals", 0, 99)) as any[]).filter((r) => r.status === "open") };
+  },
+
+  "POST removals/close": async ({ body }) => {
+    const user = await requireUser();
+    const gids = (await db().smembers(K.userGroups(user.id))) as string[];
+    const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
+    if (!groups.some((g) => g.ownerId === user.id)) fail(403, "Réservé aux admins de groupe.");
+    const all = (await db().lrange("removals", 0, 499)) as any[];
+    const i = all.findIndex((r) => r.id === body.id);
+    if (i < 0) fail(404, "Demande introuvable.");
+    await db().lset("removals", i, { ...all[i], status: "closed", closedBy: user.id, closedAt: Date.now() });
     return { ok: true };
   },
 
@@ -281,6 +335,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     }
     await db().hdel(K.members(group.id), user.id);
     await db().srem(K.userGroups(user.id), group.id);
+    await forgetMember(group.id, user.id);
     await pushFeed(group.id, { kind: "groupe", text: `${user.username} a quitté le groupe.` });
     return { ok: true };
   },
@@ -292,6 +347,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     for (const c of await cardsOf(group.id)) await deleteCard(group.id, c);
     for (const m of await allMembers(group.id)) await db().srem(K.userGroups(m.userId), group.id);
     await db().del(K.group(group.id), K.members(group.id), K.cards(group.id), K.feed(group.id), K.trades(group.id), K.battles(group.id), K.groupCode(group.code), K.serial(group.id));
+    await forgetGroup(group.id);
     return { ok: true };
   },
 
@@ -313,13 +369,15 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 40);
     const isAdmin = group.ownerId === user.id;
+    // Vie privée : une carte qui attend l'accord de la personne photographiée n'est visible que par elle et par son auteur.
+    const shown = await visibleCards(socialCtx(), gid, user.id, cards).catch((e) => (console.error("social", e), cards));
     return {
       me: { id: user.id, username: user.username, isAdmin },
       group: { id: group.id, name: group.name, code: group.code, ownerId: group.ownerId },
       member,
       members: members.map((m) => ({ ...m, username: names[m.userId] ?? "Ancien joueur" })),
       // une carte signalée garde sa photo cachée pour tout le monde sauf l'admin
-      cards: cards.map((c) => ({ ...c, photo: c.photo ? (c.reported && !isAdmin ? "hidden" : `/api/photo/${c.id}?g=${gid}`) : null })),
+      cards: shown.map((c) => ({ ...c, photo: c.photo ? (c.reported && !isAdmin ? "hidden" : `/api/photo/${c.id}?g=${gid}`) : null })),
       feed,
       trades,
       battles: battles.filter((b) => b.a === user.id || b.b === user.id).slice(0, 15),
@@ -328,52 +386,90 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
   },
 
   // --- capture -------------------------------------------------------------
+  // Ouverture de l'appareil photo : délivre un jeton à usage unique que l'envoi devra présenter.
+  "POST capture/start": async ({ body }) => {
+    const user = await requireUser();
+    const gid = String(body.groupId ?? "");
+    await requireMember(user, gid);
+    const ticket = newId("t") + Math.random().toString(36).slice(2, 12);
+    const data: CaptureTicket = { uid: user.id, gid, at: Date.now() };
+    await db().set(`capture:${ticket}`, data, { ex: Math.ceil(CAPTURE_MAX_AGE_MS / 1000) + 30 });
+    return { ticket };
+  },
+
   "POST capture": async ({ req }) => {
     const user = await requireUser();
     const form = await req.formData();
     const gid = String(form.get("groupId") ?? "");
-    const { group, member } = await requireMember(user, gid);
-    if (form.get("consent") !== "oui") fail(400, "Il faut l'accord de la personne photographiée.");
+    const { member } = await requireMember(user, gid);
+    const subjectKind: SubjectKind = form.get("subjectKind") === "inconnu" ? "inconnu" : "pote";
+    if (subjectKind === "pote" && form.get("consent") !== "oui") fail(400, "Il faut l'accord de ton pote.");
+    if (subjectKind === "inconnu" && form.get("charter") !== "oui") fail(400, "Il faut accepter la charte de la chasse.");
+    // Inconnu·e à qui on a demandé et qui a dit oui : la chasse (src/engagement) ne compte que ces cartes-là.
+    const strangerConsent = subjectKind === "inconnu" && form.get("strangerConsent") === "oui";
     const file = form.get("photo");
     if (!(file instanceof Blob) || file.size === 0) fail(400, "Photo manquante.");
     if ((file as Blob).size > 6_000_000) fail(400, "Photo trop lourde (6 Mo max).");
-    const nickname = String(form.get("nickname") ?? "").trim().slice(0, 24);
-    if (!nickname) fail(400, "Donne le prénom ou le surnom de la personne.");
-    const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
+    let nickname = String(form.get("nickname") ?? "").trim().slice(0, 24);
+    if (!nickname && subjectKind === "pote") fail(400, "Donne le prénom ou le surnom de ton pote.");
+    // Une personne inconnue n'est jamais reliée à un compte du groupe, quoi que dise le formulaire.
+    const subjectUserId = subjectKind === "pote" ? String(form.get("subjectUserId") ?? "") || null : null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
-    if (member.films <= 0) fail(429, "Plus de pellicule ! Une photo revient toutes les 2 heures.");
+    // Vie privée (social) : la personne taguée peut avoir refusé toute capture. Vérifié avant de payer l'IA.
+    await assertCaptureAllowed(socialCtx(), subjectUserId, user.id);
+    // Limites personnelles (pellicule bonus, plafond du jour, même personne) avant de payer l'IA.
+    const { useBonusFilm } = await economy().precheckCapture(gid, user.id, { personKey: personKeyOf({ subjectUserId, nickname, subjectKind }), nickname, baseFilms: member.films });
+    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
+    // Anti-triche, avant de consommer quoi que ce soit : jeton de capture à usage unique, puis format du fichier.
+    if (process.env.CAPTURE_STRICT !== "off") {
+      const ticketId = String(form.get("ticket") ?? "");
+      const ticket = ticketId ? ((await db().getdel(`capture:${ticketId}`)) as CaptureTicket | null) : null;
+      const t = checkTicket(ticket, user.id, gid, Date.now());
+      if ("message" in t) fail(400, t.message);
+      const check = inspectLivePhoto(bytes);
+      if ("reason" in check) {
+        console.warn("[capture] fichier refusé", user.id, check.reason, check.detail);
+        fail(422, PHOTO_CHECK_MESSAGE);
+      }
+    }
     const cap = Number(process.env.MAX_CARDS_PER_GROUP_PER_DAY || 60);
     const dayKey = K.daily(gid, today());
     const used = await db().incr(dayKey);
     await db().expire(dayKey, 60 * 60 * 30);
     if (used > cap) fail(429, `Le groupe a atteint sa limite de ${cap} cartes aujourd'hui.`);
 
-    const bytes = Buffer.from(await (file as Blob).arrayBuffer());
     const mimeType = (file as Blob).type || "image/jpeg";
-    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType);
+    // Le ton suit le choix de la personne photographiée. Sans compte identifié : ton par défaut.
+    // Personne inconnue : jamais de roast ni de « Sans pitié » (subjectUserId est déjà vide pour elle).
+    const subject = subjectUserId ? await getJSON<User>(K.user(subjectUserId)) : null;
+    const tone: Tone = subject?.roast === "sans_pitie" ? "sans_pitie" : "noir";
+    const { analysis, source, model } = await analyzePhoto(bytes.toString("base64"), mimeType, tone, subjectKind);
     if (analysis.refused) {
       await db().decr(dayKey);
       fail(422, `Pas de carte pour cette photo : ${analysis.refusalReason || "elle ne respecte pas les règles du jeu."}`);
     }
 
+    if (!nickname) nickname = analysis.title.slice(0, 24);
     const cid = newId("c");
     const seed = Math.floor(Math.random() * 2 ** 31);
     const rand = rng(seed);
-    const rarity = rollRarity(analysis.aura, rand);
+    // Garanties anti-malchance et quotas de cartes très rares du groupe (économie).
+    const { rarity, notifications: rarityNotes } = await economy().resolveRarity(gid, user.id, rollRarity(analysis.aura, rand));
     const holo = rand() < 0.06;
     let photo: string | null = null;
     try {
-      const blob = await put(`photos/${gid}/${cid}.jpg`, bytes, { access: "private", contentType: mimeType, addRandomSuffix: true });
-      photo = blob.pathname;
+      photo = await savePhoto(`photos/${gid}/${cid}.jpg`, bytes, mimeType);
     } catch (e) {
       console.error("upload photo", e);
     }
-    const card: Card = {
+    let card: Card = {
       id: cid,
       groupId: gid,
       ownerId: user.id,
       creatorId: user.id,
       subjectUserId,
+      subjectKind,
+      ...(strangerConsent ? { strangerConsent: true } : {}),
       nickname,
       title: analysis.title.slice(0, 40),
       type: analysis.type,
@@ -383,6 +479,10 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       abilities: buildAbilities(analysis, rarity),
       flavor: analysis.flavor,
       traits: analysis.traits,
+      lore: analysis.lore,
+      quote: analysis.quote,
+      weakness: analysis.weakness,
+      momentTags: analysis.momentTags,
       serial: await db().incr(K.serial(gid)),
       xp: 0,
       wins: 0,
@@ -391,14 +491,49 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       reported: false,
       aiSource: source,
       createdAt: Date.now(),
+      tags: normalizeTags(analysis.tags),
+      look: analysis.look ?? "",
     };
+    // Collections partagées : anti-doublon avant l'enregistrement, progression et récompenses après.
+    // Protégé : un souci dans le module ne doit jamais faire échouer une capture.
+    const col = await collections().catch(() => null);
+    if (col) card = await col.prepareCard(gid, card).catch(() => card);
     await db().set(K.card(cid), card);
     await db().zadd(K.cards(gid), { score: card.createdAt, member: cid });
-    const films = member.films - 1;
+    const films = useBonusFilm ? member.films : member.films - 1;
     await saveMember(gid, { ...member, films, filmsAt: member.films >= FILM_MAX ? Date.now() : member.filmsAt, captures: member.captures + 1, coins: member.coins + 5 });
+
+    // À partir d'ici la carte existe : chaque module réagit, et aucun ne peut plus faire échouer la capture.
+    const safe = async <T,>(label: string, fn: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await fn();
+      } catch (e) {
+        console.error(`[capture] ${label}`, e);
+        return null;
+      }
+    };
+    // Vie privée (social) : si la personne taguée veut valider ses cartes, celle-ci reste cachée du groupe en attendant.
+    const pendingConsent = (await safe("social", () => afterCapture(socialCtx(), card)))?.pending ?? false;
     const rar = rarityOf(rarity).label;
-    await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
-    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model };
+    if (pendingConsent) {
+      await pushFeed(gid, { kind: "capture", text: `${user.username} a capturé quelqu'un du groupe. La carte reste cachée tant que cette personne ne l'a pas validée.` });
+      await safe("alerte accord", () =>
+        notify(gid, subjectUserId!, "accord", `${user.username} t'a mis·e en carte. Elle reste cachée tant que tu ne l'as pas validée : à toi de voir si tu assumes.`, { cardId: cid, url: appLink(gid, "qg/vie-privee") }),
+      );
+    } else {
+      await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${subjectKind === "inconnu" ? "un·e inconnu·e" : nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
+    }
+    const eco = await safe("économie", () => economy().onCapture(gid, user.id, card, { useBonusFilm, username: user.username }));
+    const hunt = await safe("chasse", () => engagement().onCapture(gid, user.id, user.username, card));
+    const collectionNotes: CollectionsNote[] = (col && (await safe<{ notes: CollectionsNote[] }>("collections", () => col.sync(gid, card)))?.notes) || [];
+    return {
+      card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null, ...(pendingConsent ? { pendingConsent: true } : {}) },
+      model,
+      pendingConsent,
+      progression: { notifications: [...rarityNotes, ...(eco?.notifications ?? [])], coins: eco?.coinsPaid ?? 0 },
+      engagement: hunt,
+      collections: collectionNotes,
+    };
   },
 
   // --- photo privée ----------------------------------------------------------
@@ -409,10 +544,11 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const card = await getCard(gid, path[1]);
     if (!card.photo) fail(404, "Pas de photo.");
     if (card.reported && group.ownerId !== user.id) fail(403, "Photo masquée après signalement.");
-    const res = await blobGet(card.photo!, { access: "private" });
-    if (!res || !res.stream) fail(404, "Photo introuvable.");
-    return new Response(res!.stream as any, {
-      headers: { "content-type": res!.blob?.contentType || "image/jpeg", "cache-control": "private, max-age=3600" },
+    if (![card.creatorId, card.subjectUserId].includes(user.id) && (await pendingCardIds(socialCtx(), gid)).has(card.id)) fail(403, "Cette carte attend l'accord de la personne photographiée.");
+    const res = await readPhoto(card.photo!);
+    if (!res) fail(404, "Photo introuvable.");
+    return new Response(res!.body, {
+      headers: { "content-type": res!.contentType, "cache-control": "private, max-age=3600" },
     });
   },
 
@@ -481,7 +617,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const { group, member } = await requireMember(user, body.groupId);
     if (member.lastDaily === today()) fail(400, "Bonus déjà récupéré aujourd'hui. Reviens demain !");
     await saveMember(group.id, { ...member, lastDaily: today(), coins: member.coins + 50 });
-    return { coins: 50 };
+    const eco = await economy().checkin(group.id, user.id).catch(ecoSafe);
+    return { coins: 50 + (eco?.coinsPaid ?? 0), progression: eco };
   },
 
   // --- combats ----------------------------------------------------------------
@@ -534,11 +671,12 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const record: BattleRecord = { id: newId("b"), at: Date.now(), a: user.id, b: opponent, teamA, teamB, seed, winner: result.winner, delta, reward: coins };
     await db().lpush(K.battles(group.id), record);
     await db().ltrim(K.battles(group.id), 0, 199);
+    const eco = await economy().onBattle(group.id, user.id, record.id, won, !!oppMember).catch(ecoSafe);
     if (oppMember) {
       const names = await usernames([opponent]);
       await pushFeed(group.id, { kind: "combat", text: `${user.username} a ${won ? "battu" : "perdu contre"} ${names[opponent] ?? "un joueur"} (${delta >= 0 ? "+" : ""}${delta} pts).` });
     }
-    return { record, coins };
+    return { record, coins, progression: eco };
   },
 
   // --- échanges ----------------------------------------------------------------
@@ -562,6 +700,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       if (coinsGive > member.coins) fail(400, "Tu n'as pas assez de jetons.");
       const trade: Trade = { id: newId("t"), from: user.id, to, give, take, coinsGive, coinsTake, message: String(body.message ?? "").slice(0, 140), status: "pending", createdAt: Date.now() };
       await db().hset(K.trades(group.id), { [trade.id]: trade });
+      await notify(group.id, to, "echange", `${user.username} te propose un échange. Va voir ce que ça vaut avant de dire oui.`, { url: appLink(group.id, "qg/echanges") }).catch((e) => console.error("alerte échange", e));
       return { trade };
     }
     const trade = (await db().hget(K.trades(group.id), tid)) as Trade | null;
@@ -579,6 +718,11 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       return { ok: true };
     }
     if (action !== "accept") fail(400, "Action inconnue.");
+    // verrou : un échange ne peut être accepté qu'une fois, même en cas de double-clic ou de deux appareils
+    const lockKey = `lock:trade:${tid}`;
+    if (!(await db().set(lockKey, user.id, { nx: true, ex: 30 }))) fail(409, "Cet échange est déjà en cours de traitement.");
+    const fresh = (await db().hget(K.trades(group.id), tid)) as Trade | null;
+    if (!fresh || fresh.status !== "pending") fail(409, "Échange déjà traité.");
     // tout revérifier au moment d'accepter
     const fromRaw = (await db().hget(K.members(group.id), trade!.from)) as Member | null;
     if (!fromRaw) {
@@ -608,6 +752,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     });
     await saveMember(group.id, { ...member, coins: member.coins + net, trades: member.trades + 1, team: member.team.filter((id) => !trade!.take.includes(id)) });
     await close("accepted");
+    await Promise.all([economy().onTrade(group.id, trade!.from, tid), economy().onTrade(group.id, user.id, tid)]).catch(ecoSafe);
     const names = await usernames([trade!.from]);
     await pushFeed(group.id, {
       kind: "echange",
@@ -631,7 +776,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     if (out instanceof Response) return out;
     return NextResponse.json(out ?? { ok: true });
   } catch (e) {
-    if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof HttpError || e instanceof EconomyError || e instanceof SocialError) return NextResponse.json({ error: e.message }, { status: e.status });
     if ((e as Error).message === "DB_NOT_CONFIGURED")
       return NextResponse.json({ error: "La base de données n'est pas encore branchée (Upstash Redis dans Vercel).", code: "DB_NOT_CONFIGURED" }, { status: 503 });
     console.error(e);

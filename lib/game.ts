@@ -35,13 +35,19 @@ export const TYPE_INFO: Record<CardType, { color: string; blurb: string }> = {
   Nocturne: { color: "#5b5f8f", blurb: "S'éveille quand les autres dorment." },
 };
 
+// Budgets et power volontairement resserrés : un cran de rareté d'écart donne environ
+// deux victoires sur trois à l'équipe la plus rare, pas neuf sur dix (mesuré par npm run bench:cardgen).
+//
+// Noms des raretés : SOURCE UNIQUE pour tout le jeu (cartes, quêtes, succès, classements, fil).
+// `label` s'imprime sur la carte ; `plural`, `a` (« une Légende ») et `the` servent aux phrases.
+// Pour revenir aux noms classiques (Commune, Rare, Épique…), il suffit de changer ces six lignes.
 export const RARITIES = [
-  { id: "commune", label: "Commune", weight: 50, budget: 200, power: 1.0 },
-  { id: "peu-commune", label: "Peu commune", weight: 27, budget: 228, power: 1.08 },
-  { id: "rare", label: "Rare", weight: 14, budget: 258, power: 1.16 },
-  { id: "epique", label: "Épique", weight: 6.5, budget: 292, power: 1.26 },
-  { id: "legendaire", label: "Légendaire", weight: 2.2, budget: 332, power: 1.38 },
-  { id: "mythique", label: "Mythique", weight: 0.3, budget: 380, power: 1.52 },
+  { id: "commune", label: "Quidam", plural: "Quidams", a: "un Quidam", the: "le Quidam", weight: 50, budget: 200, power: 1.0 },
+  { id: "peu-commune", label: "Habitué", plural: "Habitués", a: "un Habitué", the: "l'Habitué", weight: 27, budget: 208, power: 1.03 },
+  { id: "rare", label: "Tête d'affiche", plural: "Têtes d'affiche", a: "une Tête d'affiche", the: "la Tête d'affiche", weight: 14, budget: 216, power: 1.06 },
+  { id: "epique", label: "Icône", plural: "Icônes", a: "une Icône", the: "l'Icône", weight: 6.5, budget: 226, power: 1.1 },
+  { id: "legendaire", label: "Légende", plural: "Légendes", a: "une Légende", the: "la Légende", weight: 2.2, budget: 238, power: 1.14 },
+  { id: "mythique", label: "Mythe", plural: "Mythes", a: "un Mythe", the: "le Mythe", weight: 0.3, budget: 252, power: 1.2 },
 ] as const;
 export type RarityId = (typeof RARITIES)[number]["id"];
 export const rarityOf = (id: string) => RARITIES.find((r) => r.id === id) ?? RARITIES[0];
@@ -68,6 +74,8 @@ export type Card = {
   ownerId: string;
   creatorId: string;
   subjectUserId?: string | null; // joueur du groupe qui apparaît sur la photo (peut supprimer la carte)
+  subjectKind?: "pote" | "inconnu"; // pote = quelqu'un qu'on connaît (accord demandé), inconnu = croisé dans la rue
+  strangerConsent?: boolean; // inconnu·e à qui on a demandé et qui a dit oui : bonus « culot », et la carte compte pour la chasse (src/engagement)
   nickname: string; // prénom ou surnom saisi par le joueur
   title: string; // titre inventé par l'IA
   type: CardType;
@@ -77,6 +85,10 @@ export type Card = {
   abilities: Ability[];
   flavor: string;
   traits: string[];
+  lore?: string; // petite légende inventée par l'IA
+  quote?: string; // réplique de combat
+  weakness?: string; // point faible comique
+  momentTags?: string[]; // ce qui a fait monter les chances de rareté
   serial: number;
   xp: number;
   wins: number;
@@ -85,6 +97,10 @@ export type Card = {
   reported?: boolean;
   aiSource: "cursor" | "gateway" | "secours";
   createdAt: number;
+  // Collections partagées (src/collections)
+  tags?: string[]; // tags normalisés « facette:valeur » (métier, action, tenue, lieu, objet)
+  look?: string; // tenue et accessoires décrits par l'IA, sert à l'anti-doublon (jamais le corps ni le visage)
+  samePersonAs?: string | null; // carte qui montre déjà la même personne : ne compte qu'une fois
 };
 
 // --- Progression -----------------------------------------------------------
@@ -145,6 +161,12 @@ export type Analysis = {
   abilities: { name: string; description: string; kind: AbilityKind }[];
   flavor: string;
   traits: string[];
+  lore?: string;
+  quote?: string;
+  weakness?: string;
+  momentTags?: string[];
+  tags?: { facet: string; value: string }[]; // bruts, normalisés par src/collections
+  look?: string;
 };
 
 export function rollRarity(aura: number, rand: () => number): RarityId {
