@@ -53,7 +53,7 @@ export const GAMES = {
 // Quitte ou double
 
 export const HL = {
-  question: "{right} a plus ou moins de {stat} que {left} ?",
+  question: "{right} a plus ou moins {stat} que {left} ?",
   wrong: [
     "Raté. Le vigile te raccompagne.",
     "Perdu. La maison remercie ta générosité.",
@@ -96,7 +96,7 @@ export const QUIZ = {
   prompts: {
     roast: "À qui est ce roast ?",
     titre: "Qui porte ce titre ?",
-    top: "Laquelle a le plus de {stat} ?",
+    top: "Laquelle a le plus {stat} ?",
     proprio: "Dans quelle collection dort cette carte ?",
     photographe: "Qui a pris cette photo ?",
     type: "Quel est le type de cette carte ?",
@@ -111,7 +111,7 @@ export const QUIZ = {
     roast: "Déposition",
     photo: "Photo du dossier",
   },
-  signalement: "Type {type}, rareté {rarity}. Point fort : {stat}.",
+  signalement: "Type {type}, carte {rarity}. Point fort : {stat}.",
   indices: "Repéré avec : {traits}.",
   verdicts: [
     { min: 1, text: "Sans faute. Le groupe n'a plus de secrets pour toi, et ça devrait l'inquiéter." },
@@ -285,7 +285,7 @@ export const DUEL = {
       rarity: "Tape quand la carte est {value} ou mieux",
       person: "Tape quand tu vois {value}",
       holo: "Tape quand la carte brille (holo)",
-      stat: "Tape quand {stat} dépasse {value}",
+      stat: "Tape quand {stat} {value}",
     },
     early: "Faux départ de {name} : le point passe en face.",
     point: "Point pour {name}",

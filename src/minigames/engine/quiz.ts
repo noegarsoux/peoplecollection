@@ -16,14 +16,14 @@ import type { Rand } from "../util.ts";
 import { groupBy, pick, randomOf, shuffle } from "../util.ts";
 import type { FightEngine } from "./fight.ts";
 import { fight as defaultFight } from "./fight.ts";
-import { CARD_STATS, STAT_LABEL, STAT_NAME, bestStat, personKeyOf, statValue, toFighter } from "./pool.ts";
+import { CARD_STATS, STAT_LABEL, STAT_NAME, STAT_OF, bestStat, personKeyOf, statValue, toFighter } from "./pool.ts";
 
 export type QuizMember = { id: string; username: string };
 
 type Ctx = { cards: readonly Card[]; members: readonly QuizMember[]; rand: Rand; fight: FightEngine };
 
 const LETTERS = ["a", "b", "c", "d"];
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Un texte ne doit pas contenir le surnom de la personne à deviner. */
 function mentions(text: string, nickname: string): boolean {
@@ -85,7 +85,7 @@ const makers: Record<QuizKind, Maker> = {
       const opt = (c: Card) => ({ label: c.nickname, cardId: c.id });
       return {
         kind: "top",
-        prompt: fill(QUIZ.prompts.top, { stat: STAT_LABEL[stat] }),
+        prompt: fill(QUIZ.prompts.top, { stat: STAT_OF[stat] }),
         ...finish(ctx.rand, opt(sorted[0]), sorted.slice(1).map(opt)),
       };
     }

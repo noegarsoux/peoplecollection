@@ -30,7 +30,7 @@ export type TourneeDraw = {
   extras: string[];
 };
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 /** Gorgées selon la rareté : 1, 1, 2, 2, 3, 3. */
 export function sipsFor(card: Pick<Card, "rarity">): number {

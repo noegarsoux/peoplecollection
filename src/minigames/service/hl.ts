@@ -72,15 +72,16 @@ export async function hlStart(ctx: Ctx, gid: string, uid: string, daily: boolean
   return hlView(run);
 }
 
-export async function hlGuess(ctx: Ctx, gid: string, uid: string, runId: string, guess: HlGuess): Promise<HlView> {
-  if (guess !== "plus" && guess !== "moins") fail(400, "Choix invalide.");
+/** `guess` vaut "temps" quand le navigateur constate lui-même que le chrono est écoulé. */
+export async function hlGuess(ctx: Ctx, gid: string, uid: string, runId: string, guess: HlGuess | "temps"): Promise<HlView> {
+  if (guess !== "plus" && guess !== "moins" && guess !== "temps") fail(400, "Choix invalide.");
   return withLock(ctx, gid, `run:${runId}`, async () => {
     const run = await loadHl(ctx, gid, uid, runId);
     if (run.status !== "playing") return hlView(run);
     const now = ctx.now();
     const step = run.steps[run.streak];
-    const late = now > run.shownAt + C.hl.stepMs + C.hl.graceMs;
-    const correct = !late && judgeHl(step, guess);
+    const late = guess === "temps" || now > run.shownAt + C.hl.stepMs + C.hl.graceMs;
+    const correct = !late && judgeHl(step, guess as HlGuess);
     run.lastReveal = { left: step.left, right: step.right, stat: step.stat, leftValue: step.leftValue, rightValue: step.rightValue, guess: late ? "temps" : guess, correct };
     if (!correct) run.status = "lost";
     else if (++run.streak >= run.steps.length) run.status = "cleared";

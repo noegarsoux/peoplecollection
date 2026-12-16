@@ -18,6 +18,11 @@ export const STAT_NAME: Record<StatId, string> = {
   power: "la puissance",
 };
 
+/** Pour les phrases : « plus ou moins d'ATQ », « le plus de PV ». */
+export const STAT_OF: Record<StatId, string> = { pv: "de PV", atk: "d'ATQ", def: "de DEF", vit: "de VIT", power: "de puissance" };
+/** Pour les consignes : « tape quand l'ATQ dépasse 80 ». */
+export const STAT_OVER: Record<StatId, string> = { pv: "les PV dépassent", atk: "l'ATQ dépasse", def: "la DEF dépasse", vit: "la VIT dépasse", power: "la puissance dépasse" };
+
 type StatSource = Pick<Card, "stats" | "xp" | "holo">;
 
 /** Valeur affichée d'une stat, niveau et holo compris. Les PV sont ceux du combat (×3), comme sur la carte. */
@@ -39,7 +44,7 @@ export function bestStat(card: StatSource): StatId {
  */
 export function personKeyOf(card: { subjectUserId?: string | null; nickname: string }): string {
   if (card.subjectUserId) return `u:${card.subjectUserId}`;
-  return `n:${card.nickname.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
+  return `n:${card.nickname.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
 }
 
 export type PoolFilter = {

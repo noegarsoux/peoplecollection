@@ -4,11 +4,13 @@
  * puis affiche l'écran demandé par l'adresse (#/ring, #/arene, #/tournoi/…).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appHref } from "@/components/nav";
+import { cardFonts } from "@/src/cards/fonts";
 import { HUB } from "../copy";
 import type { HubState, PublicCard } from "../types";
 import { ApiError, call } from "./api";
 import { setMuted } from "./fx";
-import { AperoGate, Loader, RoomContext } from "./room";
+import { AperoGate, LinkBtn, Btn, Loader, RoomContext, Voice } from "./room";
 import type { Room } from "./room";
 import s from "./room.module.css";
 import Arena from "./Arena";
@@ -37,6 +39,9 @@ const write = (key: string, value: string) => {
   }
 };
 
+/** Fond de la salle : posé aussi sur la page, pour les zones de rebond du défilement. */
+const ROOM_BG = "#14100e";
+
 export default function GamesApp() {
   const [gid, setGid] = useState<string | null>(null);
   const [state, setState] = useState<HubState | null>(null);
@@ -58,11 +63,11 @@ export default function GamesApp() {
     const onHash = () => setRoute(location.hash.replace(/^#/, "") || "/");
     onHash();
     window.addEventListener("hashchange", onHash);
-    // Le fond de la salle couvre aussi les zones de rebond du défilement.
-    document.documentElement.dataset.salle = "1";
+    const before = document.body.style.background;
+    document.body.style.background = ROOM_BG;
     return () => {
       window.removeEventListener("hashchange", onHash);
-      delete document.documentElement.dataset.salle;
+      document.body.style.background = before;
     };
   }, []);
 
@@ -107,6 +112,7 @@ export default function GamesApp() {
   }, []);
 
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const home = appHref(gid, "quetes");
 
   const room = useMemo<Room | null>(() => {
     if (!gid || !state) return null;
@@ -117,7 +123,9 @@ export default function GamesApp() {
       byId,
       refresh,
       setCoins: (coins) => setState((cur) => (cur ? { ...cur, me: { ...cur.me, coins } } : cur)),
+      patch: (fn) => setState((cur) => (cur ? fn(cur) : cur)),
       go,
+      home,
       apero,
       setApero: (on) => {
         if (on && read("mg_apero_ok") !== "1") return setGate(true);
@@ -132,39 +140,36 @@ export default function GamesApp() {
       },
       say,
     };
-  }, [gid, state, cards, byId, refresh, go, apero, sound, say]);
+  }, [gid, state, cards, byId, refresh, go, home, apero, sound, say]);
 
-  if (gid === null) return <div className={s.room} />;
+  const shell = `${s.room} ${cardFonts}`;
+  if (gid === null) return <div className={shell} />;
   if (gid === "" || error?.status === 401 || error?.status === 403)
     return (
-      <div className={s.room}>
+      <div className={shell}>
         <div className={s.gate}>
-          <h1 className={s.neon}>{HUB.name}</h1>
-          <p>{error?.status === 403 ? "Tu ne fais pas partie de ce groupe." : "La salle est réservée aux membres d'un groupe. Connecte-toi et choisis ton groupe d'abord."}</p>
-          <a className="btn" href="/">
-            Retour au jeu
-          </a>
+          <h1 className={s.sign}>{HUB.name}</h1>
+          <Voice big>{error?.status === 403 ? "Tu ne fais pas partie de ce groupe." : "La salle est réservée aux membres d'un groupe. Connecte-toi et choisis ton groupe d'abord."}</Voice>
+          <LinkBtn href="/">Retour au jeu</LinkBtn>
         </div>
       </div>
     );
   if (error && !state)
     return (
-      <div className={s.room}>
+      <div className={shell}>
         <div className={s.gate}>
-          <h1 className={s.neon}>{HUB.name}</h1>
-          <p>{error.message}</p>
-          <button className="btn" onClick={() => void refresh()}>
-            Réessayer
-          </button>
-          <a className="btn ghost" href="/">
+          <h1 className={s.sign}>{HUB.name}</h1>
+          <Voice big>{error.message}</Voice>
+          <Btn onClick={() => void refresh()}>Réessayer</Btn>
+          <LinkBtn kind="ghost" href={home}>
             Retour au jeu
-          </a>
+          </LinkBtn>
         </div>
       </div>
     );
   if (!room)
     return (
-      <div className={s.room}>
+      <div className={shell}>
         <Loader label="On ouvre la salle…" />
       </div>
     );
@@ -177,7 +182,7 @@ export default function GamesApp() {
   else if (head === "quiz") screen = <Quiz key={route} mode={arg === "robot" ? "robot" : "potes"} />;
   else if (head === "ring") screen = <Ring focus={arg} />;
   else if (head === "arene") screen = <Arena />;
-  else if (head === "tournoi") screen = <Tournament id={arg} />;
+  else if (head === "tournoi") screen = <Tournament key={arg ?? "nouveau"} id={arg} />;
   else if (head === "pli") screen = <Pli />;
   else if (head === "flash") screen = <Flash />;
   else if (head === "tournee") screen = <Tournee />;
@@ -186,10 +191,10 @@ export default function GamesApp() {
 
   return (
     <RoomContext.Provider value={room}>
-      <div className={s.room}>
+      <div className={shell}>
         {screen}
         {toast && (
-          <div className={s.toast} role="status">
+          <div className={s.toast} role="status" key={toast}>
             {toast}
           </div>
         )}

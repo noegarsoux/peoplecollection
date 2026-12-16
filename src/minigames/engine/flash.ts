@@ -11,7 +11,7 @@ import { DUEL, fill } from "../copy.ts";
 import type { Card, StatId } from "../types.ts";
 import type { Rand } from "../util.ts";
 import { groupBy, pick, shuffle } from "../util.ts";
-import { CARD_STATS, STAT_LABEL, personKeyOf, statValue } from "./pool.ts";
+import { CARD_STATS, STAT_OVER, personKeyOf, statValue } from "./pool.ts";
 
 export type FlashRule =
   | { kind: "type"; value: string }
@@ -47,7 +47,7 @@ export function ruleLabel(rule: FlashRule): string {
     case "holo":
       return t.holo;
     case "stat":
-      return fill(t.stat, { stat: STAT_LABEL[rule.stat], value: rule.value });
+      return fill(t.stat, { stat: STAT_OVER[rule.stat], value: rule.value });
   }
 }
 

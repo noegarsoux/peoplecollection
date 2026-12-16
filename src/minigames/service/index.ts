@@ -31,7 +31,7 @@ export function createService(deps: ServiceDeps) {
     setPrefs: (gid: string, uid: string, input: { optOut?: unknown }) => setPrefs(ctx, gid, uid, input),
 
     hlStart: (gid: string, uid: string, daily: boolean) => hlStart(ctx, gid, uid, daily),
-    hlGuess: (gid: string, uid: string, runId: string, guess: HlGuess) => hlGuess(ctx, gid, uid, runId, guess),
+    hlGuess: (gid: string, uid: string, runId: string, guess: HlGuess | "temps") => hlGuess(ctx, gid, uid, runId, guess),
     hlCash: (gid: string, uid: string, runId: string) => hlCash(ctx, gid, uid, runId),
 
     quizStart: (gid: string, uid: string, mode: QuizMode) => quizStart(ctx, gid, uid, mode),

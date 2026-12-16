@@ -21,7 +21,7 @@ import { MEMBERS, makeCard, sampleCards } from "./fixtures.ts";
 
 const cards = sampleCards();
 const byId = new Map(cards.map((c) => [c.id, c]));
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 describe("journée de jeu", () => {
   it("coupe la journée à 6 h, heure de Paris", () => {
