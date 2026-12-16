@@ -26,6 +26,21 @@ export const COPY = {
     "Rafale x{n}. Personne n'est à l'abri, surtout pas les gens qui sont venus « juste pour un verre ». +{c} jetons.",
   ],
 
+  // --- Inconnu·es ----------------------------------------------------------------
+  culot: [
+    "Un·e inconnu·e a dit oui. +{c} jetons de culot. Ta mère t'avait dit de ne pas parler aux inconnus, regarde-toi maintenant.",
+    "Tu as abordé un·e parfait·e inconnu·e et il ou elle a accepté. +{c} jetons de culot. Les tueurs en série commencent pareil, mais toi tu es gentil·le.",
+  ],
+  rueNouvelle: [
+    "Nouvelle case au dex de la rue : {b}. +{c} jetons. L'humanité est un zoo et tu fais l'inventaire.",
+    "{b} ajouté·e au dex de la rue. +{c} jetons. Encore {n} cases avant de pouvoir dire que tu as tout vu.",
+  ],
+  rueLigne: [
+    "Tous les {b} du dex de la rue, de la Commune au Mythique. +{c} jetons. Darwin aurait pleuré.",
+  ],
+  rueRien:
+    "Carte enregistrée, mais une tête d'inconnu·e gardée sans son accord ne rapporte rien à la chasse. Demande-lui, ou garde la carte anonyme.",
+
   // --- Potédex ------------------------------------------------------------------
   potedexPalier: [
     "Potédex à {n} % ! +{c} jetons. Tu connais maintenant plus de monde que ton futur enterrement.",

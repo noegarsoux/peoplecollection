@@ -21,6 +21,12 @@ import {
   newPlayer,
   type Notif,
   overtaken,
+  isStranger,
+  strangerCounts,
+  streetSlot,
+  RARITY_ORDER,
+  RARITY_LABEL,
+  type RarityId,
   personKeyOf,
   pickWanted,
   type PlayerEng,
@@ -46,6 +52,7 @@ const fail = (status: number, message: string): never => {
 export const EK = {
   dex: (gid: string) => `eng:${gid}:dex`,
   pdex: (gid: string, uid: string) => `eng:${gid}:pdex:${uid}`,
+  street: (gid: string, uid: string) => `eng:${gid}:street:${uid}`,
   player: (gid: string, uid: string) => `eng:${gid}:player:${uid}`,
   bounties: (gid: string) => `eng:${gid}:bounties`,
   wanted: (gid: string, day: string) => `eng:${gid}:wanted:${day}`,
@@ -252,6 +259,8 @@ export class EngagementService {
     let coins = 0;
     await db().zadd(EK.groups(), { score: now, member: gid });
 
+    if (isStranger(card)) return this.onStrangerCapture(gid, uid, card, now, day);
+
     const ms = await members(gid);
     const memberIds = ms.map((m) => m.userId);
     const key = personKeyOf(card);
@@ -309,9 +318,7 @@ export class EngagementService {
       toast.push(say(COPY.seriePalier, `${gid}:${uid}:${day}`, { n: st.milestone.days, c: st.milestone.coins }));
       await log(gid, { at: now, kind: "serie", uid, n: st.milestone.days });
     }
-    // Les captures d'inconnu·es ne nourrissent pas la rafale : aucune prime à photographier des gens au hasard.
-    const stranger = card.subjectKind === "inconnu";
-    const rf = stranger ? { rafale: player.rafale, combo: 0, bonus: 0 } : updateRafale(player.rafale, now, key);
+    const rf = updateRafale(player.rafale, now, key);
     player.rafale = rf.rafale;
     if (rf.bonus) {
       coins += rf.bonus;
@@ -368,6 +375,54 @@ export class EngagementService {
     return { notifications: toast, coins };
   }
 
+  /**
+   * Capture d'un·e inconnu·e : dex de la rue (archétype × rareté), série, rafale, culot.
+   * Jamais de Potédex nominatif, de prime ni de contrat sur un·e inconnu·e.
+   */
+  private async onStrangerCapture(gid: string, uid: string, card: CardLite, now: number, day: string) {
+    if (!strangerCounts(card)) return { notifications: [COPY.rueRien], coins: 0 };
+    const toast: string[] = [];
+    let coins = 0;
+    const slot = streetSlot(card);
+    const label = `${card.type ?? "?"} ${RARITY_LABEL[card.rarity as RarityId] ?? card.rarity}`;
+    const n = Number(await db().hincrby(EK.street(gid, uid), slot, 1));
+    if (n === 1) {
+      const gain = C.street.newSlotCoins[card.rarity] ?? 5;
+      coins += gain;
+      const slots = (await db().hkeys(EK.street(gid, uid))) as string[];
+      toast.push(say(COPY.rueNouvelle, `${gid}:${uid}:${slot}`, { b: label, c: gain, n: 48 - slots.length }));
+      if (RARITY_ORDER.every((r) => slots.includes(`${card.type}:${r}`))) {
+        coins += C.street.fullRowCoins;
+        toast.push(say(COPY.rueLigne, `${gid}:${uid}:${card.type}`, { b: card.type ?? "?", c: C.street.fullRowCoins }));
+      }
+    }
+    if (card.strangerConsent) {
+      coins += C.street.culotCoins;
+      toast.push(say(COPY.culot, card.id, { c: C.street.culotCoins }));
+    }
+    const player = await loadPlayer(gid, uid);
+    const st = updateStreak(player.streak, day);
+    player.streak = st.streak;
+    if (st.milestone) {
+      coins += st.milestone.coins;
+      toast.push(say(COPY.seriePalier, `${gid}:${uid}:${day}`, { n: st.milestone.days, c: st.milestone.coins }));
+      await log(gid, { at: now, kind: "serie", uid, n: st.milestone.days });
+    }
+    const rf = updateRafale(player.rafale, now, `s:${card.id}`);
+    player.rafale = rf.rafale;
+    if (rf.bonus) {
+      coins += rf.bonus;
+      toast.push(say(COPY.rafale, `${gid}:${uid}:${now}`, { n: rf.combo, c: rf.bonus }));
+      if (player.rafaleBest.day !== day || rf.combo > player.rafaleBest.n) {
+        player.rafaleBest = { day, n: rf.combo };
+        await log(gid, { at: now, kind: "rafale", uid, n: rf.combo });
+      }
+    }
+    await savePlayer(gid, player);
+    if (coins) await addCoins(gid, uid, coins);
+    return { notifications: toast, coins };
+  }
+
   /** À appeler quand une carte est supprimée (nettoie votes et classements). */
   async onCardDeleted(gid: string, cid: string) {
     await Promise.all([db().del(EK.votes(gid, cid)), db().zrem(EK.funny(gid), cid), db().srem(EK.veto(gid), cid), db().hdel(EK.funnyTier(gid), cid)]);
@@ -394,6 +449,7 @@ export class EngagementService {
       Promise.all(memberIds.map((id) => db().hkeys(EK.pdex(gid, id)) as Promise<string[]>)),
       cardsBetween(gid, 0, now),
     ]);
+    const streetH = ((await db().hgetall(EK.street(gid, uid))) as Record<string, number> | null) ?? {};
     const dex = dexH ?? {};
     const myKeys = new Set(pdexes[memberIds.indexOf(uid)] ?? []);
     const prog = dexProgress(myKeys, memberIds);
@@ -442,6 +498,7 @@ export class EngagementService {
         ranking,
         milestones: C.potedex.milestones.map((m) => ({ ...m, paid: player.milestones.includes(m.pct) })),
       },
+      street: { slots: streetH, rarities: RARITY_ORDER, total: 48, have: Object.keys(streetH).length },
       wanted: {
         day: wd.day,
         targets: wd.targets.map((t) => ({ ...t, name: nm[t.uid] ?? "?", hunters: (wd.claims[t.uid] ?? []).map((h) => nm[h] ?? "?"), mineClaimed: (wd.claims[t.uid] ?? []).includes(uid), isMe: t.uid === uid })),
@@ -493,6 +550,7 @@ export class EngagementService {
     const card = await getCard(gid, cid);
     if (card.creatorId === uid) fail(400, "Voter pour ta propre photo ? Même les dictateurs font semblant d'organiser des élections.");
     if (card.reported) fail(400, "Photo signalée : pas de votes en attendant l'admin.");
+    if (isStranger(card) && !strangerCounts(card)) fail(400, "Inconnu·e photographié·e sans son accord : pas de votes sur cette carte.");
     if (await db().sismember(EK.veto(gid), cid)) fail(400, "La personne sur la photo l'a retirée des classements.");
     if (emoji && !(emoji in C.funny.reactions)) fail(400, "Réaction inconnue.");
     if (emoji) await db().hset(EK.votes(gid, cid), { [uid]: emoji });

@@ -139,3 +139,12 @@ test("textes : aucune variable oubliée avec les variables prévues", () => {
   const walk = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(walk) : v && typeof v === "object" ? Object.values(v).flatMap(walk) : []);
   for (const s of walk(COPY)) assert.ok(!/\{\w+\}/.test(fill(s, vars)), s);
 });
+
+test("inconnu·es : ne comptent qu'avec accord ou sans photo gardée, dex par archétype", async () => {
+  const { strangerCounts, streetSlot } = await import("../engine");
+  assert.equal(strangerCounts({ subjectKind: "inconnu", photo: "blob/x.jpg" }), false);
+  assert.equal(strangerCounts({ subjectKind: "inconnu", photo: "blob/x.jpg", strangerConsent: true }), true);
+  assert.equal(strangerCounts({ subjectKind: "inconnu", photo: null }), true);
+  assert.equal(strangerCounts({ subjectKind: "pote", photo: null }), false);
+  assert.equal(streetSlot({ type: "Chaos", rarity: "rare" }), "Chaos:rare");
+});
