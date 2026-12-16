@@ -232,3 +232,11 @@ main { max-width: 980px; margin: 0 auto; padding: 20px 16px calc(110px + var(--s
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .step { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
 .step b { font-family: "Archivo Black", sans-serif; color: var(--red); font-size: 20px; }
+
+/* Collections partagées (src/collections) */
+.col-list { display: grid; gap: 10px; }
+.col-item { text-align: left; display: grid; gap: 6px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: inherit; font: inherit; cursor: pointer; }
+.col-item:hover { border-color: var(--red); }
+.col-goal { display: grid; gap: 6px; }
+.col-track { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+.col-fill { height: 100%; background: linear-gradient(90deg, var(--red), var(--yellow)); border-radius: 999px; transition: width .4s; }

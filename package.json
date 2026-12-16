@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:battle": "node --experimental-strip-types scripts/battle-test.ts"
+    "test:battle": "node --experimental-strip-types scripts/battle-test.ts",
+    "test:collections": "tsx --test src/collections/__tests__/*.test.ts"
   },
   "engines": {
     "node": ">=22.13"
@@ -28,6 +29,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }
