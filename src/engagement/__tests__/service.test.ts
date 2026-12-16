@@ -105,6 +105,18 @@ test("parcours complet : capture, Potédex, contrat, votes, récap, préférence
   await engagement().onCardDeleted(G, card.id);
   assert.equal((await engagement().votes(G, "carl", card.id)).score, 0);
 
+  // Inconnu·es : rien sans accord si la photo est gardée ; dex de la rue sinon
+  const base = { groupId: G, creatorId: "carl", ownerId: "carl", subjectUserId: null, nickname: "", title: "Joggeur de l'aube", rarity: "epique", holo: false, createdAt: Date.now(), subjectKind: "inconnu", type: "Chaos" };
+  const kept = await engagement().onCapture(G, "carl", "Carl", { ...base, id: "s1", photo: "blob/s1.jpg" });
+  assert.equal(kept.coins, 0);
+  const anon = await engagement().onCapture(G, "carl", "Carl", { ...base, id: "s2", photo: null });
+  assert.ok(anon.coins >= 20, anon.notifications.join(" | "));
+  const yes = await engagement().onCapture(G, "carl", "Carl", { ...base, id: "s3", photo: "blob/s3.jpg", strangerConsent: true, rarity: "rare" });
+  assert.ok(yes.notifications.some((t) => t.includes("culot")), yes.notifications.join(" | "));
+  const carlState = await engagement().state(G, "carl");
+  assert.equal(carlState.street.have, 2);
+  await assert.rejects(engagement().postBounty(G, "alice", "Alice", { targetId: "s1", amount: 40, motive: "Témoin gênant" }));
+
   // Cron
   const cron = await engagement().cron("evening");
   assert.equal(cron.groups, 1);

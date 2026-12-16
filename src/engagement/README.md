@@ -21,7 +21,7 @@ Module isolé (`src/engagement`) qui donne envie de capturer **plus de monde** e
 - La capture garde la case « la personne est d'accord » de la base. Rappel affiché dans l'écran des primes : un refus, c'est la cavale qui continue.
 - Seuls les **membres du groupe** peuvent être recherchés ou sous contrat, et seulement si la carte désigne le membre (« C'est un joueur du groupe ? »). Les inconnu·es ne rapportent rien de plus.
 - Chaque membre peut refuser les avis de recherche (`prefs.wantedOptOut`). Le « ne pas me capturer » du module social (`social:privacy:{uid}.blockCapture`) est aussi respecté. Refuser annule et rembourse les contrats en cours.
-- Les cartes `subjectKind: "inconnu"` (PR #7 de la base) ne rapportent rien de plus : pas de rafale, pas de Potédex, pas de prime.
+- Inconnu·es (`subjectKind: "inconnu"`, PR #7 de la base) : **dex de la rue** par archétype × rareté (8 types × 6 raretés), série, rafale, votes et bonus « culot » (20 jetons) si la personne a dit oui (`strangerConsent`). Une carte d'inconnu·e ne rapporte **rien** si sa photo est gardée sans accord. Jamais de prime, de contrat ni de trophée nominatif sur un·e inconnu·e.
 - Pas de texte libre sur les contrats, uniquement des motifs prédéfinis.
 - La personne photographiée (ou l'auteur·rice) peut retirer une carte de tous les classements de drôlerie et du récap. On ne vote pas pour sa propre photo. Les photos signalées ne peuvent pas recevoir de votes.
 - Aucun trophée négatif (« pire photo » etc.). Les blagues visent la mort, la nuit, l'obsession du jeu et la chasse, jamais le physique, l'origine, la religion, le handicap, la sexualité ou le genre.

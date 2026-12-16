@@ -78,6 +78,15 @@ export const ENGAGEMENT = {
     ],
   },
 
+  street: {
+    /** Première carte d'un archétype × rareté dans ton dex de la rue. */
+    newSlotCoins: { commune: 5, "peu-commune": 8, rare: 12, epique: 20, legendaire: 40, mythique: 80 } as Record<string, number>,
+    /** Toutes les raretés d'un même archétype. */
+    fullRowCoins: 150,
+    /** L'inconnu·e a dit oui. */
+    culotCoins: 20,
+  },
+
   rafale: {
     /** Captures de personnes différentes à moins de N minutes d'intervalle. */
     windowMinutes: 15,

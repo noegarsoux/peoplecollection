@@ -29,6 +29,7 @@ export function installFakeUpstash() {
       case "incr": { const v = Number(data.get(a[0]) ?? 0) + 1; data.set(a[0], String(v)); return v; }
       case "hget": return hash(a[0]).get(a[1]) ?? null;
       case "hset": { const h = hash(a[0]); let n = 0; for (let i = 1; i < a.length; i += 2) { if (!h.has(a[i])) n++; h.set(a[i], a[i + 1]); } return n; }
+      case "hincrby": { const h = hash(a[0]); const v = Number(h.get(a[1]) ?? 0) + Number(a[2]); h.set(a[1], String(v)); return v; }
       case "hsetnx": { const h = hash(a[0]); if (h.has(a[1])) return 0; h.set(a[1], a[2]); return 1; }
       case "hdel": { const h = hash(a[0]); return a.slice(1).reduce((n, f) => n + (h.delete(f) ? 1 : 0), 0); }
       case "hkeys": return [...hash(a[0]).keys()];

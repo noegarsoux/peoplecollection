@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Sheet, api, timeAgo, type ClientCard } from "@/components/ui";
+import { TYPES, TYPE_INFO } from "@/lib/game";
 import s from "./hunt.module.css";
 
 /** Réponse de GET /api/engagement/state (voir service.ts). */
@@ -16,6 +17,7 @@ export type HuntState = {
     ranking: { uid: string; name: string; have: number }[];
     milestones: { pct: number; coins: number; paid: boolean }[];
   };
+  street: { slots: Record<string, number>; rarities: string[]; total: number; have: number };
   wanted: { day: string; targets: { uid: string; name: string; reward: number; text: string; days: number; hunters: string[]; mineClaimed: boolean; isMe: boolean }[] };
   bounties: { id: string; posterId: string; targetId: string; amount: number; motive: string; status: string; expiresAt: number; createdAt: number; poster: string; target: string; hunter: string | null }[];
   streak: { count: number; best: number; inDanger: boolean; milestones: { days: number; coins: number }[] };
@@ -171,6 +173,22 @@ function Potedex({ st, byId, meId, openCard }: { st: HuntState; byId: Record<str
             <span>{i === 0 ? "👑" : `${i + 1}.`}</span>
             <span>{r.name}</span>
             <span>{r.have}/{d.total}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-head"><h3>Dex de la rue · {st.street.have}/{st.street.total}</h3></div>
+      <p className="small muted">Les inconnu·es, rangé·es par archétype et rareté, jamais par personne. Une carte compte si la personne a dit oui (bonus culot) ou si sa photo n'est pas gardée.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(80px, auto) repeat(6, 1fr)", gap: 4, fontSize: 11, fontWeight: 800, alignItems: "center" }}>
+        <span />
+        {["C", "PC", "R", "É", "L", "M"].map((r) => <span key={r} style={{ textAlign: "center" }}>{r}</span>)}
+        {TYPES.map((t) => (
+          <div key={t} style={{ display: "contents" }}>
+            <span style={{ color: TYPE_INFO[t].color }}>{t}</span>
+            {st.street.rarities.map((r) => {
+              const n = st.street.slots[`${t}:${r}`] ?? 0;
+              return <span key={r} title={`${t} · ${r}`} style={{ height: 26, borderRadius: 6, background: n ? TYPE_INFO[t].color : "var(--panel-2)", color: "#fff", display: "grid", placeItems: "center" }}>{n > 1 ? n : ""}</span>;
+            })}
           </div>
         ))}
       </div>

@@ -31,8 +31,13 @@ export type CardLite = {
   holo: boolean;
   createdAt: number;
   reported?: boolean;
-  /** « inconnu » (PR #7 de la base) : ne rapporte aucun bonus de chasse, pour ne pas pousser à photographier des inconnus. */
+  /** « inconnu » (PR #7 de la base) : personne croisée dans la rue. */
   subjectKind?: string;
+  /** Chemin de la photo stockée (null si elle a été effacée après l'analyse). */
+  photo?: string | null;
+  /** L'inconnu·e a dit oui (bonus « culot »). */
+  strangerConsent?: boolean;
+  type?: string;
 };
 
 export type Streak = { count: number; best: number; lastDay: string | null };
@@ -100,6 +105,18 @@ export function personKeyOf(card: { subjectUserId?: string | null; nickname: str
   return `n:${card.nickname.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
 }
 export const memberKey = (uid: string) => `u:${uid}`;
+
+// --- Inconnu·es : dex de la rue -----------------------------------------------------
+
+/**
+ * Une carte d'inconnu·e ne compte pour la chasse que si la personne a dit oui, ou si sa photo
+ * n'est pas gardée (carte anonyme). Une tête d'inconnu·e stockée sans accord ne rapporte rien.
+ */
+export const isStranger = (c: Pick<CardLite, "subjectKind">) => c.subjectKind === "inconnu";
+export const strangerCounts = (c: Pick<CardLite, "subjectKind" | "photo" | "strangerConsent">) => isStranger(c) && (c.strangerConsent === true || !c.photo);
+
+/** Case du dex de la rue : un archétype (type de carte) × une rareté. Jamais une personne précise. */
+export const streetSlot = (c: Pick<CardLite, "type" | "rarity">) => `${c.type ?? "?"}:${c.rarity}`;
 
 // --- Série de chasse --------------------------------------------------------------
 
@@ -251,8 +268,9 @@ export function computeRecap(inp: RecapInput): Recap {
   if (topHunter && topHunter[1] >= 2) award("tueur", name(topHunter[0]), { n: topHunter[1] });
 
   // La personne la plus traquée : seulement si on parle d'un membre ou d'un surnom, jamais d'une carte retirée.
-  const ranked = night.filter((c) => !inp.vetoed.has(c.id));
-  const byPerson = countBy(ranked, (c) => personKeyOf(c));
+  const ranked = night.filter((c) => !inp.vetoed.has(c.id) && (!isStranger(c) || strangerCounts(c)));
+  // On ne désigne jamais un·e inconnu·e comme « la personne la plus traquée ».
+  const byPerson = countBy(ranked.filter((c) => !isStranger(c)), (c) => personKeyOf(c));
   const topPerson = top(byPerson);
   if (topPerson && topPerson[1] >= 2) {
     const c = ranked.find((x) => personKeyOf(x) === topPerson[0])!;
