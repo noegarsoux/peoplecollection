@@ -23,6 +23,7 @@ lib/
   db.ts                    client Redis partagé `redis()` + clés `K.*`
   auth.ts                  sessions : `currentUserId()`
 src/                       modules des fils parallèles (src/battle, src/cardgen, src/social…)
+  economy/                 progression : niveaux, éclats, quêtes, succès, saisons, fusion/évolution (voir src/economy/README.md)
 ```
 
 Alias d'import : `@/` = racine du repo (`@/lib/game`, `@/src/battle/...`).
