@@ -68,6 +68,7 @@ export type Card = {
   ownerId: string;
   creatorId: string;
   subjectUserId?: string | null; // joueur du groupe qui apparaît sur la photo (peut supprimer la carte)
+  subjectKind?: "pote" | "inconnu"; // pote = quelqu'un qu'on connaît (accord demandé), inconnu = croisé dans la rue
   nickname: string; // prénom ou surnom saisi par le joueur
   title: string; // titre inventé par l'IA
   type: CardType;

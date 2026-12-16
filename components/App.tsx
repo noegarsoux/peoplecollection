@@ -264,6 +264,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
   const [nickname, setNickname] = useState("");
   const [subject, setSubject] = useState("");
   const [consent, setConsent] = useState(false);
+  const [kind, setKind] = useState<"inconnu" | "pote">("inconnu");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ClientCard | null>(null);
@@ -287,7 +288,9 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       form.set("photo", await shrinkImage(file), "photo.jpg");
       form.set("groupId", state.group.id);
       form.set("nickname", nickname);
-      form.set("consent", consent ? "oui" : "non");
+      form.set("subjectKind", kind);
+      form.set("consent", kind === "pote" && consent ? "oui" : "non");
+      form.set("charter", kind === "inconnu" && consent ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
       const { card } = await api<{ card: ClientCard }>("capture", { form });
       setResult(card);
@@ -343,21 +346,27 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       </div>
       {preview && (
         <div className="panel stack">
-          <label>Prénom ou surnom<input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Ex. Juju" /></label>
-          <label>
+          <div className="chips" role="radiogroup" aria-label="Qui est sur la photo">
+            <button type="button" className="chip" aria-pressed={kind === "inconnu"} onClick={() => { setKind("inconnu"); setConsent(false); }}>Un·e inconnu·e</button>
+            <button type="button" className="chip" aria-pressed={kind === "pote"} onClick={() => { setKind("pote"); setConsent(false); }}>Un pote</button>
+          </div>
+          <label>{kind === "pote" ? "Prénom ou surnom" : "Surnom (optionnel, sinon l'IA en invente un)"}<input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder={kind === "pote" ? "Ex. Juju" : "Ex. Le Monsieur au Chapeau"} /></label>
+          {kind === "pote" && <label>
             C'est un joueur du groupe ? (optionnel)
             <select value={subject} onChange={(e) => setSubject(e.target.value)}>
               <option value="">Non, ou je ne sais pas</option>
               {state.members.map((p) => <option key={p.userId} value={p.userId}>{p.username}</option>)}
             </select>
             <span className="muted small" style={{ fontWeight: 400 }}>S'il est dans le groupe, il pourra supprimer sa carte à tout moment.</span>
-          </label>
+          </label>}
           <label className="row" style={{ alignItems: "start", gap: 10, display: "flex", fontWeight: 400 }}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, flex: "none", marginTop: 2 }} />
-            <span>La personne est d'accord pour devenir une carte dans ce groupe privé.</span>
+            <span>{kind === "pote"
+              ? "Mon pote est d'accord pour devenir une carte dans ce groupe privé."
+              : "Lieu public, pas d'enfant, pas de photo prise à travers une fenêtre ou dans un lieu privé, pas de personne en détresse. Si la personne me remarque et refuse, je ne génère pas la carte."}</span>
           </label>
           {err && <div className="error">{err}</div>}
-          <button className="btn block" disabled={!nickname.trim() || !consent || m.films <= 0} onClick={submit}>
+          <button className="btn block" disabled={(kind === "pote" && !nickname.trim()) || !consent || m.films <= 0} onClick={submit}>
             {m.films <= 0 ? "Plus de pellicule pour l'instant" : "Générer la carte"}
           </button>
           <button className="btn ghost block" onClick={() => { setFile(null); setPreview(""); }}>Changer de photo</button>
@@ -370,7 +379,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
           <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
         </div>
       )}
-      <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Une photo par personne suffit : la photo originale n'est visible que par les membres du groupe et disparaît quand la carte est supprimée.</p>
+      <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Les photos ne sont visibles que par les membres du groupe et disparaissent quand la carte est supprimée. Toute personne peut demander le retrait de sa carte sur <a href="/retrait">la page de retrait</a>.</p>
     </div>
   );
 }
@@ -882,8 +891,10 @@ function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: Stat
       <div className="panel stack small">
         <p>On ne photographie que des personnes d'accord. Les photos ne sont visibles que par les membres du groupe, jamais publiques.</p>
         <p>La personne photographiée (si elle est dans le groupe), le créateur, le propriétaire de la carte et l'admin peuvent supprimer une carte : la photo est effacée avec. N'importe qui peut signaler une photo pour la masquer immédiatement.</p>
-        <p>Quelqu'un hors du groupe veut retirer sa carte ? Demande à l'admin, {state.members.find((m) => m.userId === state.group.ownerId)?.username ?? "le créateur du groupe"}.</p>
+        <p>Une personne photographiée peut demander le retrait de sa carte sans compte, sur <a href="/retrait">{typeof location !== "undefined" ? location.host : ""}/retrait</a>. Les demandes arrivent chez l'admin, {state.members.find((m) => m.userId === state.group.ownerId)?.username ?? "le créateur du groupe"}.</p>
       </div>
+
+      {state.me.isAdmin && <RemovalRequests notify={notify} />}
 
       <div className="section-head"><h2>Compte</h2></div>
       <div className="stack">
@@ -912,5 +923,34 @@ function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: Stat
         )}
       </div>
     </div>
+  );
+}
+
+function RemovalRequests({ notify }: { notify: (m: string) => void }) {
+  const [list, setList] = useState<any[] | null>(null);
+  const load = useCallback(() => api<{ requests: any[] }>("removals").then((r) => setList(r.requests)).catch(() => setList([])), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  if (!list) return null;
+  return (
+    <>
+      <div className="section-head"><h2>Demandes de retrait</h2><span className="muted small">{list.length}</span></div>
+      {list.length === 0 ? (
+        <p className="muted small">Aucune demande en attente.</p>
+      ) : (
+        <div className="stack">
+          {list.map((r) => (
+            <div key={r.id} className="panel stack small">
+              <p>{r.description}</p>
+              {r.where && <p className="muted">Lieu et date : {r.where}</p>}
+              {r.contact && <p className="muted">Contact : {r.contact}</p>}
+              <p className="muted">Reçue {timeAgo(r.at)}. Retrouve la carte dans l'album du groupe, supprime-la, puis clôture la demande.</p>
+              <button className="btn small dark" onClick={async () => { await api("removals/close", { body: { id: r.id } }); notify("Demande clôturée."); load(); }}>Clôturer</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

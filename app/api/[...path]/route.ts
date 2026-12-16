@@ -243,6 +243,42 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     return { ok: true };
   },
 
+  // --- demandes de retrait (page publique /retrait, sans compte) ------------------
+  "POST removals": async ({ req, body }) => {
+    const description = String(body.description ?? "").trim().slice(0, 800);
+    const where = String(body.where ?? "").trim().slice(0, 200);
+    const contact = String(body.contact ?? "").trim().slice(0, 200);
+    if (description.length < 10) fail(400, "Décris-toi ou décris la photo en quelques mots.");
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
+    const rate = await db().incr(`removals:rate:${ip}`);
+    await db().expire(`removals:rate:${ip}`, 3600);
+    if (rate > 5) fail(429, "Trop de demandes, réessaie dans une heure.");
+    await db().lpush("removals", { id: newId("r"), at: Date.now(), description, where, contact, status: "open" });
+    await db().ltrim("removals", 0, 499);
+    return { ok: true };
+  },
+
+  // visibles par les admins de groupe, qui suppriment les cartes concernées
+  "GET removals": async () => {
+    const user = await requireUser();
+    const gids = (await db().smembers(K.userGroups(user.id))) as string[];
+    const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
+    if (!groups.some((g) => g.ownerId === user.id)) fail(403, "Réservé aux admins de groupe.");
+    return { requests: ((await db().lrange("removals", 0, 99)) as any[]).filter((r) => r.status === "open") };
+  },
+
+  "POST removals/close": async ({ body }) => {
+    const user = await requireUser();
+    const gids = (await db().smembers(K.userGroups(user.id))) as string[];
+    const groups = (gids.length ? ((await db().mget(...gids.map(K.group))) as (Group | null)[]) : []).filter(Boolean) as Group[];
+    if (!groups.some((g) => g.ownerId === user.id)) fail(403, "Réservé aux admins de groupe.");
+    const all = (await db().lrange("removals", 0, 499)) as any[];
+    const i = all.findIndex((r) => r.id === body.id);
+    if (i < 0) fail(404, "Demande introuvable.");
+    await db().lset("removals", i, { ...all[i], status: "closed", closedBy: user.id, closedAt: Date.now() });
+    return { ok: true };
+  },
+
   // --- groupes -------------------------------------------------------------
   "POST groups": async ({ body }) => {
     const user = await requireUser();
@@ -333,12 +369,14 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const form = await req.formData();
     const gid = String(form.get("groupId") ?? "");
     const { group, member } = await requireMember(user, gid);
-    if (form.get("consent") !== "oui") fail(400, "Il faut l'accord de la personne photographiée.");
+    const subjectKind = form.get("subjectKind") === "inconnu" ? "inconnu" : "pote";
+    if (subjectKind === "pote" && form.get("consent") !== "oui") fail(400, "Il faut l'accord de ton pote.");
+    if (subjectKind === "inconnu" && form.get("charter") !== "oui") fail(400, "Il faut accepter la charte de la chasse.");
     const file = form.get("photo");
     if (!(file instanceof Blob) || file.size === 0) fail(400, "Photo manquante.");
     if ((file as Blob).size > 6_000_000) fail(400, "Photo trop lourde (6 Mo max).");
-    const nickname = String(form.get("nickname") ?? "").trim().slice(0, 24);
-    if (!nickname) fail(400, "Donne le prénom ou le surnom de la personne.");
+    let nickname = String(form.get("nickname") ?? "").trim().slice(0, 24);
+    if (!nickname && subjectKind === "pote") fail(400, "Donne le prénom ou le surnom de ton pote.");
     const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
     if (member.films <= 0) fail(429, "Plus de pellicule ! Une photo revient toutes les 2 heures.");
@@ -356,6 +394,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       fail(422, `Pas de carte pour cette photo : ${analysis.refusalReason || "elle ne respecte pas les règles du jeu."}`);
     }
 
+    if (!nickname) nickname = analysis.title.slice(0, 24);
     const cid = newId("c");
     const seed = Math.floor(Math.random() * 2 ** 31);
     const rand = rng(seed);
@@ -373,7 +412,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       groupId: gid,
       ownerId: user.id,
       creatorId: user.id,
-      subjectUserId,
+      subjectUserId: subjectKind === "pote" ? subjectUserId : null,
+      subjectKind,
       nickname,
       title: analysis.title.slice(0, 40),
       type: analysis.type,
@@ -397,7 +437,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const films = member.films - 1;
     await saveMember(gid, { ...member, films, filmsAt: member.films >= FILM_MAX ? Date.now() : member.filmsAt, captures: member.captures + 1, coins: member.coins + 5 });
     const rar = rarityOf(rarity).label;
-    await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
+    await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${subjectKind === "inconnu" ? "un·e inconnu·e" : nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
     return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model };
   },
 
