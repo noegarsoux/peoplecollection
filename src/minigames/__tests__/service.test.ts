@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { setEconomyHook } from "../bridges.ts";
+import { setMinigamesEconomyHook, setMinigamesNotifyHook } from "../bridges.ts";
 import type { MinigameEvent } from "../bridges.ts";
 import { MINIGAMES as C } from "../config.ts";
 import { hlPot, hlSecured } from "../engine/hl.ts";
 import { fight } from "../engine/fight.ts";
+import { toFighter } from "../engine/pool.ts";
 import { GameError } from "../errors.ts";
 import { MK } from "../service/context.ts";
 import { createService } from "../service/index.ts";
@@ -363,12 +364,30 @@ describe("serveur : Le Ring", () => {
 
   it("efface le nom d'une carte retirée du jeu, même dans un combat déjà affiché", async () => {
     const t = setup();
-    const f = (await t.game.expressFight(GID, "u1"));
-    const victim = f.sides[0].cards[0];
-    t.store.base.cards.set(GID, sampleCards().filter((c) => c.id !== victim.sourceId));
-    const view = await t.game.fight(GID, "u1", f.id);
+    const f = await t.game.expressFight(GID, "u1");
+    // Affiches montées à la main, pour ne pas dépendre du tirage : un duel, puis une mêlée.
+    const cards = sampleCards();
+    const [victim, rival, third, fourth] = [cards[0], cards[2], cards[4], cards[6]];
+    const stored = (await t.store.get<Fight>(MK.fight(GID, f.id)))!;
+    const side = (label: string, list: typeof cards) => ({ label, uid: null, cards: list.map(toFighter) });
+    const duel: Fight = { ...stored, title: `${victim.nickname} contre ${rival.nickname}`, sides: [side(victim.nickname, [victim]), side(rival.nickname, [rival])] };
+    await t.store.set(MK.fight(GID, f.id), duel);
+    // La personne quitte le jeu : toutes ses cartes partent, pas seulement celle de l'affiche.
+    t.store.base.cards.set(GID, cards.filter((c) => c.nickname !== victim.nickname));
+    let view = await t.game.fight(GID, "u1", f.id);
     assert.equal(view.sides[0].cards[0].nickname, "Carte retirée");
+    assert.equal(view.sides[0].label, "Carte retirée");
+    assert.equal(view.sides[1].cards[0].nickname, rival.nickname, "l'autre coin ne change pas");
     assert.ok(!JSON.stringify(view).includes(victim.nickname));
+
+    const melee: Fight = { ...stored, title: "Mêlée générale", sides: [side("Coin rouge", [victim, third]), side("Coin jaune", [rival, fourth])] };
+    await t.store.set(MK.fight(GID, f.id), melee);
+    view = await t.game.fight(GID, "u1", f.id);
+    assert.deepEqual(view.sides[0].cards.map((c) => c.nickname), ["Carte retirée", third.nickname]);
+    assert.equal(view.sides[0].label, "Coin rouge");
+    assert.equal(view.title, "Mêlée générale");
+    assert.ok(!JSON.stringify(view).includes(victim.nickname));
+
     const state = await t.game.state(GID, "u1");
     assert.ok(!JSON.stringify(state.journal).includes(victim.nickname), "le journal ne garde pas son nom non plus");
   });
@@ -678,7 +697,7 @@ describe("serveur : duels, fidélité, préférences", () => {
   it("remplit la carte de fidélité et la paie à la dixième case", async () => {
     const t = setup();
     const events: MinigameEvent[] = [];
-    setEconomyHook((_gid, uid, ev) => {
+    setMinigamesEconomyHook((_gid, uid, ev) => {
       if (uid === "u1") events.push(ev);
     });
     try {
@@ -701,17 +720,68 @@ describe("serveur : duels, fidélité, préférences", () => {
       assert.equal(state.loyalty.stamps, 2);
       assert.equal(state.loyalty.completed, 1);
       assert.equal(await t.coins("u1"), 500 + C.loyalty.coins);
-      assert.equal(events.length, 15);
+      assert.equal(events.length, 12, "une partie compte pour la progression quand elle remplit une case");
       assert.ok(events.every((e) => e.kind === "minigame.played"));
-      assert.equal(new Set(events.map((e) => e.id)).size, 15, "chaque partie a son identifiant");
+      assert.equal(new Set(events.map((e) => e.id)).size, 12, "chaque partie a son identifiant");
     } finally {
-      setEconomyHook(null);
+      setMinigamesEconomyHook(null);
+    }
+  });
+
+  it("plafonne ce que les paris gagnés rapportent à la progression", async () => {
+    const t = setup({ coins: 2000 });
+    const won: Record<string, number> = { u1: 0, u2: 0 };
+    const told: Record<string, number> = { u1: 0, u2: 0 };
+    setMinigamesEconomyHook((_gid, uid, ev) => {
+      if (ev.kind === "bet.won") told[uid]++;
+    });
+    try {
+      // Sept combats, un joueur dans chaque coin : l'un des deux gagne au moins quatre fois.
+      for (let i = 0; i < 7; i++) {
+        const f = await t.game.expressFight(GID, "u1");
+        await t.game.placeBet(GID, "u1", f.id, 0, 5);
+        await t.game.placeBet(GID, "u2", f.id, 1, 5);
+        t.clock.advance(C.bets.expressMs + C.bets.expressCooldownMs + 1000);
+        const done = await t.game.fight(GID, "u1", f.id);
+        won[done.winner === 0 ? "u1" : "u2"]++;
+      }
+      assert.equal(won.u1 + won.u2, 7);
+      for (const uid of ["u1", "u2"]) assert.equal(told[uid], Math.min(won[uid], C.economyCaps["bet.won"]), `${uid} : ${won[uid]} paris gagnés`);
+      assert.ok(Math.max(told.u1, told.u2) === C.economyCaps["bet.won"]);
+    } finally {
+      setMinigamesEconomyHook(null);
+    }
+  });
+
+  it("prévient les autres joueurs sans faire sonner les téléphones à chaque combat", async () => {
+    const t = setup();
+    const sent: { uid: string; kind: string; path?: string }[] = [];
+    setMinigamesNotifyHook((_gid, uid, kind, _text, path) => {
+      sent.push({ uid, kind, path });
+    });
+    try {
+      const first = await t.game.expressFight(GID, "u1");
+      assert.deepEqual(sent.map((n) => n.uid).sort(), ["u2", "u3", "u4"], "tout le groupe sauf celui qui lance");
+      assert.ok(sent.every((n) => n.kind === "minigames.live" && n.path === `/ring/${first.id}`), "l'alerte ouvre le combat");
+      t.clock.advance(C.bets.expressMs + C.bets.expressCooldownMs + 1000);
+      await t.game.expressFight(GID, "u2");
+      assert.equal(sent.length, 3, "le deuxième combat de la soirée ne renvoie pas d'alerte");
+      t.clock.advance(C.notify.expressEveryS * 1000);
+      await t.game.expressFight(GID, "u3");
+      assert.equal(sent.length, 6);
+
+      sent.length = 0;
+      const lobby = await t.game.tournamentCreate(GID, "u1", { name: "Coupe du salon", size: 4, fee: 0, mode: "loterie" });
+      assert.deepEqual(sent.map((n) => n.uid).sort(), ["u2", "u3", "u4"]);
+      assert.ok(sent.every((n) => n.path === `/tournoi/${lobby.id}`));
+    } finally {
+      setMinigamesNotifyHook(null);
     }
   });
 
   it("ne casse pas la partie si le module économie plante", async () => {
     const t = setup();
-    setEconomyHook(() => {
+    setMinigamesEconomyHook(() => {
       throw new Error("panne");
     });
     const silence = console.error;
@@ -724,7 +794,7 @@ describe("serveur : duels, fidélité, préférences", () => {
       assert.equal(await t.coins("u1"), 501);
     } finally {
       console.error = silence;
-      setEconomyHook(null);
+      setMinigamesEconomyHook(null);
     }
   });
 

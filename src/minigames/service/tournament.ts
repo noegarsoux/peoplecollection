@@ -205,7 +205,7 @@ async function settle(ctx: Ctx, t: Tournament): Promise<void> {
     await ctx.store.zincrBy(MK.board(t.gid, "tournois"), winner.uid, 1);
     await journal(ctx, t.gid, "tournoi", fill(JOURNAL.tournamentWon, vars));
     await ctx.store.pushFeed(t.gid, "minijeu", fill(FEED.tournamentWon, vars));
-    await emitNotify(t.gid, [winner.uid], "minigames.win", fill(TOURNAMENT.youWon, { name: t.name, n: shares[0] }));
+    await emitNotify(t.gid, [winner.uid], "minigames.win", fill(TOURNAMENT.youWon, { name: t.name, n: shares[0] }), `/tournoi/${t.id}`);
   } else {
     await journal(ctx, t.gid, "tournoi", fill(JOURNAL.tournamentBot, { t: t.name }));
   }
@@ -286,7 +286,9 @@ export async function tournamentCreate(ctx: Ctx, gid: string, uid: string, input
     await save(ctx, created);
     await ctx.store.zadd(MK.tournaments(gid), created.id, now);
     await journal(ctx, gid, "tournoi", fill(JOURNAL.tournamentOpen, { name: host, t: name }));
-    await emitNotify(gid, people.ids.filter((id) => id !== uid), "minigames.live", `${host} ouvre le tournoi « ${name} ». Les inscriptions sont ouvertes.`);
+    if (await once(ctx, gid, "notif:tournoi", C.notify.tournamentEveryS)) {
+      await emitNotify(gid, people.ids.filter((id) => id !== uid), "minigames.live", `${host} ouvre le tournoi « ${name} ». Les inscriptions sont ouvertes.`, `/tournoi/${created.id}`);
+    }
     return created;
   });
   return tournamentView(ctx, t, uid, pool, people);

@@ -1,7 +1,8 @@
-import { get as blobGet } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { currentUserId } from "@/lib/auth";
 import { K, redis } from "@/lib/db";
+import { readPhoto } from "@/lib/photos";
+import { wireModules } from "@/lib/wiring";
 import { GameError, minigames } from "@/src/minigames";
 
 // L'Arrière-salle : mini-jeux, paris et tournois. Toutes les routes vivent sous /api/minigames/*
@@ -9,6 +10,9 @@ import { GameError, minigames } from "@/src/minigames";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
+
+// Relie la salle à l'économie (XP, quêtes, succès) et aux alertes : voir lib/wiring.ts.
+wireModules();
 
 type Call = { gid: string; uid: string; body: any; query: URLSearchParams; rest: string[] };
 type Handler = (c: Call) => Promise<unknown>;
@@ -36,9 +40,9 @@ const routes: Record<string, Handler> = {
   // Photo d'un suspect du Portrait-robot : l'adresse ne dit pas de quelle carte il s'agit.
   "GET photo": async (c) => {
     const path = await game().quizPhoto(c.gid, c.uid, c.query.get("run") ?? "", Number(c.query.get("q") ?? -1));
-    const res = await blobGet(path, { access: "private" });
-    if (!res || !res.stream) throw new GameError(404, "Photo introuvable.");
-    return new Response(res.stream as any, { headers: { "content-type": res.blob?.contentType || "image/jpeg", "cache-control": "private, max-age=600" } });
+    const res = await readPhoto(path);
+    if (!res) throw new GameError(404, "Photo introuvable.");
+    return new Response(res.body, { headers: { "content-type": res.contentType, "cache-control": "private, max-age=600" } });
   },
 
   // --- Le Ring ----------------------------------------------------------------

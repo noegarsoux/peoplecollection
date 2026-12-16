@@ -10,6 +10,7 @@ import { listMatches } from "@/src/battle/server/matches";
 import type { RedisLike } from "@/src/battle/server/store";
 import { economy } from "@/src/economy";
 import { engagement } from "@/src/engagement";
+import { minigames } from "@/src/minigames";
 import { socialCtx } from "@/src/social";
 import { S } from "@/src/social/keys";
 import { statusOf } from "@/src/social/parties";
@@ -26,6 +27,8 @@ export type HomeSummary = {
   party: { id: string; name: string; status: "live" | "scheduled"; startsAt: number; endsAt: number } | null;
   consent: number;
   trades: number;
+  /** Mini-jeux : parties offertes qui restent aujourd'hui (défi du jour, entrée à l'Arène), et direct en cours (combat express, tournoi). */
+  minigames: { free: number; live: boolean } | null;
 };
 
 const part = async <T,>(label: string, fn: () => Promise<T>): Promise<T | null> => {
@@ -39,7 +42,7 @@ const part = async <T,>(label: string, fn: () => Promise<T>): Promise<T | null> 
 
 export async function homeSummary(gid: string, uid: string): Promise<HomeSummary> {
   const now = Date.now();
-  const [eco, hunt, battle, party, consent, trades] = await Promise.all([
+  const [eco, hunt, battle, party, consent, trades, games] = await Promise.all([
     part("économie", async () => {
       const v = await economy().state(gid, uid);
       const quests = [...v.quests.daily, ...v.quests.weekly];
@@ -75,6 +78,7 @@ export async function homeSummary(gid: string, uid: string): Promise<HomeSummary
       const all = ((await redis().hgetall(K.trades(gid))) as Record<string, { to: string; status: string }> | null) ?? {};
       return Object.values(all).filter((t) => t.to === uid && t.status === "pending").length;
     }),
+    part("mini-jeux", () => minigames().badge(gid, uid)),
   ]);
-  return { progression: eco, hunt, battle, party, consent: consent ?? 0, trades: trades ?? 0 };
+  return { progression: eco, hunt, battle, party, consent: consent ?? 0, trades: trades ?? 0, minigames: games };
 }

@@ -40,6 +40,11 @@ export type CounterKey =
   | 'potedexCompleted'
   | 'collectionTiers'
   | 'groupGoals'
+  | 'minigamesPlayed'
+  | 'quizPerfects'
+  | 'betsWon'
+  | 'arenaPerfects'
+  | 'tournamentsWon'
   | 'coinsEarned';
 
 export interface LedgerEntry {
@@ -164,10 +169,21 @@ export type GameEvent =
   | { type: 'card.evolved'; id: string; at: number; cardId: string; newStage: number }
   | { type: 'card.recycled'; id: string; at: number; cardId: string; rarity: Rarity }
   | { type: 'player.checkin'; id: string; at: number }
-  /** Événements du module engagement (src/engagement). */
+  /** Événements des autres modules : chasse, collections, mini-jeux. */
   | { type: 'external'; id: string; at: number; kind: ExternalKind };
 
-export type ExternalKind = 'bounty.won' | 'vote.received' | 'potedex.completed' | 'collection.tier' | 'goal.completed';
+export type ExternalKind =
+  | 'bounty.won'
+  | 'vote.received'
+  | 'potedex.completed'
+  | 'collection.tier'
+  | 'goal.completed'
+  /** Mini-jeux (src/minigames). Déjà plafonnés par joueur et par journée de jeu avant d'arriver ici. */
+  | 'minigame.played'
+  | 'quiz.perfect'
+  | 'bet.won'
+  | 'arena.perfect'
+  | 'tournament.won';
 
 export type Notification =
   | { kind: 'level_up'; level: number; reward: Reward }

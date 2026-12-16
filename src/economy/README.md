@@ -45,7 +45,13 @@ Routes propres au module (`app/api/economy/[...path]/route.ts`) :
 | `POST economy/cards/evolve` · `cards/recycle` | `{groupId, cardId}` |
 | `POST economy/title` | `{groupId, title}` |
 
-Module engagement : `economy().onExternal(gid, uid, { kind: "bounty.won" | "vote.received" | "potedex.completed" | "collection.tier" | "goal.completed", id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès.
+Autres modules : `economy().onExternal(gid, uid, { kind, id })`, idempotent par `id`, nourrit XP, pass, quêtes et succès. Sortes acceptées :
+
+- chasse : `bounty.won`, `vote.received`, `potedex.completed` ;
+- collections : `collection.tier`, `goal.completed` ;
+- mini-jeux : `minigame.played`, `quiz.perfect`, `bet.won`, `arena.perfect`, `tournament.won` (plafonnés par joueur et par journée de jeu côté `src/minigames`, voir `economyCaps` dans sa config).
+
+Ajouter une sorte : `ExternalKind` (`types.ts`), le tableau `EXTERNAL` (`engine.ts`), les XP et points de saison (`config.ts`).
 
 Écran : `src/economy/ui/ProgressionSheet.tsx`, ouvert par le bouton « ★ Progression » de l'en-tête.
 

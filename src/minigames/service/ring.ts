@@ -6,6 +6,7 @@
  * moment-là : personne ne peut connaître le résultat avant la fermeture des paris.
  */
 import { emitNotify } from "../bridges.ts";
+import type { MinigameEvent } from "../bridges.ts";
 import { FEED, JOURNAL, RING, fill } from "../copy.ts";
 import { payoutOf, proposeFight, validStake } from "../engine/bets.ts";
 import { fail } from "../errors.ts";
@@ -90,7 +91,10 @@ export async function expressFight(ctx: Ctx, gid: string, uid: string): Promise<
     await ctx.store.set(MK.express(gid), { id: fight.id, freeAt: revealAt + C.bets.expressCooldownMs }, KEEP_S);
     const name = people.names[uid] ?? "Quelqu'un";
     await journal(ctx, gid, "ring", fill(JOURNAL.express, { name, title: fight.title }), sourceIds(fight));
-    await emitNotify(gid, people.ids.filter((id) => id !== uid), "minigames.live", `${name} lance un combat express : ${fight.title}. ${Math.round(C.bets.expressMs / 1000)} secondes pour parier.`);
+    // Une soirée enchaîne les combats express : les téléphones des absents ne sonnent pas à chaque fois.
+    if (await once(ctx, gid, "notif:express", C.notify.expressEveryS)) {
+      await emitNotify(gid, people.ids.filter((id) => id !== uid), "minigames.live", `${name} lance un combat express : ${fight.title}. ${Math.round(C.bets.expressMs / 1000)} secondes pour parier.`, `/ring/${fight.id}`);
+    }
     return fightView(ctx, fight, uid, pool, people.names);
   });
 }
@@ -184,7 +188,10 @@ async function payBets(ctx: Ctx, gid: string, f: Fight): Promise<void> {
     }
     bet.paid = gain;
     await ctx.store.hset(betsKey, uid, bet);
-    await closeGame(ctx, gid, uid, emptyOutcome(), won ? [{ kind: "bet.won", id: `mg:bet:${f.id}:${uid}` }] : []);
+    // Un ticket réglé est une partie jouée, gagnée ou non.
+    const events: MinigameEvent[] = [{ kind: "minigame.played", id: `mg:pari:${f.id}:${uid}` }];
+    if (won) events.push({ kind: "bet.won", id: `mg:bet:${f.id}:${uid}` });
+    await closeGame(ctx, gid, uid, emptyOutcome(), events);
   }
 }
 

@@ -181,7 +181,7 @@ export default function App() {
   // Pastilles : ce qui attend le joueur dans chaque onglet.
   const badges: Partial<Record<Tab, number>> = {
     combat: (home?.battle?.incoming ?? 0) + (home?.battle?.myTurn ?? 0),
-    quetes: (home?.progression?.questsReady ?? 0) + (home?.progression?.seasonReady ?? 0) + (home?.hunt?.unread ?? 0),
+    quetes: (home?.progression?.questsReady ?? 0) + (home?.progression?.seasonReady ?? 0) + (home?.hunt?.unread ?? 0) + (home?.minigames?.free ?? 0),
     qg: incomingTrades + (home?.consent ?? 0),
   };
   const streak = home?.hunt?.streak ?? 0;

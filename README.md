@@ -24,6 +24,7 @@ lib/
   auth.ts                  sessions : `currentUserId()`
 src/                       modules des fils parallèles (src/battle, src/cardgen, src/social…)
   economy/                 progression : niveaux, éclats, quêtes, succès, saisons, fusion/évolution (voir src/economy/README.md)
+  minigames/               L'Arrière-salle : mini-jeux, paris, Arène, tournois, duels sur un téléphone (voir src/minigames/README.md)
 ```
 
 Alias d'import : `@/` = racine du repo (`@/lib/game`, `@/src/battle/...`).
@@ -46,6 +47,7 @@ Une route statique (`app/api/battle/route.ts`) prend le pas sur le catch-all `ap
 | `group:{gid}:battles` | liste des combats (200 max) |
 | `eng:*` | couche d'engagement : Potédex, primes, drôlerie, alertes (voir `src/engagement/README.md`) |
 | `col:{gid}:paid:*` | récompenses des collections partagées et objectifs déjà versées (voir `src/collections/README.md`) |
+| `mg:{gid}:*` | mini-jeux : parties, paris, tournois, classements, carte de fidélité (voir `src/minigames/README.md`) |
 
 ## Combat « Baston » (`src/battle/`)
 
@@ -54,6 +56,14 @@ Combat 3 contre 3 au tour par tour, tours simultanés (capacité, garde ou chang
 ```
 npm run test:battle   # moteur + serveur
 npm run sim:battle    # banc d'équilibrage (taux de victoire par type, rareté, IA)
+```
+
+## Mini-jeux « L'Arrière-salle » (`src/minigames/`)
+
+Une salle de jeux qui réutilise les cartes du groupe, ouverte depuis l'onglet Quêtes (page `/jeux`) : Quitte ou double (plus ou moins sur les stats) et son défi du jour, Quiz des potes, Portrait-robot, paris sur des combats d'exhibition (Le Ring), draft et série de combats (L'Arène), tournois à élimination retransmis en direct, deux duels sur un seul téléphone (Le Pli, Flash) et un jeu de table pour les soirées (La Tournée, mode apéro en option). Gains en jetons plafonnés par jour, progression branchée sur l'économie (XP, quêtes, succès). Routes `app/api/minigames/*`, clés Redis `mg:*`.
+
+```
+npm run test:minigames   # moteur et serveur
 ```
 
 ## Lancer en local

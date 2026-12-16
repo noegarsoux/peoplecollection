@@ -39,6 +39,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'funny', name: 'Boute-en-train', description: 'Reçois {n} votes « la plus drôle »', counter: 'funnyVotes', tiers: [3, 15, 50, 150], title: 'Clown officiel' },
   { id: 'curator', name: 'Conservateur', description: 'Atteins {n} paliers de collections partagées', counter: 'collectionTiers', tiers: [1, 5, 15, 40], title: 'Conservateur·rice du musée' },
   { id: 'team', name: 'Esprit d’équipe', description: 'Réussis {n} objectifs de groupe', counter: 'groupGoals', tiers: [1, 4, 12, 30] },
+  { id: 'regular', name: 'Pilier de l’Arrière-salle', description: 'Termine {n} parties de mini-jeux', counter: 'minigamesPlayed', tiers: [5, 30, 100, 300], title: 'Pilier de la maison' },
+  { id: 'bettor', name: 'Nez creux', description: 'Gagne {n} paris au Ring', counter: 'betsWon', tiers: [3, 15, 50, 150], title: 'Nez creux' },
+  { id: 'profiler', name: 'Profileur', description: 'Réussis {n} sans-faute au quiz', counter: 'quizPerfects', tiers: [1, 5, 15, 40], title: 'Profileur·se' },
+  { id: 'champion', name: 'Champion de salon', description: 'Gagne {n} tournois', counter: 'tournamentsWon', tiers: [1, 5, 15, 40], title: 'Champion·ne de salon' },
   // ---- secrets ----
   { id: 'mythic', name: '???', description: `Capture ${rarityOf('mythique').a}`, counter: 'mythicsCaptured', tiers: [1], secret: true, title: 'Élu·e des dieux' },
   { id: 'paparazzi', name: 'Paparazzi', description: 'Capture {n} personnes en une seule nuit', counter: 'bestNightCaptures', tiers: [5, 8], secret: true, title: 'Paparazzi' },
@@ -47,6 +51,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'obsessed', name: 'Obsession', description: 'Capture {n} fois la même personne', counter: 'maxCopiesOfOnePerson', tiers: [10], secret: true, title: 'Fan n°1' },
   { id: 'potedex', name: 'Potédex', description: 'Complète le Potédex du groupe', counter: 'potedexCompleted', tiers: [1], secret: true, title: 'Maître du Potédex' },
   { id: 'recycler', name: 'Écolo', description: 'Libère {n} cartes', counter: 'recycled', tiers: [10, 50], secret: true },
+  { id: 'flawless', name: 'Intouchable', description: 'Termine une Arène sans perdre un seul combat', counter: 'arenaPerfects', tiers: [1], secret: true, title: 'Intouchable' },
 ];
 
 export function achievementReward(def: AchievementDef, tier: number): Reward {

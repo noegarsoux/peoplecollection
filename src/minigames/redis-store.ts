@@ -162,18 +162,55 @@ export class RedisStore implements Store {
   }
 }
 
+async function keysMatching(match: string): Promise<string[]> {
+  const db = redis();
+  const out: string[] = [];
+  let cursor = "0";
+  do {
+    const [next, keys] = (await db.scan(cursor, { match, count: 200 })) as [string | number, string[]];
+    cursor = String(next);
+    out.push(...keys);
+  } while (cursor !== "0");
+  return out;
+}
+
+async function delAll(keys: string[]): Promise<number> {
+  let removed = 0;
+  for (let i = 0; i < keys.length; i += 100) removed += await redis().del(...keys.slice(i, i + 100));
+  return removed;
+}
+
 /**
  * Efface tout ce que le module a enregistré pour un groupe.
- * À appeler quand un groupe est supprimé (voir README.md).
+ * Appelé par lib/cleanup.ts quand un groupe est supprimé.
  */
 export async function purgeGroup(gid: string): Promise<number> {
+  return delAll(await keysMatching(`mg:${gid}:*`));
+}
+
+/**
+ * Efface ce que le module garde sur un joueur dans un groupe : sa partie en cours, sa carte de
+ * fidélité, ses compteurs du jour, ses lignes dans les classements, ses face-à-face, ses fantômes
+ * de l'Arène. Appelé par lib/cleanup.ts quand il quitte le groupe ou supprime son compte.
+ * Les combats et les tournois récents ne sont pas réécrits : ils expirent seuls en 48 heures.
+ */
+export async function purgeMember(gid: string, uid: string): Promise<void> {
   const db = redis();
-  let cursor = "0";
-  let removed = 0;
-  do {
-    const [next, keys] = (await db.scan(cursor, { match: `mg:${gid}:*`, count: 200 })) as [string, string[]];
-    cursor = String(next);
-    if (keys.length) removed += await db.del(...keys);
-  } while (cursor !== "0");
-  return removed;
+  await delAll([`mg:${gid}:hl:current:${uid}`, `mg:${gid}:arena:${uid}`, ...(await keysMatching(`mg:${gid}:day:*:${uid}`))]);
+  for (const key of [`mg:${gid}:loyalty`, `mg:${gid}:loyalty:done`, `mg:${gid}:optout`]) await db.hdel(key, uid);
+  for (const key of [...(await keysMatching(`mg:${gid}:board:*`)), ...(await keysMatching(`mg:${gid}:hl:daily:*`))]) await db.zrem(key, uid);
+
+  // Face-à-face : un champ par paire de joueurs, « joueurA|joueurB ».
+  const duelsKey = `mg:${gid}:duels`;
+  const pairs = Object.keys(((await db.hgetall(duelsKey)) as Record<string, unknown> | null) ?? {}).filter((field) => field.split("|").includes(uid));
+  if (pairs.length) await db.hdel(duelsKey, ...pairs);
+
+  // Fantômes de l'Arène : ses anciennes équipes ne reviennent plus affronter les autres.
+  const ghostsKey = `mg:${gid}:ghosts`;
+  const ghosts = ((await db.lrange(ghostsKey, 0, -1)) as ({ uid?: unknown } | null)[]) ?? [];
+  const kept = ghosts.filter((g) => g && String(g.uid) !== uid);
+  if (kept.length !== ghosts.length) {
+    await db.del(ghostsKey);
+    if (kept.length) await db.rpush(ghostsKey, ...kept);
+  }
 }

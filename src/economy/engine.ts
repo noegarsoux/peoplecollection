@@ -9,7 +9,7 @@ import { levelForXp, levelReward } from './levels';
 import { questLabel, questTemplate, rerollOne, rollQuests, type EventContext } from './quests';
 import { seasonAt, seasonInfo, seasonTierReward, tierForPoints } from './seasons';
 import { daysBetween, gameDayKey, gameWeekKey, isAfterHours, isSoiree, MINUTE } from './time';
-import type { EngineResult, GameEvent, Notification, PlayerProgress, Rarity, Reward } from './types';
+import type { CounterKey, EngineResult, ExternalKind, GameEvent, Notification, PlayerProgress, Rarity, Reward } from './types';
 
 export class EconomyError extends Error {
   constructor(public status: number, message: string) {
@@ -24,6 +24,20 @@ const inc = (p: PlayerProgress, k: keyof PlayerProgress['counters'], n = 1) => {
 };
 const maxc = (p: PlayerProgress, k: keyof PlayerProgress['counters'], v: number) => {
   p.counters[k] = Math.max(p.counters[k] ?? 0, v);
+};
+
+/** Événements venus des autres modules : le compteur à vie qu'ils nourrissent et la ligne du journal. */
+const EXTERNAL: Record<ExternalKind, { counter: CounterKey; reason: string }> = {
+  'bounty.won': { counter: 'bountiesWon', reason: 'Prime gagnée' },
+  'vote.received': { counter: 'funnyVotes', reason: 'Vote de drôlerie' },
+  'potedex.completed': { counter: 'potedexCompleted', reason: 'Potédex complété' },
+  'collection.tier': { counter: 'collectionTiers', reason: 'Palier de collection' },
+  'goal.completed': { counter: 'groupGoals', reason: 'Objectif de groupe' },
+  'minigame.played': { counter: 'minigamesPlayed', reason: 'Partie à L’Arrière-salle' },
+  'quiz.perfect': { counter: 'quizPerfects', reason: 'Sans-faute au quiz' },
+  'bet.won': { counter: 'betsWon', reason: 'Pari gagné au Ring' },
+  'arena.perfect': { counter: 'arenaPerfects', reason: 'Arène sans défaite' },
+  'tournament.won': { counter: 'tournamentsWon', reason: 'Tournoi gagné' },
 };
 
 export type SubjectKind = 'pote' | 'inconnu';
@@ -303,9 +317,9 @@ export function processEvent(p: PlayerProgress, e: GameEvent): EngineResult {
       reward.xp = X.recycle;
       break;
     case 'external': {
-      const counter = ({ 'bounty.won': 'bountiesWon', 'vote.received': 'funnyVotes', 'potedex.completed': 'potedexCompleted', 'collection.tier': 'collectionTiers', 'goal.completed': 'groupGoals' } as const)[e.kind];
-      if (!counter) break;
-      inc(p, counter);
+      const about = EXTERNAL[e.kind];
+      if (!about) break;
+      inc(p, about.counter);
       reward.xp = X.external[e.kind] ?? 0;
       reward.seasonPoints = SP.external[e.kind] ?? 0;
       break;
@@ -347,7 +361,7 @@ function eventReason(e: GameEvent): string {
     case 'card.evolved': return 'Évolution';
     case 'card.recycled': return 'Carte libérée';
     case 'player.checkin': return 'Connexion du jour';
-    case 'external': return e.kind === 'bounty.won' ? 'Prime gagnée' : e.kind === 'vote.received' ? 'Vote de drôlerie' : e.kind === 'potedex.completed' ? 'Potédex complété' : e.kind === 'collection.tier' ? 'Palier de collection' : 'Objectif de groupe';
+    case 'external': return EXTERNAL[e.kind]?.reason ?? 'Bonus';
   }
 }
 

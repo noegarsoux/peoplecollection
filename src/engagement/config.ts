@@ -123,7 +123,8 @@ export type NotifKind =
   | "objectif"
   | "accord"
   | "echange"
-  | "duel";
+  | "duel"
+  | "jeux";
 
 /** Types de notifications qu'on peut couper une par une. */
 export const NOTIF_LABELS: Record<NotifKind, string> = {
@@ -146,4 +147,5 @@ export const NOTIF_LABELS: Record<NotifKind, string> = {
   accord: "Cartes qui attendent ton accord",
   echange: "Propositions d'échange",
   duel: "Défis en combat",
+  jeux: "Mini-jeux : combats express et tournois",
 };

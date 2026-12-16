@@ -1,8 +1,8 @@
 /**
  * Branchements entre modules.
  *
- * Chaque module (économie, chasse, social, collections, combat) expose des « ponts » et n'importe
- * jamais les autres. Ce fichier est le seul endroit qui les relie. Il faut appeler `wireModules()`
+ * Chaque module (économie, chasse, social, collections, combat, mini-jeux) expose des « ponts » et
+ * n'importe jamais les autres. Ce fichier est le seul endroit qui les relie. Il faut appeler `wireModules()`
  * en haut de chaque route API : sur Vercel une route = un processus, l'état des ponts n'est donc
  * pas partagé d'une route à l'autre.
  *
@@ -11,16 +11,21 @@
  *   collections  → économie  (palier de collection, objectif de groupe) et alertes
  *   combat       → économie  (quêtes, succès, pass), défis de soirée du social, alertes
  *   social       → chasse    (nettoyage quand une carte disparaît) et alertes d'échange
+ *   mini-jeux    → économie  (partie jouée, sans-faute, pari gagné, tournoi gagné) et alertes
  */
 import { K, redis } from "./db";
 import { setChallengeHook, setMatchFinalizedHook } from "@/src/battle/bridges";
 import { setCollectionsEconomyHook, setCollectionsNotifyHook } from "@/src/collections/bridges";
 import { economy } from "@/src/economy";
 import { engagement, notify, setEconomyHook } from "@/src/engagement";
+import { setMinigamesEconomyHook, setMinigamesNotifyHook } from "@/src/minigames";
 import { setSocialHooks } from "@/src/social";
 
 /** Adresse d'un écran de l'app (voir components/App.tsx : onglet dans le hash, groupe dans ?g=). */
 export const appLink = (gid: string, hash: string) => `/?g=${gid}#${hash}`;
+
+/** Adresse d'un écran de L'Arrière-salle (page /jeux : écran dans le hash, « /ring/x12 », « /tournoi/t34 »). */
+export const gamesLink = (gid: string, path = "") => `/jeux?g=${encodeURIComponent(gid)}${path ? `#${path}` : ""}`;
 
 let wired = false;
 
@@ -86,4 +91,9 @@ export function wireModules() {
     const how = ev.pace === "slow" ? "par correspondance (24 h par tour)" : "en direct";
     await notify(ev.groupId, ev.to.userId, "duel", `${ev.from.name} te défie en duel ${how}. Refuser, c'est avouer.`, { url: appLink(ev.groupId, "combat") });
   });
+
+  // --- Mini-jeux → économie et alertes -------------------------------------------------
+  // Les plafonds du jour sont appliqués côté mini-jeux, avant d'arriver ici.
+  setMinigamesEconomyHook((gid, uid, ev) => economy().onExternal(gid, uid, ev));
+  setMinigamesNotifyHook((gid, uid, _kind, text, path) => notify(gid, uid, "jeux", text, { url: gamesLink(gid, path) }));
 }

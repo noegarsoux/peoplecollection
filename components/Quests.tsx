@@ -41,6 +41,7 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
   const p = home?.progression;
   const h = home?.hunt;
   const party = home?.party;
+  const games = home?.minigames;
   const ready = (p?.questsReady ?? 0) + (p?.seasonReady ?? 0);
 
   return (
@@ -91,6 +92,20 @@ export function Quests({ gid, home, cards, open, openProgression, openHunt, goHq
           badge={h?.unread}
           hot={Boolean(h?.streakDanger || h?.wantedMe)}
           onClick={openHunt}
+        />
+        <Tile
+          emoji="🎲"
+          title="L'Arrière-salle"
+          text={
+            games?.live
+              ? "Ça joue en ce moment : combat express ou tournoi en direct. Les paris sont ouverts."
+              : games?.free
+                ? `${games.free} partie${s(games.free)} offerte${s(games.free)} aujourd'hui. Quiz, paris au Ring, Arène, tournois.`
+                : "Quiz des potes, paris au Ring, Arène, tournois, duels sur un seul téléphone."
+          }
+          badge={games?.free}
+          hot={Boolean(games?.live)}
+          href={`/jeux?g=${encodeURIComponent(gid)}`}
         />
         {party ? (
           <Tile

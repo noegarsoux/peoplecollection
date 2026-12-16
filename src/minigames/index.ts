@@ -14,8 +14,8 @@ export function minigames(): Service {
   return instance;
 }
 
-export { setEconomyHook, setNotifyHook } from "./bridges.ts";
-export type { MinigameEvent } from "./bridges.ts";
+export { setMinigamesEconomyHook, setMinigamesNotifyHook } from "./bridges.ts";
+export type { MinigameEvent, MinigameNotice } from "./bridges.ts";
 export { GameError } from "./errors.ts";
-export { purgeGroup } from "./redis-store.ts";
+export { purgeGroup, purgeMember } from "./redis-store.ts";
 export { MINIGAMES } from "./config.ts";

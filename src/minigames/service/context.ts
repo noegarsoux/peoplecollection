@@ -217,12 +217,19 @@ export async function stamp(ctx: Ctx, gid: string, uid: string): Promise<{ stamp
 
 export const emptyOutcome = (): GameOutcome => ({ earned: 0, paid: 0, capped: false, bonus: [], record: null, stamp: false, loyaltyCoins: 0 });
 
-/** Fin de partie commune : case de fidélité et événement pour le module économie. */
+/**
+ * Fin de partie commune : case de fidélité, puis ce que la partie vaut pour le module économie.
+ * Une partie compte pour la progression quand elle remplit une case (quatre par jour), un exploit
+ * tant que son plafond du jour n'est pas atteint (`economyCaps`).
+ */
 export async function closeGame(ctx: Ctx, gid: string, uid: string, outcome: GameOutcome, events: MinigameEvent[]): Promise<GameOutcome> {
   const s = await stamp(ctx, gid, uid);
   outcome.stamp = s.stamp;
   outcome.loyaltyCoins = s.loyaltyCoins;
-  for (const ev of events) await emitEconomy(gid, uid, ev);
+  for (const ev of events) {
+    const counts = ev.kind === "minigame.played" ? s.stamp : (await ctx.store.incrCapped(MK.day(gid, today(ctx), `eco:${ev.kind}`, uid), 1, C.economyCaps[ev.kind], TTL.day)) > 0;
+    if (counts) await emitEconomy(gid, uid, ev);
+  }
   return outcome;
 }
 

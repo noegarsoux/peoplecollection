@@ -80,6 +80,17 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     reward: () => daily(40, 50, 25),
     progress: (e) => (e.type === 'external' && e.kind === 'vote.received' ? 1 : 0),
   },
+  // Mini-jeux : quatre parties par jour au plus comptent ici (plafond côté src/minigames).
+  {
+    id: 'd_minigames', kind: 'daily', label: 'Joue {n} parties à L’Arrière-salle', targets: [2, 3], weight: 6,
+    reward: (n) => daily(15 * n, 25 * n),
+    progress: (e) => (e.type === 'external' && e.kind === 'minigame.played' ? 1 : 0),
+  },
+  {
+    id: 'd_bet', kind: 'daily', label: 'Gagne un pari au Ring', targets: [1], weight: 3,
+    reward: () => daily(40, 50, 25),
+    progress: (e) => (e.type === 'external' && e.kind === 'bet.won' ? 1 : 0),
+  },
 
   // ---------- Hebdomadaires ----------
   {
@@ -121,6 +132,11 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     id: 'w_epic', kind: 'weekly', label: `Obtiens ${rarityOf('epique').a} ou mieux`, targets: [1], weight: 5,
     reward: () => ({ coins: 200, xp: 200, eclats: 40, seasonPoints: 150 }),
     progress: (e) => (e.type === 'card.captured' && atLeast(e.rarity, 'epique') ? 1 : 0),
+  },
+  {
+    id: 'w_minigames', kind: 'weekly', label: 'Joue {n} parties à L’Arrière-salle', targets: [10, 15], weight: 5,
+    reward: (n) => ({ coins: 10 * n, xp: 20 * n, eclats: 2 * n, seasonPoints: 110 }),
+    progress: (e) => (e.type === 'external' && e.kind === 'minigame.played' ? 1 : 0),
   },
   {
     id: 'w_big_night', kind: 'weekly', label: 'Capture {n} personnes en une seule soirée', targets: [4], weight: 4,

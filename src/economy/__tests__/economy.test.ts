@@ -250,6 +250,23 @@ describe('progression', () => {
     assert.equal((await store.loadProfile(G, ALICE))!.counters.bountiesWon, 1);
   });
 
+  it('mini-jeux : XP, succès et quête du jour', async () => {
+    await eco.state(G, ALICE);
+    // Une quête « joue 2 parties à L’Arrière-salle » posée à la main : le tirage du jour ne la sort pas toujours.
+    await patch(ALICE, (p) => (p.quests.daily[0] = { id: 'test:d_minigames', templateId: 'd_minigames', kind: 'daily', target: 2, progress: 0, claimed: false, reward: { coins: 30, xp: 50 } }));
+    const xp0 = (await store.loadProfile(G, ALICE))!.xp;
+    await eco.onExternal(G, ALICE, { kind: 'minigame.played', id: 'mg:hl:r1' });
+    const second = await eco.onExternal(G, ALICE, { kind: 'minigame.played', id: 'mg:quiz:r2' });
+    await eco.onExternal(G, ALICE, { kind: 'minigame.played', id: 'mg:quiz:r2' });
+    const won = await eco.onExternal(G, ALICE, { kind: 'tournament.won', id: 'mg:tournoi:t1' });
+    const p = (await store.loadProfile(G, ALICE))!;
+    assert.equal(p.counters.minigamesPlayed, 2, 'le même identifiant ne compte qu’une fois');
+    assert.equal(p.counters.tournamentsWon, 1);
+    assert.equal(p.xp - xp0, 2 * ECONOMY.xp.external['minigame.played'] + ECONOMY.xp.external['tournament.won'] + 100, 'XP des événements, plus le premier palier du succès');
+    assert.ok(second.notifications.some((n) => n.kind === 'quest_completed' && n.questId === 'test:d_minigames'));
+    assert.ok(won.notifications.some((n) => n.kind === 'achievement' && n.achievementId === 'champion'));
+  });
+
   it('nouvelle saison : archive et remet le pass à zéro', async () => {
     for (let i = 0; i < 3; i++) await eco.onBattle(G, ALICE, `s${i}`, true, true);
     now = seasonAt(T0).endsAt + HOUR;

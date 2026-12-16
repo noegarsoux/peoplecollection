@@ -5,9 +5,11 @@
  *
  * Chaque module range ses données sous son préfixe, on les connaît donc toutes :
  *   eco:{gid}:*  eng:{gid}:*  group:{gid}:social:*  col:{gid}:*  baston:*  social:*  eng:push:{uid}
+ *   mg:{gid}:*   (mini-jeux : le module fait son propre ménage, purgeGroup et purgeMember)
  * Rien ici ne doit faire échouer la suppression demandée : les erreurs sont journalisées.
  */
 import { redis } from "./db";
+import { purgeGroup as purgeMinigames, purgeMember as purgeMinigamesMember } from "@/src/minigames";
 
 async function keysMatching(pattern: string): Promise<string[]> {
   const out: string[] = [];
@@ -48,6 +50,7 @@ export async function forgetMember(gid: string, uid: string) {
     await redis().zrem(`group:${gid}:social:partypoints`, uid);
     await redis().hdel(`group:${gid}:social:showcase`, uid);
   });
+  await quiet("membre, mini-jeux", () => purgeMinigamesMember(gid, uid));
 }
 
 /** Un compte est supprimé : ses préférences de vie privée et ses abonnements aux notifications. */
@@ -72,4 +75,5 @@ export async function forgetGroup(gid: string) {
     await del(keys);
     await redis().srem("eng:groups", gid);
   });
+  await quiet("groupe, mini-jeux", () => purgeMinigames(gid));
 }

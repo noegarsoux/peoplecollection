@@ -116,6 +116,18 @@ export const MINIGAMES = {
   /** Carte de fidélité : une case par partie terminée, tous jeux confondus. */
   loyalty: { stamps: 10, stampsPerDay: 4, coins: 100 },
 
+  /**
+   * Ce que la salle raconte au module économie (XP, quêtes, succès, pass de saison).
+   * Une partie compte pour la progression quand elle remplit une case de fidélité, donc
+   * `loyalty.stampsPerDay` fois par jour. Les exploits ont chacun leur plafond par joueur et par
+   * journée de jeu. Au-delà, les jetons et les classements de la salle continuent, la progression
+   * attend le lendemain : la salle ne doit pas devenir une ferme à XP.
+   */
+  economyCaps: { "quiz.perfect": 2, "bet.won": 3, "arena.perfect": 1, "tournament.won": 2 },
+
+  /** Alertes envoyées aux autres joueurs : pas plus d'une par sorte et par groupe dans ce délai. */
+  notify: { expressEveryS: 30 * 60, tournamentEveryS: 10 * 60 },
+
   /** Mode apéro : conséquences affichées (jamais imposées) à la fin des jeux. */
   apero: {
     /** Au-delà, La Tournée envoie la personne à l'eau pour quelques tours. */
