@@ -5,7 +5,9 @@
  *   seuil → rencontre → entraînement (2 photos, 2 cartes) → le code → le casier (compte)
  *
  * Tout se joue dans le navigateur, sans réseau, jusqu'à la création du compte.
- * « Passer » mène droit au casier ; « J'ai déjà un compte » rend la main à l'écran de connexion.
+ * « Passer » saute la rencontre et l'entraînement, jamais le code : dans un jeu où l'on photographie
+ * des inconnus, les quatre règles se lisent et se jurent, même quand on est pressé.
+ * « J'ai déjà un compte » rend la main à l'écran de connexion.
  * Rejoué depuis les réglages (mode `replay`), il s'arrête après le code.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -154,8 +156,8 @@ export default function Prologue({ replay = false, onEnd, onReady }: ProloguePro
               {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /> : <path d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
             </svg>
           </button>
-          {step !== "seuil" && step !== "casier" && (
-            <button type="button" className="pl-tool pl-skip" onClick={() => (replay ? onEnd("replayed") : go("casier"))}>
+          {(replay || (step !== "seuil" && step !== "code" && step !== "casier")) && (
+            <button type="button" className="pl-tool pl-skip" onClick={() => (replay ? onEnd("replayed") : go("code"))}>
               {replay ? "Fermer" : PASSER}
             </button>
           )}

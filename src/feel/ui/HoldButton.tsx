@@ -109,11 +109,7 @@ export function HoldButton({ label, ms = 1150, onDone, disabled }: { label: stri
       }}
     >
       <span className="feel-hold-ring" aria-hidden="true" />
-      <span className="feel-hold-core" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="34" height="34">
-          <path d="M24 3 Q 26 22 45 24 Q 26 26 24 45 Q 22 26 3 24 Q 22 22 24 3 Z" fill="currentColor" />
-        </svg>
-      </span>
+      <span className="feel-hold-core" aria-hidden="true" />
       <span className="feel-hold-label">{label}</span>
     </button>
   );

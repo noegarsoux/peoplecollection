@@ -8,7 +8,7 @@
  */
 import type { FeelEvent } from "../bus.ts";
 import { rarityVars } from "../rarity.ts";
-import { ATTENTE, CAPTURE, COMBAT, DIVERS, ECHEC, PREMIERE, fill, type Line } from "./lines.ts";
+import { ATTENTE, CAPTURE, COACH, COMBAT, DIVERS, ECHEC, PREMIERE, fill, type Line } from "./lines.ts";
 
 /** 2 : coupe tout. 1 : attend son tour. 0 : ambiance, se tait au moindre doute. */
 export type Priority = 0 | 1 | 2;
@@ -54,6 +54,7 @@ export const FAMILY_COOLDOWN: Record<string, number> = {
   retour: 3 * HOUR,
   nuit: 12 * HOUR,
   bonjour: 365 * 24 * HOUR,
+  sansgroupe: 20 * MIN,
   touche: 0,
 };
 
@@ -130,6 +131,8 @@ export function decide(e: FeelEvent, env: QuipEnv): Quip | null {
       return env.said.offline && env.now - env.said.offline < 30 * MIN ? pick("online", DIVERS.online, env, 0) : null;
     case "boot":
       if (e.who !== "user") return null;
+      // Pas de groupe : rien d'autre à dire tant que ce n'est pas réglé.
+      if (e.groups === 0) return pick("sansgroupe", [COACH.groupe], env, 1);
       if (env.newcomer) return pick("bonjour", DIVERS.bonjour, env, 1);
       if (env.firstSession) return null;
       if (env.hour < 5) return pick("nuit", DIVERS.nuit, env, 0) ?? pick("retour", DIVERS.retour, env, 0);

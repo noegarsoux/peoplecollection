@@ -2,10 +2,16 @@
  * Jetable pendant la partie : il dépasse du bord droit, au-dessus de la barre d'onglets
  * et de la zone des messages. Il sort en entier quand il parle.
  *
- * Empilement : au-dessus des onglets (30), sous les fenêtres de l'application (50).
+ * Empilement : au repos, au-dessus des onglets (30) et sous les fenêtres de l'application (50).
+ * Quand il parle, il passe devant elles (55) : sa réplique sur une carte ne doit pas rester
+ * cachée derrière la fiche de cette carte. Toujours sous nos propres fenêtres (60) et les messages (80).
+ *
+ * La bulle prend le contre-pied du thème : encre sur l'application claire, crème sur la sombre.
  */
 
 .jd {
+  --jd-bg: light-dark(#1a0d0d, #fff1ea);
+  --jd-fg: light-dark(#fff1ea, #1a0d0d);
   position: fixed;
   right: 0;
   bottom: calc(150px + env(safe-area-inset-bottom));
@@ -35,6 +41,8 @@
   touch-action: manipulation;
 }
 .jd-peek .jt { width: 58px; height: auto; transition: width 0.3s var(--feel-snap); }
+.jd.is-out { z-index: 55; }
+.jd.is-muted:not(.is-out) .jd-peek { translate: 56% 0; }
 .jd.is-out .jd-peek { translate: -10px 0; rotate: 0deg; }
 .jd.is-out .jd-peek .jt { width: 76px; }
 .jd-peek:focus-visible { translate: 8% 0; outline: 3px solid var(--feel-yellow); outline-offset: 4px; }
@@ -49,9 +57,9 @@ html[data-feel-anim="on"] .jd { animation: jd-arrive 0.6s var(--feel-snap) 0.5s 
   max-width: min(calc(100vw - 118px), 310px);
   margin: 0 18px 12px 0;
   padding: 12px 14px 11px;
-  background: #fff1ea;
-  color: #1a0d0d;
-  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.32);
+  background: var(--jd-bg);
+  color: var(--jd-fg);
+  box-shadow: 5px 5px 0 var(--feel-red);
   transform-origin: 100% 100%;
 }
 .jd-bubble::after {
@@ -61,7 +69,7 @@ html[data-feel-anim="on"] .jd { animation: jd-arrive 0.6s var(--feel-snap) 0.5s 
   bottom: 14px;
   width: 10px;
   height: 18px;
-  background: #fff1ea;
+  background: var(--jd-bg);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 html[data-feel-anim="on"] .jd-bubble { animation: jd-bubble 0.3s var(--feel-snap) both; }
@@ -75,7 +83,7 @@ html[data-feel-anim="on"] .jd-bubble { animation: jd-bubble 0.3s var(--feel-snap
   cursor: pointer;
   text-align: left;
   font: italic 400 19px/1.2 var(--feel-font-serif);
-  color: #1a0d0d;
+  color: var(--jd-fg);
   text-wrap: pretty;
 }
 .jd-rest { opacity: 0; }
@@ -83,10 +91,10 @@ html[data-feel-anim="on"] .jd-bubble { animation: jd-bubble 0.3s var(--feel-snap
 .jd .jd-act {
   min-height: 38px;
   padding: 1px 12px 0;
-  border: 2px solid #1a0d0d;
+  border: 2px solid var(--jd-fg);
   border-radius: 0;
   background: none;
-  color: #1a0d0d;
+  color: var(--jd-fg);
   cursor: pointer;
   font: 700 11px/1 var(--feel-font-code);
   letter-spacing: 0.12em;

@@ -24,31 +24,32 @@
  */
 
 :root {
+  /* Les valeurs de secours sont celles du design system (src/design/tokens.css) : même geste des deux côtés. */
   --feel-out: var(--pc-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
-  --feel-snap: var(--pc-ease-snap, cubic-bezier(0.3, 1.5, 0.5, 1));
-  --feel-stamp: var(--pc-ease-stamp, cubic-bezier(0.2, 1.7, 0.35, 1));
-  --feel-back: cubic-bezier(0.3, 1.25, 0.45, 1);
+  --feel-snap: var(--pc-ease-snap, cubic-bezier(0.7, 0, 0.2, 1));
+  --feel-stamp: var(--pc-ease-stamp, cubic-bezier(0.3, 1.7, 0.5, 1));
+  --feel-flash-ease: var(--pc-ease-flash, cubic-bezier(0.05, 0.9, 0.1, 1));
   --feel-d1: var(--pc-dur-1, 90ms);
   --feel-d2: var(--pc-dur-2, 160ms);
-  --feel-d3: var(--pc-dur-3, 300ms);
+  --feel-d3: var(--pc-dur-3, 260ms);
   --feel-d4: var(--pc-dur-4, 420ms);
   --feel-d5: var(--pc-dur-5, 700ms);
 
-  --feel-kf-in: feel-in-up;
-  --feel-kf-in-fwd: feel-in-fwd;
-  --feel-kf-in-back: feel-in-back;
-  --feel-kf-card: feel-card-in;
-  --feel-kf-sheet: feel-sheet-up;
-  --feel-kf-pop: feel-pop;
-  --feel-kf-flash: feel-flash;
+  /* Le nom de l'entrée par défaut passe par une variable : avec le design system, c'est sa mise au point. */
+  --feel-kf-in: feel-focus-in;
 
-  --feel-red: var(--red, #ff3b2f);
-  --feel-deep: var(--red-deep, #c8231a);
-  --feel-yellow: var(--yellow, #ffd400);
-  --feel-cream: #fff1ea;
-  --feel-ink: #1a0d0d;
-  --feel-night: #140a0a;
+  --feel-red: var(--pc-rouge, var(--red, #ff3b2f));
+  --feel-deep: var(--pc-rouge-2, var(--red-deep, #b3261c));
+  --feel-yellow: var(--pc-flash, var(--yellow, #ffd400));
+  --feel-cream: var(--pc-papier, #f1eadb);
+  --feel-ink: var(--pc-encre, #14100d);
+  --feel-night: var(--pc-noir, #0d0a09);
+  --feel-night-2: var(--pc-noir-2, #171311);
+  --feel-night-3: var(--pc-noir-3, #241d1a);
+  --feel-grey: var(--pc-gris, #a69e92);
 }
+/* Le design system est là (FeelRoot le constate au démarrage) : on reprend ses images-clés. */
+html[data-feel-ds] { --feel-kf-in: pc-focus-in; }
 
 /* Tout ce que le module affiche vit dans ce conteneur, qui ne prend aucune place. */
 .feel-root { display: contents; }
@@ -89,15 +90,16 @@ html[data-feel-standalone] body { overscroll-behavior-y: none; }
 
 /* --- Les entrées en scène ------------------------------------------------- */
 
-@keyframes feel-in-up { from { opacity: 0; translate: 0 10px; } }
-@keyframes feel-in-fwd { from { opacity: 0; translate: 18px 0; } }
-@keyframes feel-in-back { from { opacity: 0; translate: -18px 0; } }
+/*
+ * On bouge comme un appareil photo : on fait la mise au point (flou, puis net), on ne glisse pas,
+ * on ne rebondit pas. Seul un tampon dépasse avant de se poser.
+ * Ce que le design system anime déjà lui-même (fenêtres, bandeaux), on n'y touche pas quand il est là.
+ */
+@keyframes feel-focus-in { from { opacity: 0; filter: blur(7px); transform: scale(1.035); } to { opacity: 1; filter: blur(0); transform: none; } }
 @keyframes feel-fade { from { opacity: 0; } }
-@keyframes feel-card-in { from { opacity: 0; scale: 0.9; translate: 0 14px; } }
-@keyframes feel-sheet-up { from { translate: 0 56px; opacity: 0.4; } }
-@keyframes feel-sheet-pop { from { scale: 0.94; opacity: 0; } }
-@keyframes feel-pop { 0% { scale: 0.6; opacity: 0; } 60% { scale: 1.06; opacity: 1; } }
-@keyframes feel-tab-pop { 0% { scale: 0.7; rotate: -8deg; } 55% { scale: 1.2; rotate: 4deg; } }
+@keyframes feel-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes feel-lock { from { opacity: 0; transform: scale(1.16); } to { opacity: 1; transform: none; } }
+@keyframes feel-stamp { 0% { opacity: 0; scale: 2.4; } 45% { opacity: 1; scale: 0.93; } 100% { opacity: 1; scale: 1; } }
 @keyframes feel-shake {
   10%, 90% { translate: -1px 0; }
   20%, 80% { translate: 3px 0; }
@@ -105,28 +107,23 @@ html[data-feel-standalone] body { overscroll-behavior-y: none; }
   40%, 60% { translate: 5px 0; }
 }
 @keyframes feel-bump { 30% { scale: 1.22; } }
-@keyframes feel-hop { 40% { translate: 0 -9px; scale: 1.04; } }
+@keyframes feel-hop { 40% { translate: 0 -9px; } }
 @keyframes feel-line { from { opacity: 0; translate: -8px 0; } }
-@keyframes feel-develop { from { filter: brightness(2.6) saturate(0) contrast(0.6); } 55% { filter: brightness(1.25) saturate(0.5) contrast(0.9); } }
-@keyframes feel-wink {
-  0%, 86%, 100% { rotate: 0deg; scale: 1; }
-  89% { rotate: -9deg; scale: 1.12; }
-  93% { rotate: 7deg; scale: 1.12; }
-  96% { rotate: -3deg; scale: 1.04; }
-}
+@keyframes feel-develop { from { filter: brightness(0.15) contrast(0.5) saturate(0); } to { filter: none; } }
+@keyframes feel-glint { 0%, 88%, 100% { scale: 1; } 92% { scale: 1.12; } 96% { scale: 0.97; } }
 @keyframes feel-bar { from { scale: 0 1; } }
+@keyframes feel-chute { from { translate: 0 -0.5em; opacity: 0; } }
 
-/* Le contenu d'un onglet arrive du côté où l'on va. */
-html[data-feel-anim="on"] main > :not(.ok):not(.error) { animation: var(--feel-kf-in) var(--feel-d3) var(--feel-out) backwards; }
-html[data-feel-anim="on"][data-feel-dir="fwd"] main > :not(.ok):not(.error) { animation-name: var(--feel-kf-in-fwd); }
-html[data-feel-anim="on"][data-feel-dir="back"] main > :not(.ok):not(.error) { animation-name: var(--feel-kf-in-back); }
+/* Le contenu d'un onglet fait sa mise au point, bloc après bloc. */
+/* Sauf ce qui a déjà sa propre entrée (messages, fenêtres, arène), et ce qui demande à rester tranquille. */
+html[data-feel-anim="on"] main > :not(.ok, .error, .toast-zone, .sheet-bg, .bst-arena, [data-feel="off"]) { animation: var(--feel-kf-in) var(--feel-d3) var(--feel-out) backwards; }
 html[data-feel-anim="on"] main > :nth-child(2) { animation-delay: 0.04s; }
 html[data-feel-anim="on"] main > :nth-child(3) { animation-delay: 0.08s; }
 html[data-feel-anim="on"] main > :nth-child(4) { animation-delay: 0.12s; }
 html[data-feel-anim="on"] main > :nth-child(n + 5) { animation-delay: 0.16s; }
 
-/* Les cartes se posent une à une. */
-html[data-feel-anim="on"] .grid > :is(.tcard, [data-feel-role="card"]) { animation: var(--feel-kf-card) 0.38s var(--feel-back) backwards; }
+/* Les cartes arrivent une à une. */
+html[data-feel-anim="on"] .grid > :is(.tcard, [data-feel-role="card"]) { animation: var(--feel-kf-in) var(--feel-d4) var(--feel-out) backwards; }
 html[data-feel-anim="on"] .grid > :nth-child(2) { animation-delay: 0.03s; }
 html[data-feel-anim="on"] .grid > :nth-child(3) { animation-delay: 0.06s; }
 html[data-feel-anim="on"] .grid > :nth-child(4) { animation-delay: 0.09s; }
@@ -142,42 +139,32 @@ html[data-feel-anim="on"] .list > .item:nth-child(3) { animation-delay: 0.06s; }
 html[data-feel-anim="on"] .list > .item:nth-child(4) { animation-delay: 0.09s; }
 html[data-feel-anim="on"] .list > .item:nth-child(n + 5) { animation-delay: 0.12s; }
 
-/* Fenêtres : le fond s'assombrit, la fiche monte du bas (ou éclot au centre sur grand écran). */
-html[data-feel-anim="on"] :is(.sheet-bg, [data-feel-role="sheet"]) { animation: feel-fade 0.22s ease-out backwards; }
-html[data-feel-anim="on"] :is(.sheet, [data-feel-role="sheet"] > *) { animation: var(--feel-kf-sheet) 0.36s var(--feel-out) backwards; }
-html[data-feel-anim="on"] .sheet > :not(.sheet-close) { animation: var(--feel-kf-in) 0.32s var(--feel-out) 0.08s backwards; }
-html[data-feel-anim="on"] .sheet > :nth-child(3) { animation-delay: 0.12s; }
-html[data-feel-anim="on"] .sheet > :nth-child(4) { animation-delay: 0.16s; }
-html[data-feel-anim="on"] .sheet > :nth-child(n + 5) { animation-delay: 0.2s; }
-@media (min-width: 700px) {
-  html[data-feel-anim="on"] .sheet { animation-name: feel-sheet-pop; animation-timing-function: var(--feel-back); }
-}
+/* Sans le design system : la fenêtre monte d'un bloc, son fond tombe, les messages font le point. */
+html[data-feel-anim="on"]:not([data-feel-ds]) .sheet-bg { animation: feel-fade var(--feel-d2) linear backwards; }
+html[data-feel-anim="on"]:not([data-feel-ds]) .sheet { animation: feel-sheet-up var(--feel-d3) var(--feel-snap) backwards; }
+html[data-feel-anim="on"]:not([data-feel-ds]) .ok[role="status"] { animation: feel-focus-in var(--feel-d3) var(--feel-out) backwards; }
+html[data-feel-anim="on"]:not([data-feel-ds]) :is(.drop.has, [data-feel-role="capture-preview"]) { animation: feel-develop 1.1s var(--feel-out) backwards; }
 
-/* Messages. */
-html[data-feel-anim="on"] :is(.ok[role="status"], [data-feel-role="toast-ok"]) { animation: var(--feel-kf-pop) var(--feel-d4) var(--feel-out) backwards; transform-origin: 50% 0; }
 html[data-feel-anim="on"] .feel-shake { animation: feel-shake 0.42s linear; }
 html[data-feel-anim="on"] .feel-bump { animation: feel-bump 0.48s var(--feel-out); }
 
-/* Barre d'onglets : l'icône de l'onglet choisi rebondit. */
-html[data-feel-anim="on"] :is(.tabs, [data-feel-role="tabs"]) button[aria-current="page"] svg { animation: feel-tab-pop 0.4s var(--feel-out) backwards; }
-/* Pellicule pleine : l'icône du bouton Photo fait de l'œil toutes les quelques secondes, tant qu'on n'y est pas. */
-html[data-feel-anim="on"][data-feel-films="full"] :is(.tabs .shoot, [data-feel-role="shoot"]):not([aria-current="page"]) svg { animation: feel-wink 5.5s ease-in-out 1.5s infinite; }
-
-/* La photo qu'on vient de prendre « se développe » : elle sort du blanc. */
-html[data-feel-anim="on"] :is(.drop.has, [data-feel-role="capture-preview"]) { animation: feel-develop 1.1s var(--feel-out) backwards; }
+/* Barre d'onglets : l'icône de l'onglet choisi se verrouille, comme les équerres d'un viseur. */
+html[data-feel-anim="on"] :is(.tabs, [data-feel-role="tabs"]) button[aria-current="page"]:not(.shoot) svg { animation: feel-lock var(--feel-d3) var(--feel-snap) backwards; }
+/* Pellicule pleine : le bouton Photo a un sursaut toutes les quelques secondes, tant qu'on n'y est pas. */
+html[data-feel-anim="on"][data-feel-films="full"] :is(.tabs .shoot, .tabs [data-feel-role="shoot"]):not([aria-current="page"]) svg { animation: feel-glint 5.5s var(--feel-out) 1.5s infinite; }
 
 /* Ancien combat (journal ligne à ligne) : celui qui agit bondit, le journal s'écrit. */
 html[data-feel-anim="on"] .fighter.acting { animation: feel-hop 0.34s var(--feel-out); }
 html[data-feel-anim="on"] :is(.arena .log, [data-feel-role="battle-log"]) > * { animation: feel-line 0.24s var(--feel-out) backwards; }
-html[data-feel-anim="on"] :is(.arena > .panel, [data-feel-role="battle-end"]) { animation: var(--feel-kf-pop) 0.5s var(--feel-out) backwards; }
+html[data-feel-anim="on"] .arena > .panel { animation: feel-stamp var(--feel-d4) var(--feel-stamp) backwards; }
 html[data-feel-anim="on"] .stat-bars .fill { animation: feel-bar var(--feel-d5) var(--feel-out) backwards; transform-origin: 0 50%; }
-html[data-feel-anim="on"] .kpi b { animation: var(--feel-kf-pop) 0.5s var(--feel-out) backwards; }
+html[data-feel-anim="on"] .kpi b { animation: feel-chute var(--feel-d3) var(--feel-out) backwards; }
 
 /* --- La couche d'effets ---------------------------------------------------- */
 
 .feel-fx { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: clip; contain: strict; }
 .feel-sparks { position: absolute; inset: 0; width: 100%; height: 100%; }
-.feel-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: var(--feel-kf-flash) 0.62s ease-out forwards; }
+.feel-flash { position: absolute; inset: 0; background: #fffbe8; opacity: 0; animation: feel-flash var(--feel-d5) var(--feel-flash-ease) forwards; }
 @keyframes feel-flash { 0% { opacity: 0; } 6% { opacity: calc(var(--k, 1) * 0.92); } 100% { opacity: 0; } }
 
 .feel-float {

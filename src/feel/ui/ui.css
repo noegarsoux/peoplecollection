@@ -6,22 +6,32 @@
 
 .feel-hap { position: relative; display: inline-grid; }
 .feel-hap-block { display: grid; width: 100%; }
-/* L'interrupteur natif d'iOS, invisible, posé sur le bouton. Le doigt le touche, il fait « tic ». */
-.feel-hap-switch {
+/*
+ * L'interrupteur natif d'iOS, invisible, posé sur le bouton. Le doigt le touche, il fait « tic ».
+ * Le sélecteur est lourd exprès : le design system rhabille toutes les cases à cocher
+ * (24 px, apparence retirée) ; celle-ci doit rester un interrupteur natif qui couvre tout le bouton.
+ */
+.feel-hap > input.feel-hap-switch[type="checkbox"] {
   position: absolute;
   inset: 0;
   z-index: 1;
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
+  box-shadow: none;
+  -webkit-appearance: auto;
+  appearance: auto;
   opacity: 0.001;
   cursor: pointer;
   touch-action: manipulation;
 }
+.feel-hap > input.feel-hap-switch[type="checkbox"]::before { content: none; }
 
 .feel-hold {
   --p: 0;
@@ -43,35 +53,35 @@
 .feel-hold:focus-visible { outline: 3px solid var(--feel-yellow, #ffd400); outline-offset: 6px; }
 .feel-hold-ring,
 .feel-hold-core { grid-area: 1 / 1; }
+/* La progression : un anneau à bout franc, jaune sur une piste à peine visible. */
 .feel-hold-ring {
-  width: 100px;
-  height: 100px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  background: conic-gradient(var(--feel-yellow, #ffd400) calc(var(--p) * 360deg), rgba(255, 241, 234, 0.2) 0);
-  -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 82%);
-  mask: radial-gradient(closest-side, transparent 80%, #000 82%);
+  background: conic-gradient(var(--feel-yellow, #ffd400) calc(var(--p) * 360deg), rgb(241 234 219 / 0.2) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 88%);
 }
+/* Le cœur : le même objet que le déclencheur. Rond, jaune, un cercle d'encre à l'intérieur. */
 .feel-hold-core {
   align-self: center;
-  width: 72px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--feel-red, #ff3b2f);
-  color: var(--feel-cream, #fff1ea);
-  scale: calc(1 - var(--p) * 0.1);
-  box-shadow: 0 5px 0 var(--feel-deep, #c8231a);
-  transition: background-color 0.15s, box-shadow 0.1s, translate 0.1s;
+  background: var(--feel-yellow, #ffd400);
+  box-shadow: inset 0 0 0 4px var(--feel-yellow, #ffd400), inset 0 0 0 7px var(--feel-ink, #14100d);
+  scale: calc(1 - var(--p) * 0.08);
 }
-.feel-hold-core svg { rotate: calc(var(--p) * 90deg); }
-.feel-hold.is-holding .feel-hold-core { translate: 0 3px; box-shadow: 0 2px 0 var(--feel-deep, #c8231a); }
-.feel-hold.is-done .feel-hold-core { background: var(--feel-yellow, #ffd400); color: var(--feel-ink, #1a0d0d); box-shadow: 0 5px 0 #b89600; }
+.feel-hold.is-holding .feel-hold-core,
+.feel-hold.is-done .feel-hold-core {
+  background: var(--feel-cream, #f1eadb);
+  box-shadow: inset 0 0 0 4px var(--feel-cream, #f1eadb), inset 0 0 0 7px var(--feel-ink, #14100d);
+}
 .feel-hold-label {
-  font: 500 11px/1.2 var(--feel-font-code, ui-monospace, monospace);
-  letter-spacing: 0.14em;
+  font: 600 11px/1.3 var(--feel-font-code, ui-monospace, monospace);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.8;
+  color: var(--feel-grey, #a69e92);
 }
 .feel-hold:disabled { cursor: default; }
 .feel-hold:disabled:not(.is-done) { opacity: 0.4; }

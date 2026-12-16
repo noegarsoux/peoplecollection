@@ -6,11 +6,20 @@ import { HapticZone } from "../ui/HapticZone";
 export function Seuil({ onStart, onLogin }: { onStart: () => void; onLogin: () => void }) {
   return (
     <div className="pl-step pl-seuil">
-      <div className="pl-lockup">
-        <h1 className="pl-logo" aria-label="People Collection">
-          <span aria-hidden="true">People</span>
-          <span aria-hidden="true">Collection</span>
+      {/* La têtière : le titre du journal et sa ligne de date, comme sur la une de l'application. */}
+      <header className="pl-masthead">
+        <h1 className="pl-brand" aria-label="People Collection">
+          <b aria-hidden="true">People</b>
+          <i aria-hidden="true">collection</i>
         </h1>
+        <p className="pl-dateline pl-mono">
+          <span>{SEUIL.edition[0]}</span>
+          <span>{SEUIL.edition[1]}</span>
+        </p>
+      </header>
+      <div className="pl-une">
+        <p className="pl-kicker">{SEUIL.kicker}</p>
+        <p className="pl-headline">{SEUIL.headline}</p>
         <p className="pl-tagline">{SEUIL.tagline}</p>
       </div>
       <div className="pl-sleeper">

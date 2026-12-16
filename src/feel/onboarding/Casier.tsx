@@ -70,16 +70,19 @@ export function Casier({ onRegistered, onLogin }: { onRegistered: () => void; on
         </div>
       </div>
       <form className="pl-form" ref={form} onSubmit={submit} noValidate>
-        <h2 className="pl-title pl-title-s">{CASIER.title}</h2>
+        <div className="pl-form-head">
+          <p className="pl-kicker">{CASIER.kicker}</p>
+          <h2 className="pl-title pl-title-s">{CASIER.title}</h2>
+        </div>
         <label className="pl-field">
           <span>
-            {CASIER.username} <em>{CASIER.usernameHelp}</em>
+            {CASIER.username} <small>{CASIER.usernameHelp}</small>
           </span>
           <input value={username} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} enterKeyHint="next" required />
         </label>
         <label className="pl-field">
           <span>
-            {CASIER.password} <em>{CASIER.passwordHelp}</em>
+            {CASIER.password} <small>{CASIER.passwordHelp}</small>
           </span>
           <input type="password" value={password} onChange={(e) => setP(e.target.value)} autoComplete="new-password" minLength={6} enterKeyHint="go" required />
         </label>

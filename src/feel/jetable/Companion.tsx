@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FILM_MAX } from "../../../lib/game.ts";
 import { audio } from "../audio/engine.ts";
-import { on, type FeelEvent } from "../bus.ts";
+import { history, on, type FeelEvent } from "../bus.ts";
 import { haptic } from "../haptics.ts";
 import { InstallSheet } from "../pwa/InstallSheet";
 import { installWay, shouldOffer, snoozeInstall } from "../pwa/install.ts";
@@ -339,11 +339,23 @@ export default function Companion({ hidden }: { hidden?: boolean }) {
     };
 
     const off = on("*", handle);
+    // Il se charge après l'application : ce qu'elle a déjà dit (qui joue, où en est le groupe), il le relit.
+    const past = history();
+    const lastOf = <T extends FeelEvent["type"]>(type: T) => {
+      for (let i = past.length - 1; i >= 0; i--) if (past[i].e.type === type) return past[i].e as Extract<FeelEvent, { type: T }>;
+      return null;
+    };
+    const state = lastOf("state");
+    if (state) {
+      s.filmsFull = state.member.films >= FILM_MAX;
+      s.captures = state.member.captures;
+      if (state.member.captures > 0 && !progress.get().firstCapture) progress.set({ firstCapture: true });
+    }
     // Le guidage regarde l'écran de temps en temps : l'application peut changer d'écran sans prévenir.
     s.coachTimer = window.setInterval(coach, 900);
     // Il était déjà là quand le joueur est arrivé : un mot de bienvenue, une fois de temps en temps.
     const hello = window.setTimeout(() => {
-      const quip = decide({ type: "boot", who: "user" }, env());
+      const quip = decide(lastOf("boot") ?? { type: "boot", who: "user" }, env());
       if (quip) show({ quip });
     }, 2600);
     return () => {
@@ -369,18 +381,18 @@ export default function Companion({ hidden }: { hidden?: boolean }) {
 
   if (hidden) return null;
   const speaking = !!showing;
+  // Commentaires coupés : il reste là, muet et vexé. C'est aussi par lui qu'on rouvre les réglages.
+  const muted = !p.jetable;
   return (
     <Boundary>
-      {p.jetable && (
-        <div className={`jd${speaking ? " is-out" : ""}`} data-mood={mood}>
-          {showing && <Bubble key={showing.quip.id + showing.quip.line.text} showing={showing} onClose={showing.sticky || showing.actions?.length ? close : done} onSyllable={() => jet.current?.syllable()} />}
-          <HapticZone className="jd-zone">
-            <button type="button" className="jd-peek" data-sound="wake" onClick={poke} aria-label={`Jetable. ${REGLAGES.subtitle}`}>
-              <Jetable ref={jet} mood={speaking ? mood : "blase"} size={78} sticker follow={speaking} simple label="" />
-            </button>
-          </HapticZone>
-        </div>
-      )}
+      <div className={`jd${speaking ? " is-out" : ""}${muted ? " is-muted" : ""}`} data-mood={mood}>
+        {showing && <Bubble key={showing.quip.id + showing.quip.line.text} showing={showing} onClose={showing.sticky || showing.actions?.length ? close : done} onSyllable={() => jet.current?.syllable()} />}
+        <HapticZone className="jd-zone">
+          <button type="button" className="jd-peek" data-sound="wake" onClick={poke} aria-label={`Jetable. ${REGLAGES.subtitle}`}>
+            <Jetable ref={jet} mood={speaking ? mood : muted ? "dort" : "blase"} size={78} sticker follow={speaking} simple label="" />
+          </button>
+        </HapticZone>
+      </div>
       {showing?.ring && !sheet && <Ring selector={showing.ring} />}
       {sheet === "settings" && (
         <FeelSheet label={REGLAGES.title} onClose={() => setSheet("")}>

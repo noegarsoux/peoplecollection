@@ -21,7 +21,11 @@ const l = (text: string, mood?: Mood): Line => ({ text, mood });
 // --- Prologue ---------------------------------------------------------------
 
 export const SEUIL = {
-  tagline: "Les gens sont des cartes. Certains sont rares.",
+  /** La ligne de date du journal, sous le titre. */
+  edition: ["Édition de nuit", "Privé · entre potes"],
+  kicker: "Dernière minute",
+  headline: "Les gens sont des cartes.",
+  tagline: "Certains sont rares.",
   start: "Commencer",
   login: "J'ai déjà un compte",
   hint: "Avec le son, c'est mieux. Sans, il se vexera en silence.",
@@ -96,6 +100,7 @@ export const CODE = {
 };
 
 export const CASIER = {
+  kicker: "Dernière formalité",
   title: "Ton casier",
   intro: l("Il te faut un nom. Pas le vrai, personne n'en veut. Et un mot de passe, que tu oublieras.", "blase"),
   username: "Pseudo",
@@ -175,10 +180,12 @@ export const DIVERS = {
 // --- Première capture guidée ---------------------------------------------------
 
 export const COACH = {
-  bouton: l("C'est ici que ça se passe. Le gros bouton rouge. Difficile à rater. Enfin, toi, peut-être.", "narquois"),
+  bouton: l("C'est ici que ça se passe. Le gros bouton rond, en bas. Difficile à rater. Enfin, toi, peut-être.", "narquois"),
   viser: l("Trouve quelqu'un. De loin, une seule photo, et tu connais le code.", "neutre"),
   remplir: l("Remplis ce qu'on te demande, coche la case, et envoie. L'IA fera le reste, et elle n'est pas tendre.", "blase"),
   fini: l("Voilà. Tu sais faire. Je te laisse, j'ai des poses à ne pas gâcher.", "content"),
+  /** Compte ouvert, mais pas encore de groupe : sans lui, pas de collection. */
+  groupe: l("Il te manque un groupe. Crée le tien, ou colle le code qu'un pote t'a envoyé. Tout seul, tu collectionnes dans le vide.", "neutre"),
   skip: "J'ai compris",
 };
 
