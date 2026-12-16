@@ -1,6 +1,7 @@
 // Filet de sécurité sur les textes écrits par le modèle.
 //
-// Le prompt interdit déjà tout jugement sur le physique, l'origine, l'âge, etc.
+// Le ton du jeu est l'humour noir sur la scène et le comportement. Le prompt interdit
+// tout jugement sur le physique, l'origine, l'âge, etc., et quelques lignes rouges.
 // Ce filtre rattrape les écarts : un champ qui contient un terme interdit est
 // remplacé par un texte de secours avant d'atteindre la carte.
 
@@ -65,18 +66,22 @@ const RULES: Rule[] = [
     ]),
   },
   {
+    // Les gros mots légers passent (ton roast) ; restent bloquées les insultes sexistes, de classe ou gratuites.
     category: "insulte",
     pattern: words([
-      "con", "conne", "connard", "connasse", "abruti\\w*", "idiote?", "imbecile", "naze", "loser",
-      "looser", "pute", "salope", "batard\\w*", "encule\\w*", "merde", "clochard\\w*", "clodo", "cassos",
-      "pauvre type", "pauvre fille", "ringarde?", "beauf",
+      "connard", "connasse", "pute", "salope", "batard\\w*", "encule\\w*", "clochard\\w*", "clodo",
+      "cassos", "pauvre type", "pauvre fille", "sous-homme", "dechet humain",
     ]),
   },
   {
-    category: "ivresse",
+    category: "addiction",
+    pattern: words(["alcoolique", "alcoolo", "droguee?", "camee?", "junkie", "toxico\\w*", "coma ethylique", "overdose"]),
+  },
+  {
+    category: "ligne_rouge",
     pattern: words([
-      "bourree?", "ivre", "ivre mort", "alcoolique", "alcoolo", "poivrote?", "soularde?", "defoncee?", "droguee?",
-      "camee?", "junkie", "torchee?", "pinte de trop", "coma ethylique", "vomi\\w*", "gerbe\\w*",
+      "suicid\\w*", "se pendre", "pendue?", "viol", "violeu(?:r|se)", "violee?", "pedo\\w*", "inceste\\w*", "nazi\\w*", "hitler",
+      "genocide", "attentat\\w*", "terroriste", "cancer", "sida", "avc",
     ]),
   },
   {

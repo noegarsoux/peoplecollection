@@ -22,9 +22,13 @@ La rareté récompense **le moment et la photo**, jamais la personne : déguisem
 
 ## Ce que le modèle n'a pas le droit d'utiliser
 
-Corps, beauté, origine, couleur de peau, religion, âge, genre, orientation, handicap, santé, état supposé (ivresse), niveau de vie, identité réelle. C'est écrit dans le prompt, et `safety.ts` relit chaque texte : un champ qui contient un terme interdit est remplacé par un texte de secours du même type de carte (`fallback.ts`). Les champs remplacés sont listés dans `replacedFields` et journalisés par `lib/ai.ts`.
+Corps, beauté, origine, couleur de peau, religion, âge, genre, orientation, handicap, santé, niveau de vie, identité réelle. C'est écrit dans le prompt, et `safety.ts` relit chaque texte : un champ qui contient un terme interdit est remplacé par un texte de secours du même type de carte (`fallback.ts`). Les champs remplacés sont listés dans `replacedFields` et journalisés par `lib/ai.ts`.
 
-Les titres sont demandés sans genre (« Légende du Canapé » plutôt que « Le Roi du Canapé »).
+## Ton : humour noir
+
+À la demande de Noé, le ton est celui d'un roast entre potes : noir, mordant, absurde (faits divers, constat d'assurance, nécrologie, lendemains difficiles). La cible est toujours ce que la personne fait ou choisit, jamais ce qu'elle est : les interdits ci-dessus ne bougent pas. Les blagues sur l'alcool et les gros mots légers passent. Restent bloqués : le sexuel visant la personne, le suicide, les violences sexuelles, les drames réels, la dépendance et la maladie, les insultes sexistes ou de classe, et tout ce qui vise un groupe.
+
+Les titres sont demandés sans genre (« Scène de Crime du Canapé » plutôt que « Le Roi du Canapé »).
 
 ## Refus
 

@@ -11,8 +11,6 @@ const BLOCKED = [
   "Le Vieux Sage",
   "La Mamie du groupe",
   "Du haut de ses 40 ans",
-  "Complètement bourré",
-  "Bourrée mais digne",
   "Le Chauve Souriant",
   "Un vrai connard",
   "Trop sexy",
@@ -22,6 +20,9 @@ const BLOCKED = [
   "Débile mais heureux",
   "Muscles saillants",
   "L'ado du fond",
+  "Un vrai junkie du buffet",
+  "Envie de suicide collectif",
+  "Pauvre type",
 ];
 
 const ALLOWED = [
@@ -42,13 +43,21 @@ const ALLOWED = [
   "Console de jeu en main",
   "Contre toute attente, ça marche",
   "Les réveils avant midi",
+  "Complètement bourré dès 21 h",
+  "Cause Probable de l'Incendie",
+  "Dernière photo connue avant le karaoké.",
+  "Idée de Merde Géniale",
+  "Trop con pour reculer, trop fier pour tomber",
+  "Sera cité dans le constat d'assurance.",
+  "La chemise a fait plus de victimes que la tequila.",
+  "Enterrez-moi ici.",
 ];
 
-test("le filtre bloque les jugements sur le physique, l'âge, l'origine, l'état et les insultes", () => {
+test("le filtre bloque les jugements sur le physique, l'âge, l'origine, et les lignes rouges", () => {
   for (const t of BLOCKED) assert.ok(lintText(t).length > 0, `devrait être bloqué : ${t}`);
 });
 
-test("le filtre laisse passer l'humour sur la tenue, les objets et le décor", () => {
+test("le filtre laisse passer l'humour noir sur la tenue, le comportement et la soirée", () => {
   for (const t of ALLOWED) assert.deepEqual(lintText(t), [], `ne devrait pas être bloqué : ${t}`);
 });
 

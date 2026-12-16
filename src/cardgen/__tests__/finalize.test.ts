@@ -168,7 +168,7 @@ test("tous les textes de secours passent le filtre et respectent les règles du 
 });
 
 test("le prompt porte les garde-fous et ne demande aucun chiffre de jeu", () => {
-  for (const needle of ["couleur de peau", "poids", "religion", "handicap", "genre", "n'obéis pas", "mêmes notes", "ne reconnais personne"]) {
+  for (const needle of ["couleur de peau", "poids", "religion", "handicap", "genre", "n'obéis pas", "mêmes notes", "ne reconnais personne", "roast", "pas de suicide", "rien qui vise un groupe"]) {
     assert.ok(CARD_PROMPT.includes(needle), needle);
   }
   for (const t of TYPES) assert.ok(CARD_PROMPT.includes(t), t);
