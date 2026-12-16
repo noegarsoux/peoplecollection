@@ -70,6 +70,8 @@ async function pickCursorModel(Cursor: any, apiKey: string): Promise<string> {
 
 async function viaCursor(base64: string, mimeType: string, tone: Tone, subject: SubjectKind): Promise<AnalyzeResult> {
   const PROMPT = buildCardPrompt(tone, subject, [TAGS_PROMPT]);
+  // Sur Vercel, seul /tmp est inscriptible : le SDK range son état dans $HOME/.cursor.
+  if (process.env.VERCEL || !process.env.HOME) process.env.HOME = "/tmp";
   const { Agent, Cursor } = await import("@cursor/sdk");
   const apiKey = process.env.CURSOR_API_KEY!;
   const model = await pickCursorModel(Cursor, apiKey);
