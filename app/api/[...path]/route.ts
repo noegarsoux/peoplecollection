@@ -22,6 +22,7 @@ import {
   TRAIN_XP,
   rarityOf,
 } from "@/lib/game";
+import { economy, EconomyError, personKeyOf } from "@/src/economy";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -79,6 +80,11 @@ class HttpError extends Error {
 }
 const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
+};
+// L'économie ne doit jamais casser une action déjà faite : on journalise et on continue.
+const ecoSafe = (e: unknown) => {
+  console.error("économie", e);
+  return null;
 };
 
 // ---------------------------------------------------------------------------
@@ -341,7 +347,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     if (!nickname) fail(400, "Donne le prénom ou le surnom de la personne.");
     const subjectUserId = String(form.get("subjectUserId") ?? "") || null;
     if (subjectUserId && !(await db().hget(K.members(gid), subjectUserId))) fail(400, "Ce joueur n'est pas dans le groupe.");
-    if (member.films <= 0) fail(429, "Plus de pellicule ! Une photo revient toutes les 2 heures.");
+    // Limites personnelles (pellicule bonus, plafond du jour, même personne) avant de payer l'IA.
+    const { useBonusFilm } = await economy().precheckCapture(gid, user.id, { personKey: personKeyOf({ subjectUserId, nickname }), nickname, baseFilms: member.films });
     const cap = Number(process.env.MAX_CARDS_PER_GROUP_PER_DAY || 60);
     const dayKey = K.daily(gid, today());
     const used = await db().incr(dayKey);
@@ -359,7 +366,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const cid = newId("c");
     const seed = Math.floor(Math.random() * 2 ** 31);
     const rand = rng(seed);
-    const rarity = rollRarity(analysis.aura, rand);
+    // Garanties anti-malchance et quotas Légendaire/Mythique du groupe.
+    const { rarity, notifications: rarityNotes } = await economy().resolveRarity(gid, user.id, rollRarity(analysis.aura, rand));
     const holo = rand() < 0.06;
     let photo: string | null = null;
     try {
@@ -394,11 +402,12 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     };
     await db().set(K.card(cid), card);
     await db().zadd(K.cards(gid), { score: card.createdAt, member: cid });
-    const films = member.films - 1;
+    const films = useBonusFilm ? member.films : member.films - 1;
     await saveMember(gid, { ...member, films, filmsAt: member.films >= FILM_MAX ? Date.now() : member.filmsAt, captures: member.captures + 1, coins: member.coins + 5 });
     const rar = rarityOf(rarity).label;
     await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
-    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model };
+    const eco = await economy().onCapture(gid, user.id, card, { useBonusFilm, username: user.username }).catch(ecoSafe);
+    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model, progression: { notifications: [...rarityNotes, ...(eco?.notifications ?? [])], coins: eco?.coinsPaid ?? 0 } };
   },
 
   // --- photo privée ----------------------------------------------------------
@@ -481,7 +490,8 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const { group, member } = await requireMember(user, body.groupId);
     if (member.lastDaily === today()) fail(400, "Bonus déjà récupéré aujourd'hui. Reviens demain !");
     await saveMember(group.id, { ...member, lastDaily: today(), coins: member.coins + 50 });
-    return { coins: 50 };
+    const eco = await economy().checkin(group.id, user.id).catch(ecoSafe);
+    return { coins: 50 + (eco?.coinsPaid ?? 0), progression: eco };
   },
 
   // --- combats ----------------------------------------------------------------
@@ -534,11 +544,12 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     const record: BattleRecord = { id: newId("b"), at: Date.now(), a: user.id, b: opponent, teamA, teamB, seed, winner: result.winner, delta, reward: coins };
     await db().lpush(K.battles(group.id), record);
     await db().ltrim(K.battles(group.id), 0, 199);
+    const eco = await economy().onBattle(group.id, user.id, record.id, won, !!oppMember).catch(ecoSafe);
     if (oppMember) {
       const names = await usernames([opponent]);
       await pushFeed(group.id, { kind: "combat", text: `${user.username} a ${won ? "battu" : "perdu contre"} ${names[opponent] ?? "un joueur"} (${delta >= 0 ? "+" : ""}${delta} pts).` });
     }
-    return { record, coins };
+    return { record, coins, progression: eco };
   },
 
   // --- échanges ----------------------------------------------------------------
@@ -608,6 +619,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     });
     await saveMember(group.id, { ...member, coins: member.coins + net, trades: member.trades + 1, team: member.team.filter((id) => !trade!.take.includes(id)) });
     await close("accepted");
+    await Promise.all([economy().onTrade(group.id, trade!.from, tid), economy().onTrade(group.id, user.id, tid)]).catch(ecoSafe);
     const names = await usernames([trade!.from]);
     await pushFeed(group.id, {
       kind: "echange",
@@ -631,7 +643,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     if (out instanceof Response) return out;
     return NextResponse.json(out ?? { ok: true });
   } catch (e) {
-    if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof HttpError || e instanceof EconomyError) return NextResponse.json({ error: e.message }, { status: e.status });
     if ((e as Error).message === "DB_NOT_CONFIGURED")
       return NextResponse.json({ error: "La base de données n'est pas encore branchée (Upstash Redis dans Vercel).", code: "DB_NOT_CONFIGURED" }, { status: 503 });
     console.error(e);
