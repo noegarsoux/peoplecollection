@@ -41,15 +41,17 @@ async function loadHl(ctx: Ctx, gid: string, uid: string, runId: string): Promis
 const saveHl = (ctx: Ctx, run: HlRun) => ctx.store.set(MK.run(run.gid, run.id), run, TTL.run);
 
 export async function hlStart(ctx: Ctx, gid: string, uid: string, daily: boolean): Promise<HlView> {
-  await settleStaleHl(ctx, gid, uid, true);
   const pool = await loadPool(ctx, gid);
   needPool(pool);
   const day = today(ctx);
   const now = ctx.now();
+  // Le défi du jour ne se tente qu'une fois : on le vérifie avant de toucher à quoi que ce soit.
+  if (daily && !(await once(ctx, gid, `hl:daily:${day}:${uid}`, TTL.day))) fail(409, HL.dailyDone);
+  // Lancer une partie clôt celle qui était en cours.
+  await settleStaleHl(ctx, gid, uid, true);
 
   let steps: HlStep[];
   if (daily) {
-    if (!(await once(ctx, gid, `hl:daily:${day}:${uid}`, TTL.day))) fail(409, HL.dailyDone);
     // La série du jour est figée au premier départ : tout le groupe joue exactement la même.
     const key = MK.hlDailySteps(gid, day);
     await ctx.store.setNX(key, buildHlSteps(pool.cards, hash32(`hl:${gid}:${day}`)), TTL.day);

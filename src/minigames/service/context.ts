@@ -13,7 +13,30 @@ import { DAY, HOUR, gameDayKey } from "../time.ts";
 import type { BoardEntry, Card, FighterCard, GameOutcome, JournalEntry, Side } from "../types.ts";
 import { randomId } from "../util.ts";
 
-export type Ctx = { store: Store; now: () => number; engine: FightEngine };
+export type Ctx = {
+  store: Store;
+  now: () => number;
+  engine: FightEngine;
+  /** Durée pendant laquelle les lectures répétées des écrans en direct sont gardées en mémoire (0 = jamais). */
+  cacheMs?: number;
+};
+
+const memo = new Map<string, { at: number; value: unknown }>();
+
+/**
+ * Garde un résultat quelques secondes en mémoire. Réservé aux écrans qui se rafraîchissent tout
+ * seuls (Ring, tournoi) : huit téléphones qui interrogent le serveur en même temps ne relisent
+ * pas huit fois les cartes du groupe.
+ */
+export async function cached<T>(ctx: Ctx, key: string, fn: () => Promise<T>): Promise<T> {
+  if (!ctx.cacheMs) return fn();
+  const hit = memo.get(key);
+  if (hit && ctx.now() - hit.at < ctx.cacheMs) return hit.value as T;
+  const value = await fn();
+  if (memo.size > 200) memo.clear();
+  memo.set(key, { at: ctx.now(), value });
+  return value;
+}
 
 /** Toutes les clés du module commencent par `mg:{gid}:` (voir README.md). */
 export const MK = {

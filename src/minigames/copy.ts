@@ -262,6 +262,7 @@ export const TOURNAMENT = {
     "{winner} remporte « {name} ». La coupe est imaginaire, la jalousie non.",
     "« {name} » : {winner} repart avec la cagnotte et aucun ami de plus.",
   ],
+  youWon: "Tu remportes « {name} » et {n} jetons. La jalousie des autres est offerte.",
   cancelled: "Tournoi annulé, tout le monde est remboursé.",
   lobbyHint: "Les places vides sont prises par la maison au coup d'envoi.",
 };
