@@ -1,4 +1,5 @@
 "use client";
+import BattleHub from "@/src/battle/ui/BattleHub";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FILM_MAX,
@@ -143,7 +144,17 @@ export default function App() {
         ) : tab === "collection" ? (
           <Collection state={state} open={setOpenCard} go={go} />
         ) : tab === "combat" ? (
-          <Combat state={state} refresh={refresh} notify={notify} />
+          <BattleHub
+            groupId={state.group.id}
+            me={state.me}
+            members={state.members}
+            cards={state.cards}
+            team={state.member.team}
+            bots={state.bots}
+            refresh={refresh}
+            notify={notify}
+            saveTeam={(cardIds) => api("team", { body: { groupId: state.group.id, cardIds } })}
+          />
         ) : tab === "echanges" ? (
           <Trades state={state} refresh={refresh} notify={notify} open={setOpenCard} />
         ) : (
@@ -873,7 +884,7 @@ function GroupView({ state, me, refresh, reloadMe, notify, open }: { state: Stat
       <div className="panel stack small">
         <p><b>Raretés :</b> {RARITIES.map((r) => r.label).join(", ")}. L'aura de la photo (énergie, mise en scène) augmente les chances. 6 % des cartes sortent en holo (+5 % de stats).</p>
         <p><b>Types :</b> chacun bat le suivant (dégâts ×1,5) : {TYPES.join(" › ")} › {TYPES[0]}.</p>
-        <p><b>Combats :</b> 3 contre 3, automatiques. Chaque carte utilise son attaque de base, puis sa capacité spéciale dès qu'elle a assez d'énergie. Les cartes gagnent de l'XP et montent jusqu'au niveau {MAX_LEVEL} (+4 % de stats par niveau).</p>
+        <p><b>Combats :</b> 3 contre 3, au tour par tour : toi et ton adversaire choisissez en même temps (capacité, garde ou changement). La hype monte avec les coups et débloque le Moment de gloire. Contre les bots, contre l'équipe de défense d'un pote, ou en duel en direct. Les cartes gagnent de l'XP et montent jusqu'au niveau {MAX_LEVEL} (+4 % de stats par niveau).</p>
         <p><b>Jetons :</b> bonus quotidien, captures, combats. Ils servent à entraîner les cartes et à pimenter les échanges.</p>
         <p><b>Pellicule :</b> {FILM_MAX} photos max, une de plus toutes les 2 heures.</p>
       </div>
