@@ -4,6 +4,7 @@ import { put, get as blobGet, del as blobDel } from "@vercel/blob";
 import { redis, K, newId } from "@/lib/db";
 import { createSession, clearSession, currentUserId } from "@/lib/auth";
 import { analyzePhoto } from "@/lib/ai";
+import { collections, normalizeTags, type CollectionsNote } from "@/src/collections";
 import {
   type Card,
   BOT_LEVELS,
@@ -368,7 +369,7 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
     } catch (e) {
       console.error("upload photo", e);
     }
-    const card: Card = {
+    let card: Card = {
       id: cid,
       groupId: gid,
       ownerId: user.id,
@@ -391,14 +392,28 @@ const routes: Record<string, (ctx: Ctx) => Promise<any>> = {
       reported: false,
       aiSource: source,
       createdAt: Date.now(),
+      tags: normalizeTags(analysis.tags),
+      look: analysis.look ?? "",
     };
+    // Collections partagées : anti-doublon avant l'enregistrement, progression et récompenses après.
+    // Protégé : un souci dans le module ne doit jamais faire échouer une capture.
+    const col = await collections().catch(() => null);
+    if (col) card = await col.prepareCard(gid, card).catch(() => card);
     await db().set(K.card(cid), card);
     await db().zadd(K.cards(gid), { score: card.createdAt, member: cid });
     const films = member.films - 1;
     await saveMember(gid, { ...member, films, filmsAt: member.films >= FILM_MAX ? Date.now() : member.filmsAt, captures: member.captures + 1, coins: member.coins + 5 });
     const rar = rarityOf(rarity).label;
     await pushFeed(gid, { kind: "capture", cardId: cid, text: `${user.username} a capturé ${nickname}, « ${card.title} » (${rar}${holo ? ", holo" : ""}).` });
-    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model };
+    let collectionNotes: CollectionsNote[] = [];
+    if (col) {
+      try {
+        collectionNotes = (await col.sync(gid, card)).notes;
+      } catch (e) {
+        console.error("[collections] capture", e);
+      }
+    }
+    return { card: { ...card, photo: photo ? `/api/photo/${cid}?g=${gid}` : null }, model, collections: collectionNotes };
   },
 
   // --- photo privée ----------------------------------------------------------

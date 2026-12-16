@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ABILITY_KINDS, TYPES, type Analysis } from "./game";
+import { lookField, tagsField, TAGS_JSON_SHAPE, TAGS_PROMPT } from "@/src/collections/extract";
 
 // Analyse une photo et renvoie de quoi fabriquer une carte.
 // 1. Le SDK Cursor si CURSOR_API_KEY est défini (facturé sur le forfait Cursor du propriétaire de la clé).
@@ -29,6 +30,8 @@ const schema = z.object({
     .describe("exactement 2 : la première de kind frappe ou drain, la seconde une capacité spéciale"),
   flavor: z.string().describe("texte d'ambiance de carte, 140 caractères max, ton complice"),
   traits: z.array(z.string()).describe("3 détails visibles qui ont inspiré la carte, 3 mots max chacun"),
+  tags: tagsField,
+  look: lookField,
 });
 
 const PROMPT = `Tu es le maître du jeu de « People Collection », un jeu de cartes à collectionner entre amis.
@@ -52,9 +55,12 @@ Règles absolues :
 - Ton drôle, complice et bienveillant : la personne doit rire en voyant sa carte, jamais se sentir moquée.
 - Mets refused à true si : la personne semble mineure, il y a de la nudité ou une scène sexuelle, la photo montre une situation humiliante ou de détresse, ou il n'y a aucun être humain visible.
 - Tout le texte est en français.
+
+${TAGS_PROMPT}
+
 Réponds uniquement avec l'objet JSON demandé.`;
 
-const jsonShape = `{"refused":boolean,"refusalReason":string,"title":string,"type":${JSON.stringify(TYPES)}[number],"aura":1-10,"bias":{"pv":1-10,"atk":1-10,"def":1-10,"vit":1-10},"abilities":[{"name":string,"description":string,"kind":${JSON.stringify(ABILITY_KINDS)}[number]}] (2 éléments),"flavor":string,"traits":[string,string,string]}`;
+const jsonShape = `{"refused":boolean,"refusalReason":string,"title":string,"type":${JSON.stringify(TYPES)}[number],"aura":1-10,"bias":{"pv":1-10,"atk":1-10,"def":1-10,"vit":1-10},"abilities":[{"name":string,"description":string,"kind":${JSON.stringify(ABILITY_KINDS)}[number]}] (2 éléments),"flavor":string,"traits":[string,string,string],${TAGS_JSON_SHAPE}}`;
 
 export type AnalyzeResult = { analysis: Analysis; source: "cursor" | "gateway" | "secours"; model?: string };
 
@@ -89,6 +95,8 @@ function normalize(raw: unknown): Analysis {
     bias: { pv: clamp(parsed.bias.pv), atk: clamp(parsed.bias.atk), def: clamp(parsed.bias.def), vit: clamp(parsed.bias.vit) },
     flavor: parsed.flavor.slice(0, 160),
     traits: parsed.traits.slice(0, 3).map((t) => t.slice(0, 30)),
+    tags: parsed.tags.slice(0, 6),
+    look: parsed.look.slice(0, 120),
   };
 }
 
@@ -181,6 +189,8 @@ function fallbackAnalysis(): Analysis {
     ],
     flavor: "L'IA dormait au moment de la photo. Cette carte garde tout son mystère.",
     traits: ["inconnu", "imprévisible", "flou artistique"],
+    tags: [],
+    look: "",
   };
 }
 

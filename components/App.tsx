@@ -18,6 +18,7 @@ import {
   type BattleResult,
 } from "@/lib/game";
 import { Abilities, Icon, Sheet, StatBars, TCard, api, shrinkImage, timeAgo, type ClientCard } from "./ui";
+import { SharedCollections } from "@/src/collections/ui/SharedCollections";
 
 type Me = { user: { id: string; username: string }; groups: { id: string; name: string; code: string; isOwner: boolean }[] };
 type Member = { userId: string; username: string; coins: number; elo: number; films: number; filmsAt: number; lastDaily: string; team: string[]; wins: number; losses: number; captures: number; trades: number };
@@ -267,6 +268,7 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ClientCard | null>(null);
+  const [colNotes, setColNotes] = useState<{ kind: string; text: string }[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const m = state.member;
   const nextFilm = m.films < FILM_MAX ? Math.max(0, Math.ceil((m.filmsAt + FILM_REGEN_MS - Date.now()) / 60000)) : 0;
@@ -289,8 +291,9 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
       form.set("nickname", nickname);
       form.set("consent", consent ? "oui" : "non");
       if (subject) form.set("subjectUserId", subject);
-      const { card } = await api<{ card: ClientCard }>("capture", { form });
+      const { card, collections } = await api<{ card: ClientCard; collections?: { kind: string; text: string }[] }>("capture", { form });
       setResult(card);
+      setColNotes(collections ?? []);
       setFile(null);
       setPreview("");
       setNickname("");
@@ -368,6 +371,9 @@ function Capture({ state, onCreated }: { state: State; onCreated: (c: ClientCard
         <div className="panel stack reveal" style={{ textAlign: "center" }}>
           <h2>{rarityOf(result.rarity).label}{result.holo ? " holo" : ""} !</h2>
           <div className="big" style={{ width: "100%", maxWidth: 260, margin: "0 auto" }}><TCard card={result} /></div>
+          {colNotes.map((n, i) => (
+            <p key={i} className={n.kind === "doublon" || n.kind === "limite" ? "muted small" : "small"}><b>{n.kind === "naissance" || n.kind === "objectif" || n.kind === "complete" ? "Collections : " : ""}</b>{n.text}</p>
+          ))}
         </div>
       )}
       <p className="muted small">L'IA ne juge que la tenue, la pose, l'attitude et le décor, jamais le physique. Une photo par personne suffit : la photo originale n'est visible que par les membres du groupe et disparaît quand la carte est supprimée.</p>
@@ -395,6 +401,7 @@ function Collection({ state, open, go }: { state: State; open: (id: string) => v
         <div className="kpi"><b>{typesOwned.size}/{TYPES.length}</b><span className="small muted">types</span></div>
       </div>
       {m.lastDaily !== new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Brussels" }) && <DailyBonus gid={state.group.id} />}
+      <SharedCollections gid={state.group.id} cards={state.cards} open={open} />
       <div className="section-head">
         <h2>{scope === "mine" ? "Ma collection" : "Tout le groupe"}</h2>
         <select value={sort} onChange={(e) => setSort(e.target.value as any)} style={{ width: "auto" }} aria-label="Trier">
