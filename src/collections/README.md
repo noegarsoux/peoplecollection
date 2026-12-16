@@ -8,7 +8,7 @@ Quand plusieurs personnes, capturées par plusieurs joueurs, partagent un même 
 
 À la génération, l'IA renvoie en plus `tags` (3 à 6 `{facet, value}`) et `look` (tenue et accessoires en 6 à 12 mots). Le schéma et le texte du prompt sont dans `extract.ts`, branchés dans `lib/ai.ts`.
 
-`normalize.ts` ramène tout au vocabulaire de `taxonomy.ts` (≈ 60 tags avec synonymes, noms de collection et sous-titres en humour noir, plus 8 combinaisons). Ce qui n'y est pas devient un tag libre « facette:slug » (collection « Le Club « poncho » »), sauf s'il touche au corps, au visage, aux cheveux, à l'âge, à l'origine, au genre ou à la santé : ces tags sont jetés. Pour les anciennes cartes sans tags, on les devine dans leurs `traits`.
+`normalize.ts` ramène tout au vocabulaire de `taxonomy.ts` (≈ 60 tags avec synonymes, noms de collection et sous-titres en humour noir, plus 8 combinaisons). Pour `metier` et `lieu`, seul le vocabulaire est accepté (pas de métier deviné, pas de nom de rue, d'enseigne ou de ville qui permettrait de retrouver un inconnu). Pour `action`, `tenue` et `objet`, ce qui n'y est pas devient un tag libre « facette:slug » (collection « Le Club « poncho » »), sauf s'il touche au corps, au visage, aux cheveux, à l'âge, à l'origine, au genre ou à la santé : ces tags sont jetés. Pour les anciennes cartes sans tags, on les devine dans leurs `traits`.
 
 ## On compte des personnes, pas des photos
 
@@ -40,6 +40,14 @@ Les récompenses sont versées une seule fois (drapeau Redis `SET NX` par palier
 - `GET /api/collections?g=` : collections ouvertes, « bientôt », objectifs, règles.
 - Écran : `ui/SharedCollections.tsx`, en haut de l'onglet Collection.
 - `bridges.ts` : `setCollectionsEconomyHook` (kinds `collection.tier` et `goal.completed`, idempotents par id) et `setCollectionsNotifyHook` (push), à brancher quand l'économie et l'engagement sont sur main.
+
+## Fusion avec la PR #1 (src/cardgen)
+
+`finalizeAnalysis` y renvoie déjà `tags` et `look` (relus par le filtre). Dans `lib/ai.ts`, garder la version de la PR #1 et ajouter :
+
+- `const schema = cardSchema.extend({ tags: tagsField, look: lookField })` ;
+- `buildCardPrompt(tone, subject, [TAGS_PROMPT])` dans `viaCursor` et `viaGateway` ;
+- `jsonShapeWith(TAGS_JSON_SHAPE.replace(/^,/, ""))` à la place de `jsonShape`.
 
 ## Clés Redis
 

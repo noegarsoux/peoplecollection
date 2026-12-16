@@ -30,6 +30,9 @@ describe("normalisation des tags", () => {
     assert.equal(normalizeTag({ facet: "tenue", value: "cheveux bleus" }), null);
     assert.equal(normalizeTag({ facet: "action", value: "dort" }), null);
     assert.equal(normalizeTag({ facet: "inconnue", value: "danse" }), null);
+    assert.equal(normalizeTag({ facet: "lieu", value: "Rue de Rivoli" }), null, "pas de lieu libre");
+    assert.equal(normalizeTag({ facet: "metier", value: "avocat" }), null, "pas de métier deviné");
+    assert.equal(normalizeTag({ facet: "lieu", value: "marché" }), "lieu:marche");
     assert.equal(isSafeFree("gros nez"), false);
     assert.equal(isSafeFree("trottinette"), true);
   });

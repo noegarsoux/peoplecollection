@@ -51,6 +51,8 @@ export function isSafeFree(value: string): boolean {
   return !BANNED.some((b) => (b.includes(" ") ? joined.includes(` ${b} `) : words.some((w) => w === b || (b.length >= 4 && w.startsWith(b)))));
 }
 
+const FREE_FACETS = new Set<Facet>(["action", "tenue", "objet"]);
+
 /** Un tag proposé par l'IA → id du vocabulaire, tag libre « facette:slug », ou null. */
 export function normalizeTag(raw: RawTag): string | null {
   const facet = norm(raw?.facet ?? "").replace(/ /g, "") as Facet;
@@ -66,6 +68,9 @@ export function normalizeTag(raw: RawTag): string | null {
     const id = SYN.get(`${facet}|${p}`);
     if (id && ` ${value} `.includes(` ${p} `)) return id;
   }
+  // Métier et lieu : vocabulaire seulement. Pas de métier deviné, pas de nom de rue, d'enseigne ou de ville
+  // qui permettrait de retrouver un inconnu photographié dans la rue.
+  if (!FREE_FACETS.has(facet)) return null;
   const words = value.split(" ");
   if (words.length > 3 || value.length < 3 || value.length > 24 || !isSafeFree(value)) return null;
   return `${facet}:${slug(value)}`;

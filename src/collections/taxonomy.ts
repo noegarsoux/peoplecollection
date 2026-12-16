@@ -100,6 +100,7 @@ export const TAGS: TagDef[] = [
   t("lieu", "dehors", "dehors", ["terrasse", "balcon", "jardin", "dans la rue", "trottoir", "dehors", "exterieur", "parc"], "Les Prisonniers du balcon", "Sortis prendre l'air. Jamais revenus à l'intérieur."),
   t("lieu", "table", "à table", ["a table", "table", "diner", "repas", "restaurant", "nappe", "attable"], "Les Convives", "Ont commandé une salade. Ont mangé tes frites."),
   t("lieu", "transport", "transports", ["metro", "train", "bus", "tram", "quai", "gare", "avion"], "Les Naufragés du dernier métro", "Ont raté le dernier. Et l'avant-dernier."),
+  t("lieu", "marche", "marché", ["marche", "etal", "stand de marche", "brocante", "foire"], "Les Habitués du marché", "Ont tâté tous les melons. N'en ont acheté aucun."),
   t("lieu", "neige", "neige", ["neige", "ski", "montagne", "piste de ski", "telesiege", "luge"], "Les Skieurs", "Ont fait une piste verte. Racontent une noire."),
 
   // --- objet ----------------------------------------------------------------------

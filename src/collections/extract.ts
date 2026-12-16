@@ -24,7 +24,8 @@ Utilise de préférence ces valeurs exactes :
 - tenue : ${byFacet("tenue")}
 - lieu : ${byFacet("lieu")}
 - objet : ${byFacet("objet")}
-Si rien ne correspond, écris une valeur courte en français (1 à 3 mots, au singulier, sans article).
+Pour metier et lieu, uniquement les valeurs ci-dessus. metier : seulement un uniforme ou un rôle visible sur la photo, jamais un métier deviné. lieu : un type de lieu, jamais un nom de rue, d'enseigne, de bar ou de ville.
+Pour action, tenue et objet, si rien ne correspond, écris une valeur courte en français (1 à 3 mots, au singulier, sans article).
 Jamais de tag sur le corps, le visage, les cheveux, l'âge, l'origine, le genre ou la santé.
 Champ look : la tenue et les accessoires de la personne principale en 6 à 12 mots (ex. « chemise hawaïenne bleue, casquette rouge, sac banane »), sans rien sur le corps ni le visage. Il sert à repérer deux photos de la même personne.`;
 
